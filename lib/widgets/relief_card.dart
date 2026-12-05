@@ -75,7 +75,7 @@ class ReliefCard extends StatelessWidget {
               Text('${formatMoney(total)} in receipts you may be able to claim',
                   style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
-              for (final r in kReliefs)
+              for (final r in reliefsToShow(ReliefRules.current.reliefs, sums.keys))
                 if ((sums[r.key] ?? 0) > 0) ReliefBar(r, sums[r.key]!),
             ]),
     );

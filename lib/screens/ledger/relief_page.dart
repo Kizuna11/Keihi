@@ -11,52 +11,105 @@ import '../../widgets/section_card.dart';
 import '../scan/review_page.dart';
 
 /// Every tagged item for a year, grouped by relief, with the YA limits.
-class ReliefPage extends StatelessWidget {
+class ReliefPage extends StatefulWidget {
   final int year;
   const ReliefPage({super.key, required this.year});
 
   @override
+  State<ReliefPage> createState() => _ReliefPageState();
+}
+
+class _ReliefPageState extends State<ReliefPage> {
+  late final Future<ReliefRules> _rules = Repo.loadReliefs(widget.year);
+
+  @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final year = widget.year;
     return Scaffold(
       appBar: AppBar(title: Text('Tax relief $year')),
-      body: StreamBuilder<List<Txn>>(
-        stream: Repo.txns(),
-        builder: (c, s) {
-          if (!s.hasData) return const Center(child: CircularProgressIndicator());
-          final items = reliefItemsByKey(s.data!, year);
-          return ListView(padding: const EdgeInsets.only(top: 8, bottom: 16), children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(
-                'Limits shown are for year of assessment $kReliefYear'
-                '${year == kReliefYear ? '' : ' and may differ for $year'}. '
-                'AI tags are a guide only: check each item against LHDN rules and keep the original receipts '
-                'for 7 years. Medical bills for parents must be tagged by hand on the receipt.',
-                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
-              ),
-            ),
-            for (final r in kReliefs)
-              SectionCard(
-                title: r.key,
-                trailing: Icon(reliefIcon(r.key), color: cs.primary),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(r.covers, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
-                  ReliefBar(r, (items[r.key] ?? const []).fold(0, (a, p) => a + p.$2.price)),
-                  for (final (t, i) in items[r.key] ?? const <(Txn, TxnItem)>[])
-                    ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('${storeLabel(t.store)} • ${formatDay(t.date)}'),
-                      trailing: Text(formatMoney(i.price), style: const TextStyle(fontWeight: FontWeight.w600)),
-                      onTap: () => openPage(context, ReviewPage.edit(t)),
-                    ),
-                ]),
-              ),
-          ]);
-        },
+      body: FutureBuilder<ReliefRules>(
+        future: _rules,
+        builder: (c, r) => StreamBuilder<List<Txn>>(
+          stream: Repo.txns(),
+          builder: (c, s) {
+            if (!s.hasData || !r.hasData) return const Center(child: CircularProgressIndicator());
+            final rules = r.data!;
+            final items = reliefItemsByKey(s.data!, year);
+            return ListView(padding: const EdgeInsets.only(top: 8, bottom: 16), children: [
+              ReliefRulesInfo(rules: rules, year: year),
+              for (final relief in reliefsToShow(rules.reliefs, items.keys))
+                _ReliefSection(relief: relief, items: items[relief.key] ?? const []),
+            ]);
+          },
+        ),
       ),
+    );
+  }
+}
+
+/// The loaded reliefs, then any relief that items are tagged with but the loaded list no longer has.
+List<Relief> reliefsToShow(List<Relief> loaded, Iterable<String> taggedKeys) => [
+      ...loaded,
+      for (final k in taggedKeys)
+        if (!loaded.any((r) => r.key == k)) ?reliefOf(k),
+    ];
+
+/// Which rules are in use, and that the tags are a guide only.
+class ReliefRulesInfo extends StatelessWidget {
+  final ReliefRules rules;
+  final int year;
+  const ReliefRulesInfo({super.key, required this.rules, required this.year});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final updated = rules.updatedAt;
+    final basedOn = rules.builtIn
+        ? 'Based on the built-in defaults (LHDN YA ${rules.year}).'
+        : 'Based on LHDN YA ${rules.year}${updated == null ? '' : ', last updated ${formatDay(updated)}'}.';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(basedOn, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(
+          '${year == rules.year ? '' : 'Limits may differ for $year. '}'
+          'Guide only. Please confirm with LHDN before filing. Keep the original receipts for 7 years. '
+          'Medical bills for parents must be tagged by hand on the receipt.',
+          style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+        ),
+      ]),
+    );
+  }
+}
+
+/// One relief: what it covers, its limit bar and the tagged items.
+class _ReliefSection extends StatelessWidget {
+  final Relief relief;
+  final List<(Txn, TxnItem)> items;
+  const _ReliefSection({required this.relief, required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final small = TextStyle(color: cs.onSurfaceVariant, fontSize: 12);
+    return SectionCard(
+      title: relief.key,
+      trailing: Icon(reliefIcon(relief.key), color: cs.primary),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(relief.covers, style: small),
+        if (relief.note.isNotEmpty) Text(relief.note, style: small.copyWith(fontStyle: FontStyle.italic)),
+        ReliefBar(relief, items.fold(0, (a, p) => a + p.$2.price)),
+        for (final (t, i) in items)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text('${storeLabel(t.store)} • ${formatDay(t.date)}'),
+            trailing: Text(formatMoney(i.price), style: const TextStyle(fontWeight: FontWeight.w600)),
+            onTap: () => openPage(context, ReviewPage.edit(t)),
+          ),
+      ]),
     );
   }
 }

@@ -38,7 +38,7 @@ Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
           decoration: const InputDecoration(labelText: 'Tax relief ($kReliefYear)'),
           items: [
             const DropdownMenuItem(value: '', child: Text('None')),
-            for (final r in kReliefs)
+            for (final r in _reliefOptions(old?.relief ?? ''))
               DropdownMenuItem(
                 value: r.key,
                 child: Row(children: [
@@ -60,10 +60,24 @@ Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
               Navigator.pop(
                   c,
                   TxnItem(
-                      name: name.text.trim(), qty: double.tryParse(qty.text.trim()) ?? 1, price: p, relief: relief));
+                    name: name.text.trim(),
+                    qty: double.tryParse(qty.text.trim()) ?? 1,
+                    price: p,
+                    relief: relief,
+                    // UC07: a tag the user picked or changed is 'manual'; an unchanged tag keeps its source.
+                    reliefSource: relief.isEmpty ? '' : (relief == old?.relief ? old!.reliefSource : 'manual'),
+                  ));
             },
             child: const Text('OK')),
       ],
     ),
   );
+}
+
+/// The loaded reliefs, plus the item's current one if the loaded list no longer has it (the dropdown needs
+/// its starting value among the options).
+List<Relief> _reliefOptions(String current) {
+  final loaded = ReliefRules.current.reliefs;
+  final old = current.isEmpty || loaded.any((r) => r.key == current) ? null : reliefOf(current);
+  return [...loaded, ?old];
 }

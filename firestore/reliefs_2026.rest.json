@@ -1,0 +1,1045 @@
+{
+  "fields": {
+    "year": {
+      "integerValue": "2026"
+    },
+    "source": {
+      "stringValue": "LHDN YA 2026"
+    },
+    "reliefs": {
+      "arrayValue": {
+        "values": [
+          {
+            "mapValue": {
+              "fields": {
+                "key": {
+                  "stringValue": "Lifestyle"
+                },
+                "limit": {
+                  "doubleValue": 2500.0
+                },
+                "covers": {
+                  "stringValue": "Books, e-books, magazines, newspapers; personal computer, laptop, smartphone or tablet; internet subscription in your name; skill-improvement course fees"
+                },
+                "ai": {
+                  "booleanValue": true
+                },
+                "keywords": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "book"
+                      },
+                      {
+                        "stringValue": "ebook"
+                      },
+                      {
+                        "stringValue": "e book"
+                      },
+                      {
+                        "stringValue": "novel"
+                      },
+                      {
+                        "stringValue": "textbook"
+                      },
+                      {
+                        "stringValue": "magazine"
+                      },
+                      {
+                        "stringValue": "newspaper"
+                      },
+                      {
+                        "stringValue": "journal"
+                      },
+                      {
+                        "stringValue": "laptop"
+                      },
+                      {
+                        "stringValue": "desktop computer"
+                      },
+                      {
+                        "stringValue": "personal computer"
+                      },
+                      {
+                        "stringValue": "macbook"
+                      },
+                      {
+                        "stringValue": "chromebook"
+                      },
+                      {
+                        "stringValue": "smartphone"
+                      },
+                      {
+                        "stringValue": "mobile phone"
+                      },
+                      {
+                        "stringValue": "handphone"
+                      },
+                      {
+                        "stringValue": "iphone"
+                      },
+                      {
+                        "stringValue": "android tablet"
+                      },
+                      {
+                        "stringValue": "galaxy tab"
+                      },
+                      {
+                        "stringValue": "ipad"
+                      },
+                      {
+                        "stringValue": "internet"
+                      },
+                      {
+                        "stringValue": "broadband"
+                      },
+                      {
+                        "stringValue": "home fibre"
+                      },
+                      {
+                        "stringValue": "fibre broadband"
+                      }
+                    ]
+                  }
+                },
+                "excludes": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "phone case"
+                      },
+                      {
+                        "stringValue": "phone cover"
+                      },
+                      {
+                        "stringValue": "casing"
+                      },
+                      {
+                        "stringValue": "screen protector"
+                      },
+                      {
+                        "stringValue": "tempered glass"
+                      },
+                      {
+                        "stringValue": "charger"
+                      },
+                      {
+                        "stringValue": "cable"
+                      },
+                      {
+                        "stringValue": "earphone"
+                      },
+                      {
+                        "stringValue": "earbuds"
+                      },
+                      {
+                        "stringValue": "headphone"
+                      },
+                      {
+                        "stringValue": "power bank"
+                      },
+                      {
+                        "stringValue": "phone holder"
+                      },
+                      {
+                        "stringValue": "stand"
+                      },
+                      {
+                        "stringValue": "mouse"
+                      },
+                      {
+                        "stringValue": "keyboard"
+                      },
+                      {
+                        "stringValue": "exercise book"
+                      },
+                      {
+                        "stringValue": "notebook"
+                      },
+                      {
+                        "stringValue": "book cover"
+                      },
+                      {
+                        "stringValue": "stationery"
+                      },
+                      {
+                        "stringValue": "sim card"
+                      },
+                      {
+                        "stringValue": "reload"
+                      },
+                      {
+                        "stringValue": "top up"
+                      },
+                      {
+                        "stringValue": "video game"
+                      },
+                      {
+                        "stringValue": "game console"
+                      }
+                    ]
+                  }
+                },
+                "note": {
+                  "stringValue": ""
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "key": {
+                  "stringValue": "Sports"
+                },
+                "limit": {
+                  "doubleValue": 1000.0
+                },
+                "covers": {
+                  "stringValue": "Sports equipment; gym membership; entry or rental fees for sports facilities; sports competition registration; sports training fees"
+                },
+                "ai": {
+                  "booleanValue": true
+                },
+                "keywords": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "racket"
+                      },
+                      {
+                        "stringValue": "racquet"
+                      },
+                      {
+                        "stringValue": "shuttlecock"
+                      },
+                      {
+                        "stringValue": "tennis ball"
+                      },
+                      {
+                        "stringValue": "football"
+                      },
+                      {
+                        "stringValue": "futsal ball"
+                      },
+                      {
+                        "stringValue": "basketball"
+                      },
+                      {
+                        "stringValue": "volleyball"
+                      },
+                      {
+                        "stringValue": "golf ball"
+                      },
+                      {
+                        "stringValue": "golf club"
+                      },
+                      {
+                        "stringValue": "yoga mat"
+                      },
+                      {
+                        "stringValue": "dumbbell"
+                      },
+                      {
+                        "stringValue": "kettlebell"
+                      },
+                      {
+                        "stringValue": "treadmill"
+                      },
+                      {
+                        "stringValue": "exercise bike"
+                      },
+                      {
+                        "stringValue": "swimming goggles"
+                      },
+                      {
+                        "stringValue": "gym membership"
+                      },
+                      {
+                        "stringValue": "gym fee"
+                      },
+                      {
+                        "stringValue": "fitness membership"
+                      },
+                      {
+                        "stringValue": "court rental"
+                      },
+                      {
+                        "stringValue": "court booking"
+                      },
+                      {
+                        "stringValue": "court fee"
+                      },
+                      {
+                        "stringValue": "swimming pool entry"
+                      },
+                      {
+                        "stringValue": "sports training"
+                      },
+                      {
+                        "stringValue": "coaching fee"
+                      },
+                      {
+                        "stringValue": "marathon registration"
+                      },
+                      {
+                        "stringValue": "race registration"
+                      },
+                      {
+                        "stringValue": "run registration"
+                      }
+                    ]
+                  }
+                },
+                "excludes": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "jersey"
+                      },
+                      {
+                        "stringValue": "t shirt"
+                      },
+                      {
+                        "stringValue": "tshirt"
+                      },
+                      {
+                        "stringValue": "shirt"
+                      },
+                      {
+                        "stringValue": "shorts"
+                      },
+                      {
+                        "stringValue": "pants"
+                      },
+                      {
+                        "stringValue": "leggings"
+                      },
+                      {
+                        "stringValue": "sports bra"
+                      },
+                      {
+                        "stringValue": "socks"
+                      },
+                      {
+                        "stringValue": "shoes"
+                      },
+                      {
+                        "stringValue": "sneakers"
+                      },
+                      {
+                        "stringValue": "cap"
+                      },
+                      {
+                        "stringValue": "sportswear"
+                      },
+                      {
+                        "stringValue": "apparel"
+                      },
+                      {
+                        "stringValue": "racket bag"
+                      },
+                      {
+                        "stringValue": "sports bag"
+                      },
+                      {
+                        "stringValue": "gym bag"
+                      },
+                      {
+                        "stringValue": "golf bag"
+                      },
+                      {
+                        "stringValue": "protein"
+                      },
+                      {
+                        "stringValue": "whey"
+                      },
+                      {
+                        "stringValue": "supplement"
+                      },
+                      {
+                        "stringValue": "isotonic"
+                      },
+                      {
+                        "stringValue": "energy drink"
+                      }
+                    ]
+                  }
+                },
+                "note": {
+                  "stringValue": ""
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "key": {
+                  "stringValue": "Medical"
+                },
+                "limit": {
+                  "doubleValue": 10000.0
+                },
+                "covers": {
+                  "stringValue": "Self, spouse or child: serious illness treatment, fertility treatment, NPRA-registered vaccines (up to RM1,000), dental treatment, full medical check-up, screening, self-test kits and health monitoring devices (up to RM1,000), mental health consultation, child learning disability diagnosis and therapy (up to RM10,000)"
+                },
+                "ai": {
+                  "booleanValue": true
+                },
+                "keywords": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "vaccine"
+                      },
+                      {
+                        "stringValue": "vaccination"
+                      },
+                      {
+                        "stringValue": "vaksin"
+                      },
+                      {
+                        "stringValue": "dental"
+                      },
+                      {
+                        "stringValue": "scaling"
+                      },
+                      {
+                        "stringValue": "tooth filling"
+                      },
+                      {
+                        "stringValue": "tooth extraction"
+                      },
+                      {
+                        "stringValue": "root canal"
+                      },
+                      {
+                        "stringValue": "medical check up"
+                      },
+                      {
+                        "stringValue": "medical checkup"
+                      },
+                      {
+                        "stringValue": "health screening"
+                      },
+                      {
+                        "stringValue": "full body check up"
+                      },
+                      {
+                        "stringValue": "mammogram"
+                      },
+                      {
+                        "stringValue": "pap smear"
+                      },
+                      {
+                        "stringValue": "blood test"
+                      },
+                      {
+                        "stringValue": "self test kit"
+                      },
+                      {
+                        "stringValue": "test kit"
+                      },
+                      {
+                        "stringValue": "blood pressure monitor"
+                      },
+                      {
+                        "stringValue": "glucometer"
+                      },
+                      {
+                        "stringValue": "glucose meter"
+                      },
+                      {
+                        "stringValue": "oximeter"
+                      },
+                      {
+                        "stringValue": "psychologist"
+                      },
+                      {
+                        "stringValue": "psychiatrist"
+                      },
+                      {
+                        "stringValue": "counselling"
+                      },
+                      {
+                        "stringValue": "speech therapy"
+                      },
+                      {
+                        "stringValue": "occupational therapy"
+                      },
+                      {
+                        "stringValue": "chemotherapy"
+                      },
+                      {
+                        "stringValue": "dialysis"
+                      },
+                      {
+                        "stringValue": "ivf"
+                      },
+                      {
+                        "stringValue": "fertility treatment"
+                      }
+                    ]
+                  }
+                },
+                "excludes": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "gp"
+                      },
+                      {
+                        "stringValue": "general practitioner"
+                      },
+                      {
+                        "stringValue": "medical certificate"
+                      },
+                      {
+                        "stringValue": "panadol"
+                      },
+                      {
+                        "stringValue": "paracetamol"
+                      },
+                      {
+                        "stringValue": "ibuprofen"
+                      },
+                      {
+                        "stringValue": "strepsils"
+                      },
+                      {
+                        "stringValue": "cough"
+                      },
+                      {
+                        "stringValue": "lozenge"
+                      },
+                      {
+                        "stringValue": "flu"
+                      },
+                      {
+                        "stringValue": "fever"
+                      },
+                      {
+                        "stringValue": "vitamin"
+                      },
+                      {
+                        "stringValue": "multivitamin"
+                      },
+                      {
+                        "stringValue": "fish oil"
+                      },
+                      {
+                        "stringValue": "mask"
+                      },
+                      {
+                        "stringValue": "plaster"
+                      },
+                      {
+                        "stringValue": "sanitizer"
+                      },
+                      {
+                        "stringValue": "floss"
+                      },
+                      {
+                        "stringValue": "mouthwash"
+                      },
+                      {
+                        "stringValue": "toothpaste"
+                      },
+                      {
+                        "stringValue": "toothbrush"
+                      }
+                    ]
+                  }
+                },
+                "note": {
+                  "stringValue": "Vaccines up to RM1,000; check-ups, screening, test kits and monitoring devices up to RM1,000."
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "key": {
+                  "stringValue": "Parents medical"
+                },
+                "limit": {
+                  "doubleValue": 8000.0
+                },
+                "covers": {
+                  "stringValue": "Medical treatment, special needs and carer costs for parents or grandparents (check-up up to RM1,000)"
+                },
+                "ai": {
+                  "booleanValue": false
+                },
+                "keywords": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "parents medical"
+                      },
+                      {
+                        "stringValue": "nursing home"
+                      },
+                      {
+                        "stringValue": "caregiver"
+                      },
+                      {
+                        "stringValue": "carer"
+                      }
+                    ]
+                  }
+                },
+                "excludes": {
+                  "arrayValue": {}
+                },
+                "note": {
+                  "stringValue": "Only you can tag this: the app cannot tell who the patient is."
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "key": {
+                  "stringValue": "Disability equipment"
+                },
+                "limit": {
+                  "doubleValue": 6000.0
+                },
+                "covers": {
+                  "stringValue": "Basic supporting equipment for a disabled self, spouse, child or parent (wheelchair, hearing aid, prosthetics)"
+                },
+                "ai": {
+                  "booleanValue": true
+                },
+                "keywords": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "wheelchair"
+                      },
+                      {
+                        "stringValue": "hearing aid"
+                      },
+                      {
+                        "stringValue": "prosthetic"
+                      },
+                      {
+                        "stringValue": "prosthesis"
+                      },
+                      {
+                        "stringValue": "artificial limb"
+                      },
+                      {
+                        "stringValue": "crutches"
+                      },
+                      {
+                        "stringValue": "walking frame"
+                      }
+                    ]
+                  }
+                },
+                "excludes": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "battery"
+                      }
+                    ]
+                  }
+                },
+                "note": {
+                  "stringValue": ""
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "key": {
+                  "stringValue": "Education"
+                },
+                "limit": {
+                  "doubleValue": 7000.0
+                },
+                "covers": {
+                  "stringValue": "Your own fees at a recognised institution; upskilling and self-enhancement courses up to RM2,000"
+                },
+                "ai": {
+                  "booleanValue": true
+                },
+                "keywords": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "semester fee"
+                      },
+                      {
+                        "stringValue": "university fee"
+                      },
+                      {
+                        "stringValue": "college fee"
+                      },
+                      {
+                        "stringValue": "course fee"
+                      },
+                      {
+                        "stringValue": "upskilling course"
+                      }
+                    ]
+                  }
+                },
+                "excludes": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "school fee"
+                      },
+                      {
+                        "stringValue": "tuition centre"
+                      },
+                      {
+                        "stringValue": "uniform"
+                      }
+                    ]
+                  }
+                },
+                "note": {
+                  "stringValue": "Upskilling and self-enhancement courses up to RM2,000."
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "key": {
+                  "stringValue": "Childcare"
+                },
+                "limit": {
+                  "doubleValue": 3000.0
+                },
+                "covers": {
+                  "stringValue": "Fees for a registered childcare centre, kindergarten, day care or after-school transit centre (child aged 12 or below)"
+                },
+                "ai": {
+                  "booleanValue": true
+                },
+                "keywords": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "childcare"
+                      },
+                      {
+                        "stringValue": "child care"
+                      },
+                      {
+                        "stringValue": "taska"
+                      },
+                      {
+                        "stringValue": "tadika"
+                      },
+                      {
+                        "stringValue": "kindergarten"
+                      },
+                      {
+                        "stringValue": "preschool"
+                      },
+                      {
+                        "stringValue": "daycare"
+                      },
+                      {
+                        "stringValue": "day care"
+                      },
+                      {
+                        "stringValue": "transit centre"
+                      },
+                      {
+                        "stringValue": "after school care"
+                      }
+                    ]
+                  }
+                },
+                "excludes": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "diaper"
+                      },
+                      {
+                        "stringValue": "milk powder"
+                      },
+                      {
+                        "stringValue": "formula milk"
+                      }
+                    ]
+                  }
+                },
+                "note": {
+                  "stringValue": ""
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "key": {
+                  "stringValue": "Breastfeeding"
+                },
+                "limit": {
+                  "doubleValue": 1000.0
+                },
+                "covers": {
+                  "stringValue": "Breastfeeding equipment such as a breast pump and milk storage (once every 2 years)"
+                },
+                "ai": {
+                  "booleanValue": true
+                },
+                "keywords": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "breast pump"
+                      },
+                      {
+                        "stringValue": "breastpump"
+                      },
+                      {
+                        "stringValue": "breast milk storage"
+                      },
+                      {
+                        "stringValue": "milk storage bag"
+                      },
+                      {
+                        "stringValue": "breastmilk bag"
+                      }
+                    ]
+                  }
+                },
+                "excludes": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "nursing bra"
+                      }
+                    ]
+                  }
+                },
+                "note": {
+                  "stringValue": "Once every 2 years."
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "key": {
+                  "stringValue": "Tourism"
+                },
+                "limit": {
+                  "doubleValue": 1000.0
+                },
+                "covers": {
+                  "stringValue": "Entrance tickets to tourist attractions, arts and cultural programmes in Malaysia (YA 2026 only)"
+                },
+                "ai": {
+                  "booleanValue": true
+                },
+                "keywords": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "entrance ticket"
+                      },
+                      {
+                        "stringValue": "admission ticket"
+                      },
+                      {
+                        "stringValue": "attraction ticket"
+                      },
+                      {
+                        "stringValue": "theme park"
+                      },
+                      {
+                        "stringValue": "zoo"
+                      },
+                      {
+                        "stringValue": "aquarium"
+                      },
+                      {
+                        "stringValue": "museum"
+                      },
+                      {
+                        "stringValue": "art gallery"
+                      },
+                      {
+                        "stringValue": "cultural show"
+                      }
+                    ]
+                  }
+                },
+                "excludes": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "flight"
+                      },
+                      {
+                        "stringValue": "air ticket"
+                      },
+                      {
+                        "stringValue": "airline"
+                      },
+                      {
+                        "stringValue": "bus ticket"
+                      },
+                      {
+                        "stringValue": "train ticket"
+                      },
+                      {
+                        "stringValue": "movie"
+                      },
+                      {
+                        "stringValue": "cinema"
+                      },
+                      {
+                        "stringValue": "parking"
+                      }
+                    ]
+                  }
+                },
+                "note": {
+                  "stringValue": "YA 2026 only."
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "key": {
+                  "stringValue": "EV & home"
+                },
+                "limit": {
+                  "doubleValue": 2500.0
+                },
+                "covers": {
+                  "stringValue": "EV charging facility installation, rental, purchase or subscription; food waste composting machine or grinder; home CCTV"
+                },
+                "ai": {
+                  "booleanValue": true
+                },
+                "keywords": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "ev charging"
+                      },
+                      {
+                        "stringValue": "wallbox"
+                      },
+                      {
+                        "stringValue": "food waste composter"
+                      },
+                      {
+                        "stringValue": "composting machine"
+                      },
+                      {
+                        "stringValue": "food waste grinder"
+                      },
+                      {
+                        "stringValue": "cctv"
+                      }
+                    ]
+                  }
+                },
+                "excludes": {
+                  "arrayValue": {}
+                },
+                "note": {
+                  "stringValue": ""
+                }
+              }
+            }
+          },
+          {
+            "mapValue": {
+              "fields": {
+                "key": {
+                  "stringValue": "Insurance"
+                },
+                "limit": {
+                  "doubleValue": 4000.0
+                },
+                "covers": {
+                  "stringValue": "Education or medical insurance or takaful premiums"
+                },
+                "ai": {
+                  "booleanValue": true
+                },
+                "keywords": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "medical insurance"
+                      },
+                      {
+                        "stringValue": "education insurance"
+                      },
+                      {
+                        "stringValue": "medical card"
+                      },
+                      {
+                        "stringValue": "insurance premium"
+                      },
+                      {
+                        "stringValue": "takaful"
+                      }
+                    ]
+                  }
+                },
+                "excludes": {
+                  "arrayValue": {
+                    "values": [
+                      {
+                        "stringValue": "car insurance"
+                      },
+                      {
+                        "stringValue": "motor"
+                      },
+                      {
+                        "stringValue": "travel insurance"
+                      },
+                      {
+                        "stringValue": "home insurance"
+                      },
+                      {
+                        "stringValue": "fire insurance"
+                      },
+                      {
+                        "stringValue": "life insurance"
+                      }
+                    ]
+                  }
+                },
+                "note": {
+                  "stringValue": ""
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "updatedAt": {
+      "timestampValue": "2026-12-05T19:05:12.511970Z"
+    }
+  }
+}

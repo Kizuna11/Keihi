@@ -2,7 +2,6 @@
 import '../models/constants.dart';
 import '../models/parsed_receipt.dart';
 import '../models/relief.dart';
-import '../models/txn.dart';
 import '../services/receipt_fallback.dart';
 
 /// What Keihi remembers about one store from the user's saved receipts, at users/{uid}/stores/{key}.
@@ -134,15 +133,13 @@ ParsedReceipt applyMemory(ParsedReceipt p, StoreMemory m, String ocr) {
     totalLabel = found.$2;
     totalInText = true;
   }
+  // UC06: the user's earlier relief choice for the same item beats the keyword rules and the AI.
   final items = [
     for (final i in p.items)
-      if (m.items[itemKey(i.name)] case final mi? when mi.relief != i.relief)
-        TxnItem(name: i.name, qty: i.qty, price: i.price, relief: mi.relief)
-      else
-        i
+      if (m.items[itemKey(i.name)] case final mi?) i.withRelief(mi.relief, 'memory') else i
   ];
   for (var n = 0; n < items.length; n++) {
-    if (!identical(items[n], p.items[n])) used.add('relief');
+    if (items[n].relief != p.items[n].relief) used.add('relief');
   }
   return p.copyWith(
       category: category,

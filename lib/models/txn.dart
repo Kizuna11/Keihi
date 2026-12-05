@@ -4,24 +4,44 @@ import 'relief.dart';
 
 double? _num(Object? v) => (v as num?)?.toDouble();
 
+/// How an item's tax relief tag was decided (stored as TxnItem.reliefSource).
+const kReliefSources = {'memory', 'rule', 'ai', 'manual'};
+
 /// One line on the receipt. [price] is the line total, not the unit price.
 /// [relief] is a [Relief.key], or '' if the item doesn't count towards tax relief.
+/// [reliefSource] says who decided the tag: 'memory' (the user's past choice at this store), 'rule' (keyword
+/// rules), 'ai' (Gemini) or 'manual' (the user on the review screen); '' when untagged or unknown (older data).
 class TxnItem {
   final String name;
   final double qty;
   final double price;
   final String relief;
-  const TxnItem({required this.name, this.qty = 1, required this.price, this.relief = ''});
+  final String reliefSource;
+  const TxnItem({required this.name, this.qty = 1, required this.price, this.relief = '', this.reliefSource = ''});
 
-  Map<String, dynamic> toMap() => {'name': name, 'qty': qty, 'price': price, 'relief': relief};
+  /// The same item with a different tag.
+  TxnItem withRelief(String relief, String source) =>
+      TxnItem(name: name, qty: qty, price: price, relief: relief, reliefSource: relief.isEmpty ? '' : source);
+
+  /// 'reliefSource' is only written when known, so untagged items look as they did before.
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'qty': qty,
+        'price': price,
+        'relief': relief,
+        if (reliefSource.isNotEmpty) 'reliefSource': reliefSource,
+      };
 
   factory TxnItem.fromMap(Map<String, dynamic> m) {
     final r = (m['relief'] ?? '').toString();
+    final relief = reliefOf(r) == null ? '' : r;
+    final source = (m['reliefSource'] ?? '').toString();
     return TxnItem(
         name: (m['name'] ?? '').toString(),
         qty: _num(m['qty']) ?? 1,
         price: _num(m['price']) ?? 0,
-        relief: reliefOf(r) == null ? '' : r);
+        relief: relief,
+        reliefSource: relief.isNotEmpty && kReliefSources.contains(source) ? source : '');
   }
 }
 

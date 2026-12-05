@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../memory/store_memory.dart';
+import '../../models/relief.dart';
 import '../../services/document_capture.dart';
 import '../../services/gemini_service.dart';
 import '../../services/image_enhance.dart';
 import '../../services/image_loader.dart';
 import '../../services/ocr_service.dart';
+import '../../services/relief_tagging.dart';
 import '../../services/repo.dart';
 import '../../services/scan_quality.dart';
 import '../../widgets/dialogs.dart';
@@ -83,7 +85,10 @@ class _ScanPageState extends State<ScanPage> {
         _invalid(parsed.notReceiptReason);
         return;
       }
+      // UC06 tax relief: keyword rules decide first and only then the AI's suggestion (see relief_tagging.dart).
+      parsed = parsed.copyWith(items: tagItems(parsed.items, ReliefRules.current.reliefs));
       // Fill in what the user chose last time at this store (category, total row, tax relief tags...).
+      // Their relief choices beat the rules and the AI.
       final memory = Repo.memoryFor(memories, parsed.store);
       if (memory != null) parsed = applyMemory(parsed, memory, text);
       await Navigator.push(

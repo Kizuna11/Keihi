@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../memory/store_memory.dart';
 import '../models/constants.dart';
+import '../models/relief.dart';
 import '../models/txn.dart';
 
 /// UC08 + UC09: Firestore at users/{uid} and users/{uid}/transactions/{id}.
@@ -129,6 +130,28 @@ class Repo {
     batch.delete(_profile);
     await batch.commit();
     await FirebaseAuth.instance.currentUser!.delete();
+  }
+
+  /// Relief rules loaded from Firestore, by year. Only a successful load is kept, so after an offline start
+  /// the next call tries again.
+  static final _reliefCache = <int, ReliefRules>{};
+
+  /// UC06: the tax relief rules for [year] from reliefs/{year} (read-only for users, see firestore.rules).
+  /// Read once and kept in memory. Falls back to the built-in list when offline with no cached copy, when the
+  /// document is missing or malformed, or on any error; never throws. For the current year it also sets
+  /// [ReliefRules.current], which the matcher, the item dialog and the relief page use.
+  static Future<ReliefRules> loadReliefs(int year) async {
+    var rules = _reliefCache[year];
+    if (rules == null) {
+      try {
+        final doc = await _db.collection('reliefs').doc('$year').get().timeout(const Duration(seconds: 10));
+        rules = ReliefRules.fromDoc(year, doc.data());
+      } catch (_) {}
+      if (rules != null) _reliefCache[year] = rules;
+    }
+    rules ??= ReliefRules.defaults;
+    if (year == kReliefYear) ReliefRules.current = rules;
+    return rules;
   }
 
   static Stream<Map<String, dynamic>> profile() => _profile.snapshots().map((d) => d.data() ?? {});

@@ -215,11 +215,42 @@ class _ItemTile extends StatelessWidget {
                 child: Text('Tax relief: ${item.relief}',
                     style: TextStyle(color: cs.primary, fontSize: 12), overflow: TextOverflow.ellipsis),
               ),
+              if (reliefSourceLabel(item.reliefSource) case final label?) ...[
+                const SizedBox(width: 6),
+                _SourceLabel(label),
+              ],
             ]),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         Text(formatMoney(item.price)),
         IconButton(icon: const Icon(Icons.close, size: 18), tooltip: 'Remove', onPressed: onRemove),
       ]),
+    );
+  }
+}
+
+/// How a tax relief tag was decided, as shown next to it; null for the user's own choice or older data.
+String? reliefSourceLabel(String source) => switch (source) {
+      'rule' => 'Rule',
+      'ai' => 'AI suggested',
+      'memory' => 'From your past receipts',
+      _ => null,
+    };
+
+/// A small outlined label, e.g. "Rule" or "AI suggested".
+class _SourceLabel extends StatelessWidget {
+  final String text;
+  const _SourceLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        border: Border.all(color: cs.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(text, style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
     );
   }
 }

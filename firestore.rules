@@ -5,5 +5,12 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+
+    // Tax relief rules (reliefs/{year}): any signed-in user can read them; nobody can write them from the app.
+    // Update them from the Firebase console or with an admin tool (see README "Tax relief rules").
+    match /reliefs/{year} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
   }
 }

@@ -13,13 +13,13 @@ import 'receipt_fallback.dart';
 /// AI models tried in order for each receipt (UC06). Confirm every name in the Firebase console
 /// (AI Logic) or the Gemini API model list before a release. A wrong or retired name is skipped
 /// (it returns "not found"), but it still costs one request per scan, so keep the list correct.
-/// All models get the same prompt and JSON schema.
+/// All models get the same prompt and JSON schema. Checked 2026-12-06: all three exist on the Gemini Developer API
+/// (gemini-3.1-flash-lite shuts down 2027-05-07; gemini-3.8-flash is the newest stable Flash).
 const kGeminiModels = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'];
 
 /// UC06: Gemini turns the receipt photo + OCR text into the receipt details, a category and tax relief tags.
 /// Called through Firebase AI Logic, so no API key ships in the app.
 class GeminiService {
-  static final _aiReliefs = kReliefs.where((r) => r.ai).toList();
 
   static final _instructions = '''
 You extract data from photos of Malaysian printed receipts. You get the photo and the OCR text read from it.
@@ -89,13 +89,11 @@ Leave out subtotal, tax, service charge, rounding, payment and change lines. Emp
 If the whole receipt is for one thing that qualifies for tax relief (a gym membership, school fees, a dental bill)
 but no item lines are printed, return one item for it with the total as its price.
 
-relief: for each item, the Malaysian personal income tax relief for year of assessment $kReliefYear (LHDN) it
-qualifies for, or "None". Be strict and only tag items that clearly fit; most groceries, food and household items are "None".
+relief: for each item, the key of the Malaysian personal income tax relief (LHDN, year of assessment $kReliefYear)
+from the "Tax relief keys" list in the message. Tag an item only if it clearly fits, otherwise return an empty string.
 Use the store type for context (bookshop, clinic, pharmacy, sports shop, phone shop, childcare centre).
-${_aiReliefs.map((r) => '- ${r.key} (up to RM${r.limit.toStringAsFixed(0)} a year): ${r.covers}.').join('\n')}
-Do not tag: phone cases, chargers, cables, earphones, screen protectors and other accessories; stationery; video games;
-TVs and household appliances; sportswear, sports shoes and supplements; vitamins, over-the-counter medicine,
-cosmetics and face masks; a normal GP visit for a minor illness; food and drinks.
+Most groceries, food, clothing, accessories and medicine are not tax relief items. The app checks every tag with its
+own rules, so when unsure, return an empty string.
 
 Examples:
 "99 SPEED MART SDN BHD (519537-X) ... SUB TOTAL 23.40 ... TOTAL RM 23.40 ... CASH 50.00 ... CHANGE 26.60"
@@ -103,8 +101,8 @@ Examples:
 "KFC HOLDINGS (MALAYSIA) BHD KFC JALAN TAR ... SUBTOTAL 17.85 ... SST 6% 1.07 ... ROUNDING ADJ -0.02 ... TOTAL 18.90 ... TNG EWALLET 18.90"
   -> store "KFC", total 18.90 (17.85 + 1.07 - 0.02), category "Food", payment "Touch 'n Go eWallet"
 "POPULAR BOOKSTORE ... ATOMIC HABITS 59.90 ... A4 NOTEBOOK 8.50 ... TOTAL 68.40"
-  -> items "Atomic Habits" relief "Lifestyle", "A4 Notebook" relief "None"
-"DECATHLON ... BADMINTON RACKET 129.00 ... SPORTS SOCKS 19.90" -> racket "Sports", socks "None"
+  -> items "Atomic Habits" relief "Lifestyle", "A4 Notebook" relief ""
+"DECATHLON ... BADMINTON RACKET 129.00 ... SPORTS SOCKS 19.90" -> racket "Sports", socks ""
 "KLINIK PERGIGIAN ... SCALING & POLISHING 120.00" -> one item, relief "Medical"
 "PETRONAS DAGANGAN BHD STESEN MINYAK ... RON95 ... VISA XXXX4321" -> store "Petronas", category "Transport" or "Petrol", payment "Debit/Credit card"''';
 
@@ -151,7 +149,9 @@ Examples:
                 'name': Schema.string(),
                 'qty': Schema.number(),
                 'price': Schema.number(description: 'Line total in MYR'),
-                'relief': Schema.enumString(enumValues: ['None', for (final r in _aiReliefs) r.key]),
+                // A key from the 'Tax relief keys' list in the message, or ''. Not an enum, because the keys come
+                // from the reliefs/{year} document; the app checks every value (relief_tagging.dart).
+                'relief': Schema.string(description: 'A tax relief key from the list, or an empty string'),
               },
             ),
           ),
@@ -167,6 +167,7 @@ Examples:
     if (pastReceipts.isNotEmpty) {
       prompt.writeln("The user's past receipts:\n${pastReceipts.map((h) => '- $h').join('\n')}\n");
     }
+    prompt.writeln('Tax relief keys:\n${reliefPromptLines(ReliefRules.current.reliefs).join('\n')}\n');
     prompt.write('OCR TEXT:\n$ocr');
     Uint8List? bytes;
     try {
@@ -253,4 +254,21 @@ Examples:
     }
     return c.length > 24 ? c.substring(0, 24).trim() : c;
   }
+}
+
+/// Longest description sent to Gemini for one relief.
+const kReliefPromptLineLength = 110;
+
+/// One short line per relief Gemini may suggest (ai == true): its key and what it covers, without the
+/// "(up to RM...)" details, shortened at a comma. The keyword rules do the real checking.
+List<String> reliefPromptLines(List<Relief> reliefs) => [
+      for (final r in reliefs.where((r) => r.ai)) '- ${r.key}: ${_shortCovers(r.covers)}',
+    ];
+
+String _shortCovers(String covers) {
+  final plain = covers.replaceAll(RegExp(r'\s*\([^)]*\)'), '').replaceAll(';', ',').trim();
+  if (plain.length <= kReliefPromptLineLength) return plain;
+  final cut = plain.substring(0, kReliefPromptLineLength);
+  final comma = cut.lastIndexOf(',');
+  return comma > 0 ? cut.substring(0, comma) : cut;
 }

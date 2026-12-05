@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keihi/models/relief.dart';
 import 'package:keihi/services/gemini_service.dart';
 import 'package:keihi/services/model_chain.dart';
 
@@ -71,5 +72,25 @@ void main() {
     });
     expect(backupCalled, isFalse);
     expect(p.source, 'fallback');
+  });
+
+  test('the relief list sent to Gemini is one short line per auto-taggable relief', () {
+    final lines = reliefPromptLines(kReliefs);
+    expect(lines, hasLength(kReliefs.where((r) => r.ai).length));
+    expect(lines.any((l) => l.contains('Parents medical')), isFalse);
+    expect(lines.first, '- Lifestyle: Books, e-books, magazines, newspapers, personal computer, laptop, smartphone or tablet');
+    for (final l in lines) {
+      expect(l.length, lessThan(140), reason: l);
+      expect(l, isNot(contains('(up to')));
+    }
+  });
+
+  test('a Gemini "None" or empty relief leaves the item untagged in the parsed receipt', () async {
+    final p = await GeminiService.parseWith(ModelChain(['a']), (m) async {
+      return '{"isReceipt": true, "total": 25.9, "items": ['
+          '{"name": "Milo", "qty": 1, "price": 25.9, "relief": ""},'
+          '{"name": "Socks", "qty": 1, "price": 9.9, "relief": "None"}]}';
+    }, _ocr);
+    expect(p.items.map((i) => i.relief), ['', '']);
   });
 }
