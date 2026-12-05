@@ -1,5 +1,9 @@
-import 'models.dart';
-import 'services.dart';
+// What Keihi learns per store from saved receipts, and how it fills those choices into the next scan.
+import '../models/constants.dart';
+import '../models/parsed_receipt.dart';
+import '../models/relief.dart';
+import '../models/txn.dart';
+import '../services/receipt_fallback.dart';
 
 /// What Keihi remembers about one store from the user's saved receipts, at users/{uid}/stores/{key}.
 /// This is the app's own memory, not Gemini training: it is applied after Gemini reads a receipt,

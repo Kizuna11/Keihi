@@ -1,0 +1,136 @@
+// All Firestore and Firebase Auth account access: transactions, profile, categories and learned stores.
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../memory/store_memory.dart';
+import '../models/constants.dart';
+import '../models/txn.dart';
+
+/// UC08 + UC09: Firestore at users/{uid} and users/{uid}/transactions/{id}.
+class Repo {
+  static final _db = FirebaseFirestore.instance;
+  static String get uid => FirebaseAuth.instance.currentUser!.uid;
+  static DocumentReference<Map<String, dynamic>> get _profile => _db.collection('users').doc(uid);
+  static CollectionReference<Map<String, dynamic>> get _txns => _profile.collection('transactions');
+
+  static Stream<List<Txn>> txns() =>
+      _txns.orderBy('date', descending: true).snapshots().map((s) => s.docs.map(Txn.fromDoc).toList());
+
+  static Future<void> add(Txn t) => _txns.add({...t.toMap(), 'createdAt': FieldValue.serverTimestamp()});
+  // 'tax' (SST) is no longer recorded; remove it from older transactions when they are edited.
+  static Future<void> update(Txn t) => _txns.doc(t.id).update({...t.toMap(), 'tax': FieldValue.delete()});
+  static Future<void> remove(String id) => _txns.doc(id).delete();
+
+  /// Built-in categories followed by the user's own (profile `customCategories`).
+  static List<String> categoriesOf(Map<String, dynamic>? profile) => [
+        ...kCategories,
+        for (final c in (profile?['customCategories'] as List?) ?? const [])
+          if (!kCategories.contains(c)) c as String,
+      ];
+  static Future<List<String>> categories() async => categoriesOf(await profile().first);
+  static Future<void> addCategory(String c) =>
+      saveProfile({'customCategories': FieldValue.arrayUnion([c])});
+  static Future<void> removeCategory(String c) =>
+      saveProfile({'customCategories': FieldValue.arrayRemove([c])});
+
+  /// What the app learned per store from saved receipts, at users/{uid}/stores/{storeKey(detected)}.
+  /// See StoreMemory in memory.dart.
+  static CollectionReference<Map<String, dynamic>> get _stores => _profile.collection('stores');
+
+  /// Matches "99 SPEED MART" and "99 Speed Mart." to the same alias.
+  static String storeKey(String name) {
+    final k = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    return k.length > 100 ? k.substring(0, 100) : k;
+  }
+
+  /// Store key → memory. Empty if offline with no cache.
+  static Future<Map<String, StoreMemory>> storeMemories() async {
+    try {
+      final q = await _stores.get();
+      return {for (final d in q.docs) d.id: StoreMemory.fromMap(d.id, d.data())};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Stream<List<StoreMemory>> storeMemoriesStream() => _stores.snapshots().map((s) =>
+      [for (final d in s.docs) StoreMemory.fromMap(d.id, d.data())]..sort((a, b) => a.name.compareTo(b.name)));
+
+  /// The memory for a store, by the name Gemini detected or by the user's corrected name.
+  static StoreMemory? memoryFor(Map<String, StoreMemory> memories, String store) {
+    final k = storeKey(store);
+    if (k.isEmpty) return null;
+    return memories[k] ?? memories.values.where((m) => m.to.isNotEmpty && storeKey(m.to) == k).firstOrNull;
+  }
+
+  /// Learns from a saved receipt: the store name, category, payment, which row held the total and the item tax
+  /// relief choices. [detected] is the store name Gemini read (empty when editing a saved transaction).
+  static Future<void> remember(Txn t, {String detected = ''}) async {
+    var key = storeKey(detected.isNotEmpty ? detected : t.store);
+    var from = detected;
+    if (detected.isEmpty) {
+      // Editing: find the memory this store's name came from, if any.
+      try {
+        final q = await _stores.where('to', isEqualTo: t.store).limit(1).get();
+        if (q.docs.isNotEmpty) {
+          key = q.docs.first.id;
+          from = (q.docs.first.data()['from'] ?? '') as String;
+        }
+      } catch (_) {}
+      if (from.isEmpty) from = t.store;
+    }
+    if (key.isEmpty) return;
+    final label = totalLabelFor(t.rawText, t.amount);
+    await _stores.doc(key).set({
+      'from': from,
+      'to': t.store == from ? '' : t.store,
+      'category': t.category,
+      if (t.payment.isNotEmpty) 'payment': t.payment,
+      'totalLabel': ?label,
+      // Merged into the existing map, so items from earlier receipts are kept.
+      'items': {
+        for (final i in t.items.take(40))
+          if (itemKey(i.name).isNotEmpty) itemKey(i.name): {'n': i.name, 'r': i.relief},
+      },
+      if (detected.isNotEmpty) 'scans': FieldValue.increment(1),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  static Future<void> forgetStore(String key) => _stores.doc(key).delete();
+
+  static Future<void> forgetAllStores() async {
+    final batch = _db.batch();
+    for (final d in (await _stores.get()).docs) {
+      batch.delete(d.reference);
+    }
+    await batch.commit();
+  }
+
+  /// Same store + receipt number is a duplicate; without a receipt number, same store + date + amount.
+  static Future<bool> isDuplicate(Txn t) async {
+    final byStore = _txns.where('store', isEqualTo: t.store);
+    final q = await (t.receiptNo.isNotEmpty
+            ? byStore.where('receiptNo', isEqualTo: t.receiptNo)
+            : byStore
+                .where('amount', isEqualTo: t.amount)
+                .where('date', isEqualTo: Timestamp.fromDate(t.date)))
+        .limit(1)
+        .get();
+    return q.docs.isNotEmpty;
+  }
+
+  /// Play policy: users must be able to delete their account and data in-app.
+  /// Throws FirebaseAuthException 'requires-recent-login' if the sign-in is old.
+  static Future<void> deleteAccount() async {
+    final batch = _db.batch();
+    for (final d in [...(await _txns.get()).docs, ...(await _stores.get()).docs]) {
+      batch.delete(d.reference);
+    }
+    batch.delete(_profile);
+    await batch.commit();
+    await FirebaseAuth.instance.currentUser!.delete();
+  }
+
+  static Stream<Map<String, dynamic>> profile() => _profile.snapshots().map((d) => d.data() ?? {});
+  static Future<void> saveProfile(Map<String, dynamic> m) => _profile.set(m, SetOptions(merge: true));
+}

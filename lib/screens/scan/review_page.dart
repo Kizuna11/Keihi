@@ -1,0 +1,228 @@
+// UC07: Review, edit and save a scanned receipt, or edit a saved transaction.
+import 'dart:io';
+import 'package:flutter/material.dart';
+import '../../models/constants.dart';
+import '../../models/parsed_receipt.dart';
+import '../../models/txn.dart';
+import '../../services/repo.dart';
+import '../../utils/format.dart';
+import '../../widgets/dialogs.dart';
+import 'item_dialog.dart';
+import 'review_sections.dart';
+
+/// Used after a scan (from [parsed]) and to edit a saved transaction ([ReviewPage.edit]).
+class ReviewPage extends StatefulWidget {
+  final ParsedReceipt? parsed;
+  final Txn? existing;
+  final String rawText;
+  final File? image;
+  final String? storeAlias; // the user's earlier correction of parsed.store, if any
+
+  const ReviewPage(
+      {super.key, required ParsedReceipt this.parsed, required this.rawText, this.image, this.storeAlias})
+      : existing = null;
+
+  const ReviewPage.edit(Txn this.existing, {super.key})
+      : parsed = null,
+        rawText = '',
+        image = null,
+        storeAlias = null;
+
+  @override
+  State<ReviewPage> createState() => _ReviewPageState();
+}
+
+class _ReviewPageState extends State<ReviewPage> {
+  late final Txn? _existing = widget.existing;
+  late final ParsedReceipt? _parsed = widget.parsed;
+  bool get _editing => _existing != null;
+
+  late final _store = TextEditingController(text: _existing?.store ?? widget.storeAlias ?? _parsed!.store);
+  late final _amount = TextEditingController(text: formatAmountInput(_existing?.amount ?? _parsed!.total));
+  late DateTime _date = _clampDate(_existing?.date ?? _parsed!.date);
+  late String _category = _existing?.category ?? _parsed!.category;
+  late String _payment = _existing?.payment ?? _parsed!.payment;
+  late final List<TxnItem> _items = List.of(_existing?.items ?? _parsed!.items);
+
+  List<String> _categories = kCategories; // replaced with the user's list once loaded
+  late final Set<String> _extra = {_category}; // AI suggestion or new categories not in the list yet
+
+  @override
+  void initState() {
+    super.initState();
+    Repo.categories().then((c) {
+      if (mounted) setState(() => _categories = c);
+    });
+  }
+
+  // showDatePicker asserts initialDate is within [firstDate, lastDate]; OCR can misread years.
+  static DateTime _clampDate(DateTime? d) {
+    final now = DateTime.now();
+    if (d == null || d.isAfter(now) || d.isBefore(DateTime(2020))) return now;
+    return d;
+  }
+
+  bool get _categoryIsNew => !_categories.contains(_category);
+
+  bool _remembered(String field) => _parsed?.remembered.contains(field) ?? false;
+
+  /// Shows where the scanned total came from, or warns when it isn't in the receipt text at all.
+  String? get _totalHint {
+    final p = _parsed;
+    if (p == null || p.total == null) return null;
+    if (!p.totalInText) return 'This amount wasn\'t found in the receipt text. Check it against the photo.';
+    if (p.remembered.contains('total')) return 'Read from: "${p.totalLabel}", the row you used last time at this store';
+    return p.totalLabel.isEmpty ? null : 'Read from: "${p.totalLabel}"';
+  }
+
+  Future<void> _save() async {
+    final amount = double.tryParse(_amount.text.trim());
+    if (amount == null || amount <= 0) return showSnack(context, 'Enter a valid amount');
+    final existing = _existing;
+    final t = Txn(
+      id: existing?.id,
+      store: _store.text.trim(),
+      amount: amount,
+      date: DateTime(_date.year, _date.month, _date.day),
+      category: _category,
+      rawText: existing?.rawText ?? widget.rawText,
+      payment: _payment,
+      // Not shown on screen any more, but kept: the receipt number powers the duplicate check.
+      receiptNo: existing?.receiptNo ?? _parsed!.receiptNo,
+      serviceCharge: existing != null ? existing.serviceCharge : _parsed!.serviceCharge,
+      discount: existing != null ? existing.discount : _parsed!.discount,
+      items: _items,
+    );
+    if (!_editing && await Repo.isDuplicate(t)) {
+      if (!mounted) return;
+      final ok = await confirmDialog(context,
+          title: 'Possible duplicate',
+          body: t.receiptNo.isNotEmpty
+              ? 'A receipt from this store with the same receipt number is already saved. Save anyway?'
+              : 'A transaction with the same store, date and amount exists. Save anyway?',
+          confirmLabel: 'Save');
+      if (!ok) return;
+    }
+    if (_categoryIsNew) Repo.addCategory(_category);
+    // Learn from what was saved, so the next receipt from this store is filled in the same way.
+    if (t.store.isNotEmpty) Repo.remember(t, detected: _parsed?.store ?? '');
+    // Not awaited: Firestore's local cache updates at once and syncs when online (UC08 exception flow).
+    _editing ? Repo.update(t) : Repo.add(t);
+    if (mounted) Navigator.pop(context);
+  }
+
+  Future<void> _delete() async {
+    if (!await confirmDialog(context, title: 'Delete transaction?', confirmLabel: 'Delete')) return;
+    Repo.remove(_existing!.id!);
+    if (mounted) Navigator.pop(context);
+  }
+
+  Future<void> _newCategory() async {
+    final c = await askCategory(context, [..._categories, ..._extra]);
+    if (c != null) {
+      setState(() {
+        _extra.add(c);
+        _category = c;
+      });
+    }
+  }
+
+  /// Add ([index] null) or edit one line item.
+  Future<void> _editItem([int? index]) async {
+    final item = await showItemDialog(context, index == null ? null : _items[index]);
+    if (item == null) return;
+    setState(() => index == null ? _items.add(item) : _items[index] = item);
+  }
+
+  Future<void> _pickDate() async {
+    final d = await showDatePicker(
+        context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: DateTime.now());
+    if (d != null) setState(() => _date = d);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final parsed = _parsed;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_editing ? 'Edit Transaction' : 'Review Receipt'),
+        actions: [
+          if (_editing) IconButton(onPressed: _delete, tooltip: 'Delete', icon: const Icon(Icons.delete_outline)),
+        ],
+      ),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        if (widget.image != null) ...[ReceiptPhoto(widget.image!), const SizedBox(height: 12)],
+        if (parsed != null) ...[AiBanner(fromAi: parsed.fromAi), const SizedBox(height: 20)],
+        ..._detailFields(cs),
+        const FormHeading('Category'),
+        if (_remembered('category')) const RememberedNote(),
+        if (parsed != null && _categoryIsNew && _category == parsed.category && !_remembered('category'))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text('AI suggested a new category "$_category". Keep it or pick another.',
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+          ),
+        CategoryPicker(
+          categories: [..._categories, ..._extra.where((c) => !_categories.contains(c))],
+          selected: _category,
+          aiCategory: parsed != null && !_categories.contains(parsed.category) ? parsed.category : null,
+          onSelected: (k) => setState(() => _category = k),
+          onNew: _newCategory,
+        ),
+        const FormHeading('Payment method'),
+        if (_remembered('payment'))
+          const RememberedNote(text: 'Not printed on this receipt, so using how you paid last time.'),
+        PaymentPicker(selected: _payment, onChanged: (k) => setState(() => _payment = k)),
+        FormHeading('Items (${_items.length})',
+            trailing: TextButton.icon(
+                onPressed: () => _editItem(), icon: const Icon(Icons.add, size: 18), label: const Text('Add'))),
+        ItemList(
+          items: _items,
+          reliefRemembered: _remembered('relief'),
+          onEdit: _editItem,
+          onRemove: (i) => setState(() => _items.removeAt(i)),
+        ),
+        const SizedBox(height: 28),
+        FilledButton.icon(
+            onPressed: _save, icon: const Icon(Icons.check), label: Text(_editing ? 'Save changes' : 'Save')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(_editing ? 'Cancel' : 'Discard')),
+      ]),
+    );
+  }
+
+  /// Store name, total and date fields.
+  List<Widget> _detailFields(ColorScheme cs) {
+    const border = OutlineInputBorder();
+    return [
+      TextField(
+          controller: _store,
+          decoration: InputDecoration(
+              labelText: 'Store name',
+              prefixIcon: const Icon(Icons.storefront),
+              helperText: widget.storeAlias != null ? 'Using the name you saved for this store' : null,
+              border: border)),
+      const SizedBox(height: 12),
+      TextField(
+          controller: _amount,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+              labelText: 'Total',
+              prefixText: 'RM ',
+              prefixIcon: const Icon(Icons.payments_outlined),
+              helperText: _totalHint,
+              helperMaxLines: 3,
+              helperStyle: _parsed != null && !_parsed.totalInText ? TextStyle(color: cs.error) : null,
+              border: border)),
+      const SizedBox(height: 12),
+      InkWell(
+        borderRadius: BorderRadius.circular(4),
+        onTap: _pickDate,
+        child: InputDecorator(
+          decoration: const InputDecoration(labelText: 'Date', prefixIcon: Icon(Icons.calendar_today), border: border),
+          child: Text(formatDay(_date)),
+        ),
+      ),
+    ];
+  }
+}

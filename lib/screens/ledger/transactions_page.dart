@@ -1,0 +1,132 @@
+// Transactions page: the ledger filtered by month (or all time) and category, with the filter's total.
+import 'package:flutter/material.dart';
+import '../../models/month_stats.dart';
+import '../../models/txn.dart';
+import '../../services/repo.dart';
+import '../../utils/format.dart';
+import '../../widgets/category_style.dart';
+import '../../widgets/month_bar.dart';
+import '../../widgets/transaction_tile.dart';
+
+/// Transactions filtered by month (or all time) and category, with the total for the filter at the top.
+class TransactionsPage extends StatefulWidget {
+  final DateTime? month; // null = all time
+  const TransactionsPage({super.key, this.month});
+
+  @override
+  State<TransactionsPage> createState() => _TransactionsPageState();
+}
+
+class _TransactionsPageState extends State<TransactionsPage> {
+  late DateTime? _month = widget.month;
+  String? _category; // null = all categories
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Transactions')),
+      body: StreamBuilder<List<Txn>>(
+        stream: Repo.txns(),
+        builder: (c, s) {
+          if (!s.hasData) return const Center(child: CircularProgressIndicator());
+          final m = _month;
+          final inPeriod = m == null ? s.data! : s.data!.where((t) => isInMonth(t, m)).toList();
+          final categories = {for (final t in inPeriod) t.category}.toList()..sort();
+          final list = _category == null ? inPeriod : inPeriod.where((t) => t.category == _category).toList();
+          return ListView(padding: const EdgeInsets.only(bottom: 16), children: [
+            MonthBar(
+                month: m,
+                allowAll: true,
+                onChanged: (v) => setState(() {
+                      _month = v;
+                      _category = null;
+                    })),
+            _TotalCard(list: list, category: _category),
+            if (categories.length > 1)
+              _CategoryFilter(
+                  categories: categories, selected: _category, onSelected: (k) => setState(() => _category = k)),
+            if (list.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text('No transactions in ${m == null ? 'your ledger' : monthLabel(m)}.',
+                    textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(children: [for (final t in list) TransactionTile(t)]),
+              ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+/// Total spent (and tax relief items) for the transactions currently shown.
+class _TotalCard extends StatelessWidget {
+  final List<Txn> list;
+  final String? category; // null = all categories
+  const _TotalCard({required this.list, required this.category});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final total = list.fold<double>(0, (a, t) => a + t.amount);
+    final relief = list.fold<double>(0, (a, t) => a + t.reliefTotal);
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      color: cs.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(category == null ? 'Total spent' : 'Total spent on $category',
+                  style: tt.titleSmall?.copyWith(color: cs.onPrimaryContainer)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(formatMoney(total),
+                    style: tt.headlineMedium?.copyWith(color: cs.onPrimaryContainer, fontWeight: FontWeight.bold)),
+              ),
+              Text(
+                  '${plural(list.length, 'receipt')}'
+                  '${relief > 0 ? ' • ${formatMoney(relief)} tax relief items' : ''}',
+                  style: tt.bodySmall?.copyWith(color: cs.onPrimaryContainer)),
+            ]),
+          ),
+          Icon(Icons.account_balance_wallet_outlined, size: 36, color: cs.onPrimaryContainer),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Horizontal row of category chips, starting with "All".
+class _CategoryFilter extends StatelessWidget {
+  final List<String> categories;
+  final String? selected; // null = all
+  final ValueChanged<String?> onSelected;
+  const _CategoryFilter({required this.categories, required this.selected, required this.onSelected});
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Row(children: [
+          for (final k in [null, ...categories])
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                avatar: k == null ? null : CategoryIcon(k),
+                label: Text(k ?? 'All'),
+                selected: selected == k,
+                onSelected: (_) => onSelected(k),
+              ),
+            ),
+        ]),
+      );
+}

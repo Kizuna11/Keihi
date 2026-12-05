@@ -1,0 +1,65 @@
+// What a scan produced (from Gemini or the offline fallback), before the user reviews and saves it.
+import 'txn.dart';
+
+class ParsedReceipt {
+  final String store;
+  final double? total;
+  final String totalLabel; // the printed row the total was read from
+  final bool totalInText; // false when the total isn't anywhere in the OCR text, so it needs checking
+  final DateTime? date;
+  final String category;
+  final String payment; // one of kPayments, or ''
+  final String receiptNo;
+  final double? serviceCharge, discount;
+  final List<TxnItem> items;
+  final bool fromAi; // false when Gemini failed and the regex fallback was used
+  final bool isReceipt; // false for photos that aren't a receipt (a selfie, a screenshot of a chat, a menu...)
+  final String notReceiptReason; // short explanation shown to the user when isReceipt is false
+  /// Fields filled from the user's past receipts at this store (see applyMemory): 'category', 'payment',
+  /// 'total', 'relief'.
+  final Set<String> remembered;
+  const ParsedReceipt({
+    this.isReceipt = true,
+    this.notReceiptReason = '',
+    this.store = '',
+    this.total,
+    this.totalLabel = '',
+    this.totalInText = true,
+    this.date,
+    this.category = 'Others',
+    this.payment = '',
+    this.receiptNo = '',
+    this.serviceCharge,
+    this.discount,
+    this.items = const [],
+    this.fromAi = false,
+    this.remembered = const {},
+  });
+
+  ParsedReceipt copyWith({
+    String? category,
+    String? payment,
+    double? total,
+    String? totalLabel,
+    bool? totalInText,
+    List<TxnItem>? items,
+    Set<String>? remembered,
+  }) =>
+      ParsedReceipt(
+        isReceipt: isReceipt,
+        notReceiptReason: notReceiptReason,
+        store: store,
+        total: total ?? this.total,
+        totalLabel: totalLabel ?? this.totalLabel,
+        totalInText: totalInText ?? this.totalInText,
+        date: date,
+        category: category ?? this.category,
+        payment: payment ?? this.payment,
+        receiptNo: receiptNo,
+        serviceCharge: serviceCharge,
+        discount: discount,
+        items: items ?? this.items,
+        fromAi: fromAi,
+        remembered: remembered ?? this.remembered,
+      );
+}

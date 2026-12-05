@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:keihi/models.dart';
-import 'package:keihi/services.dart';
+import 'package:keihi/models/txn.dart';
+import 'package:keihi/services/receipt_fallback.dart';
 
 void main() {
   test('amountsIn reads two-decimal amounts and thousand separators', () {
@@ -18,7 +18,7 @@ void main() {
         'TOTAL   RM 23.80\n'
         'CASH   50.00\n'
         'CHANGE   26.20';
-    final p = GeminiService.fallback(ocr);
+    final p = fallbackParse(ocr);
     expect(p.store, '99 SPEED MART');
     expect(p.total, 23.80);
     expect(p.totalLabel, 'TOTAL   RM 23.80');
@@ -26,14 +26,14 @@ void main() {
 
   test('fallback prefers GRAND TOTAL over a plain TOTAL row', () {
     const ocr = 'CAFE\nTOTAL QTY 3\nTOTAL   40.00\nSERVICE CHARGE 10%   4.00\nGRAND TOTAL   44.00';
-    expect(GeminiService.fallback(ocr).total, 44.00);
+    expect(fallbackParse(ocr).total, 44.00);
   });
 
   test('offline check rejects text that is not a receipt', () {
-    expect(GeminiService.looksLikeReceipt('HAPPY BIRTHDAY\nLove you mum'), isFalse);
-    expect(GeminiService.looksLikeReceipt('Meeting at 10.30 tomorrow'), isFalse);
-    expect(GeminiService.fallback('Welcome to Langkawi').isReceipt, isFalse);
-    expect(GeminiService.looksLikeReceipt('KEDAI RUNCIT\nMILO 1KG 25.90\nTOTAL 25.90\nCASH 30.00'), isTrue);
+    expect(looksLikeReceipt('HAPPY BIRTHDAY\nLove you mum'), isFalse);
+    expect(looksLikeReceipt('Meeting at 10.30 tomorrow'), isFalse);
+    expect(fallbackParse('Welcome to Langkawi').isReceipt, isFalse);
+    expect(looksLikeReceipt('KEDAI RUNCIT\nMILO 1KG 25.90\nTOTAL 25.90\nCASH 30.00'), isTrue);
   });
 
   test('items keep their tax relief; unknown relief keys are dropped', () {

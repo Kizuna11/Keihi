@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:keihi/memory.dart';
-import 'package:keihi/models.dart';
-import 'package:keihi/services.dart';
+import 'package:keihi/memory/store_memory.dart';
+import 'package:keihi/models/parsed_receipt.dart';
+import 'package:keihi/models/txn.dart';
 
 void main() {
   const ocr = 'KEDAI AH SENG\n'
