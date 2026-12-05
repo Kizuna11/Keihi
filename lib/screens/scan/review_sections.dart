@@ -40,10 +40,19 @@ class ReceiptPhoto extends StatelessWidget {
       );
 }
 
-/// "Filled in by AI" notice, or a warning when Gemini failed and the offline fallback was used.
+/// "Filled in by AI" notice, or a warning when every AI model failed and the offline fallback was used.
+/// The second line names the source: the model that answered, or "fallback".
 class AiBanner extends StatelessWidget {
   final bool fromAi;
-  const AiBanner({super.key, required this.fromAi});
+  final String source; // ParsedReceipt.source
+  final bool aiBusy; // every model was busy (quota, overload, timeout, bad reply)
+  const AiBanner({super.key, required this.fromAi, this.source = 'fallback', this.aiBusy = false});
+
+  String get _message {
+    if (fromAi) return 'Filled in by AI. Please check the details before saving.';
+    if (aiBusy) return 'AI is busy, please try again or edit manually.';
+    return 'AI couldn\'t read this receipt, so some details may be missing. Please fill them in.';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,12 +68,11 @@ class AiBanner extends StatelessWidget {
         Icon(fromAi ? Icons.auto_awesome : Icons.warning_amber, color: fg),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            fromAi
-                ? 'Filled in by AI. Please check the details before saving.'
-                : 'AI couldn\'t read this receipt, so some details may be missing. Please fill them in.',
-            style: TextStyle(color: fg),
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_message, style: TextStyle(color: fg)),
+            const SizedBox(height: 2),
+            Text('Source: $source', style: TextStyle(color: fg.withValues(alpha: 0.8), fontSize: 12)),
+          ]),
         ),
       ]),
     );

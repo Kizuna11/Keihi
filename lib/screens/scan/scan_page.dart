@@ -3,11 +3,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../memory/store_memory.dart';
+import '../../services/document_capture.dart';
 import '../../services/gemini_service.dart';
+import '../../services/image_enhance.dart';
+import '../../services/image_loader.dart';
 import '../../services/ocr_service.dart';
 import '../../services/repo.dart';
+import '../../services/scan_quality.dart';
 import '../../widgets/dialogs.dart';
 import 'review_page.dart';
+import 'scan_tips_card.dart';
 
 class ScanPage extends StatefulWidget {
   const ScanPage({super.key});
@@ -19,19 +24,55 @@ class _ScanPageState extends State<ScanPage> {
   int _step = 0; // 0 idle, 1 reading text, 2 asking Gemini
   File? _image;
 
+  /// Main camera option: the document scanner. If it can't run on this phone, use the plain camera instead.
+  Future<void> _scanReceipt() async {
+    File? scanned;
+    try {
+      scanned = await scanReceiptDocument();
+    } catch (_) {
+      if (mounted) showSnack(context, 'The document scanner isn\'t available, so the camera is used instead.');
+      return _pick(ImageSource.camera);
+    }
+    if (scanned != null) await _process(scanned, retake: _scanReceipt);
+  }
+
   Future<void> _pick(ImageSource src) async {
+    XFile? x;
     try {
       // 2048 px keeps small print readable for OCR while keeping the upload to Gemini small.
-      final x = await ImagePicker().pickImage(source: src, maxWidth: 2048, maxHeight: 2048, imageQuality: 85);
-      if (x == null) return;
+      x = await ImagePicker().pickImage(source: src, maxWidth: 2048, maxHeight: 2048, imageQuality: 85);
+    } catch (e) {
+      if (mounted) showSnack(context, 'Scan failed: $e');
+    }
+    if (x != null) await _process(File(x.path), retake: () => _pick(src));
+  }
+
+  /// OCR (UC05), a quality check, then Gemini (UC06), then the review screen (UC07).
+  /// [retake] repeats the same way of capturing (scanner, camera or gallery).
+  Future<void> _process(File image, {required Future<void> Function() retake}) async {
+    try {
       setState(() {
-        _image = File(x.path);
+        _image = image;
         _step = 1;
       });
-      final text = await OcrService().read(_image!);
+      // Optional (kEnhanceImage, off by default): OCR reads a greyscale, contrast-boosted copy; Gemini gets the original.
+      final ocrImage = kEnhanceImage ? (await enhancedCopyForOcr(image) ?? image) : image;
+      final ocr = await OcrService().read(ocrImage);
+      final text = ocr.text;
       if (text.trim().isEmpty) {
         if (mounted) _invalid('No text was found in this image. It may not be a receipt, or it is too dark or blurry.');
         return;
+      }
+      // Check the photo before spending an AI call on it. The user can always continue.
+      final quality =
+          checkScanQuality(text: text, ocrConfidence: ocr.confidence, image: await loadGreyThumbnail(image));
+      if (quality != ScanQuality.ok) {
+        if (!mounted) return;
+        final useAnyway = await _askUseAnyway(quality);
+        if (useAnyway != true) {
+          if (useAnyway == false && mounted) retake(); // not awaited: the busy screen closes first
+          return;
+        }
       }
       setState(() => _step = 2);
       final memories = await Repo.storeMemories();
@@ -60,6 +101,21 @@ class _ScanPageState extends State<ScanPage> {
     }
   }
 
+  /// The photo may not read well. True = use it anyway, false = retake, null = dismissed (cancel).
+  Future<bool?> _askUseAnyway(ScanQuality quality) => showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          icon: Icon(Icons.photo_filter_outlined, color: Theme.of(c).colorScheme.tertiary),
+          title: const Text('Check the photo'),
+          content: Text('${scanQualityMessage(quality)}\n\nYou can retake it, or use it anyway and fix the details '
+              'on the next screen.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Retake')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Use anyway')),
+          ],
+        ),
+      );
+
   /// Tells the user the image isn't a receipt and lets them scan or pick another one straight away.
   Future<void> _invalid(String reason) async {
     final next = await showDialog<ImageSource>(
@@ -75,6 +131,7 @@ class _ScanPageState extends State<ScanPage> {
         ],
       ),
     );
+    if (next == ImageSource.camera && mounted) return _scanReceipt();
     if (next != null && mounted) {
       _pick(next);
     }
@@ -103,11 +160,11 @@ class _ScanPageState extends State<ScanPage> {
           textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
       const SizedBox(height: 24),
       _OptionCard(
-          icon: Icons.photo_camera,
-          title: 'Take a photo',
-          subtitle: 'Use your camera to scan a paper receipt',
+          icon: Icons.document_scanner,
+          title: 'Scan receipt',
+          subtitle: 'Finds the edges, crops and straightens the receipt for you',
           highlight: true,
-          onTap: () => _pick(ImageSource.camera)),
+          onTap: _scanReceipt),
       const SizedBox(height: 12),
       _OptionCard(
           icon: Icons.photo_library,
@@ -115,31 +172,7 @@ class _ScanPageState extends State<ScanPage> {
           subtitle: 'Pick a receipt photo you already took',
           onTap: () => _pick(ImageSource.gallery)),
       const SizedBox(height: 24),
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: cs.surfaceContainerHigh, borderRadius: BorderRadius.circular(16)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(Icons.lightbulb_outline, color: cs.primary),
-            const SizedBox(width: 8),
-            Text('Tips for a good scan', style: Theme.of(context).textTheme.titleSmall),
-          ]),
-          const SizedBox(height: 8),
-          for (final tip in const [
-            'Lay the receipt flat on a dark surface',
-            'Use good lighting and avoid shadows',
-            'Fit the whole receipt, including the total, in the frame',
-          ])
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.check, size: 18, color: cs.primary),
-                const SizedBox(width: 8),
-                Expanded(child: Text(tip)),
-              ]),
-            ),
-        ]),
-      ),
+      const ScanTipsCard(),
     ]);
   }
 

@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import '../../models/constants.dart';
 import '../../models/parsed_receipt.dart';
 import '../../models/txn.dart';
+import '../../services/receipt_validator.dart';
 import '../../services/repo.dart';
 import '../../utils/format.dart';
 import '../../widgets/dialogs.dart';
 import 'item_dialog.dart';
+import 'receipt_checks_card.dart';
 import 'review_sections.dart';
 
 /// Used after a scan (from [parsed]) and to edit a saved transaction ([ReviewPage.edit]).
@@ -66,13 +68,27 @@ class _ReviewPageState extends State<ReviewPage> {
 
   bool _remembered(String field) => _parsed?.remembered.contains(field) ?? false;
 
-  /// Shows where the scanned total came from, or warns when it isn't in the receipt text at all.
+  /// Shows where the scanned total came from. (A total that isn't printed on the receipt is now reported by
+  /// the number checks card, which also updates while the user edits the total.)
   String? get _totalHint {
     final p = _parsed;
-    if (p == null || p.total == null) return null;
-    if (!p.totalInText) return 'This amount wasn\'t found in the receipt text. Check it against the photo.';
+    if (p == null || p.total == null || !p.totalInText) return null;
     if (p.remembered.contains('total')) return 'Read from: "${p.totalLabel}", the row you used last time at this store';
     return p.totalLabel.isEmpty ? null : 'Read from: "${p.totalLabel}"';
+  }
+
+  /// Number checks on what is on screen now (edited total and items), against the receipt text.
+  List<ReceiptWarning> get _warnings {
+    final parsed = _parsed, existing = _existing;
+    final current = ParsedReceipt(
+      total: double.tryParse(_amount.text.trim()),
+      items: _items,
+      serviceCharge: existing != null ? existing.serviceCharge : parsed!.serviceCharge,
+      discount: existing != null ? existing.discount : parsed!.discount,
+      fromAi: parsed?.fromAi ?? false,
+    );
+    return validateReceipt(current,
+        ocrText: existing?.rawText ?? widget.rawText, aiTotal: parsed != null && parsed.fromAi ? parsed.total : null);
   }
 
   Future<void> _save() async {
@@ -153,8 +169,16 @@ class _ReviewPageState extends State<ReviewPage> {
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (widget.image != null) ...[ReceiptPhoto(widget.image!), const SizedBox(height: 12)],
-        if (parsed != null) ...[AiBanner(fromAi: parsed.fromAi), const SizedBox(height: 20)],
+        if (parsed != null) ...[
+          AiBanner(fromAi: parsed.fromAi, source: parsed.source, aiBusy: parsed.aiBusy),
+          const SizedBox(height: 20),
+        ],
         ..._detailFields(cs),
+        ReceiptChecksCard(
+          warnings: _warnings,
+          currentTotal: double.tryParse(_amount.text.trim()),
+          onPickTotal: (v) => setState(() => _amount.text = formatAmountInput(v)),
+        ),
         const FormHeading('Category'),
         if (_remembered('category')) const RememberedNote(),
         if (parsed != null && _categoryIsNew && _category == parsed.category && !_remembered('category'))
@@ -206,13 +230,13 @@ class _ReviewPageState extends State<ReviewPage> {
       TextField(
           controller: _amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => setState(() {}), // re-run the number checks
           decoration: InputDecoration(
               labelText: 'Total',
               prefixText: 'RM ',
               prefixIcon: const Icon(Icons.payments_outlined),
               helperText: _totalHint,
               helperMaxLines: 3,
-              helperStyle: _parsed != null && !_parsed.totalInText ? TextStyle(color: cs.error) : null,
               border: border)),
       const SizedBox(height: 12),
       InkWell(

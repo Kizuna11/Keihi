@@ -2,15 +2,29 @@
 import 'dart:io';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
+/// What OCR read: the text row by row, and the average line confidence (0 to 1), or null if ML Kit gave none.
+typedef OcrResult = ({String text, double? confidence});
+
 /// UC05: on-device OCR with Google ML Kit.
 class OcrService {
-  Future<String> read(File image) async {
+  Future<OcrResult> read(File image) async {
     final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     try {
-      return layout(await recognizer.processImage(InputImage.fromFile(image)));
+      final recognized = await recognizer.processImage(InputImage.fromFile(image));
+      return (text: layout(recognized), confidence: averageConfidence(recognized));
     } finally {
       recognizer.close();
     }
+  }
+
+  /// Mean of the per-line confidences ML Kit reports. Lines without one (null or 0) are ignored.
+  static double? averageConfidence(RecognizedText r) {
+    final values = [
+      for (final b in r.blocks)
+        for (final l in b.lines)
+          if ((l.confidence ?? 0) > 0) l.confidence!
+    ];
+    return values.isEmpty ? null : values.reduce((a, b) => a + b) / values.length;
   }
 
   /// ML Kit returns text in blocks, so a label ("TOTAL") and its amount ("23.40") often end up far apart.

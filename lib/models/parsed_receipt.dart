@@ -13,6 +13,8 @@ class ParsedReceipt {
   final double? serviceCharge, discount;
   final List<TxnItem> items;
   final bool fromAi; // false when Gemini failed and the regex fallback was used
+  final String source; // the AI model that produced this result, or 'fallback' for the regex fallback
+  final bool aiBusy; // true when every AI model failed (quota, overload, timeout, bad reply)
   final bool isReceipt; // false for photos that aren't a receipt (a selfie, a screenshot of a chat, a menu...)
   final String notReceiptReason; // short explanation shown to the user when isReceipt is false
   /// Fields filled from the user's past receipts at this store (see applyMemory): 'category', 'payment',
@@ -33,6 +35,8 @@ class ParsedReceipt {
     this.discount,
     this.items = const [],
     this.fromAi = false,
+    this.source = 'fallback',
+    this.aiBusy = false,
     this.remembered = const {},
   });
 
@@ -60,6 +64,8 @@ class ParsedReceipt {
         discount: discount,
         items: items ?? this.items,
         fromAi: fromAi,
+        source: source,
+        aiBusy: aiBusy,
         remembered: remembered ?? this.remembered,
       );
 }

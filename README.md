@@ -78,12 +78,68 @@ The `UCxx` comments in the code point to the use cases in the project design (fo
 
 | Setting | Where | Notes |
 | --- | --- | --- |
-| Gemini model | `_model` in `lib/services.dart` | Currently `gemini-2.5-flash`. Check the Firebase AI Logic docs for current model names. |
+| Gemini models | `kGeminiModels` in `lib/services/gemini_service.dart` | Ordered list tried one after another (see [AI model chain](#ai-model-chain)). Confirm each name in the Firebase console (AI Logic). |
+| Optional Groq step | `kUseGroq` in `lib/services/groq_service.dart` | Off by default. See [Optional Groq step](#optional-groq-step). |
 | App icon | `assets/icon/icon.png`, then `dart run flutter_launcher_icons` | 1024×1024 PNG. Settings are in `pubspec.yaml`. |
 | Built-in categories | `kCategories` in `lib/models.dart` | Users can add more in the app. Icons for common names are in `_catIcons` in `lib/screens.dart`. |
 | Payment methods | `kPayments` in `lib/models.dart` | Gemini can only return these (or Unknown). |
 | Tax reliefs | `kReliefs` and `kReliefYear` in `lib/models.dart` | Update the limits and descriptions each year from LHDN. Gemini is told what each relief covers. |
 | Gemini instructions | `_instructions` in `lib/services.dart` | Plain-English rules and examples. Rebuild the APK after editing. |
+
+### AI model chain
+
+Each receipt is sent to the models in `kGeminiModels`, in order, with the same instructions and JSON schema:
+
+- The app moves on to the next model when a model returns 429 (quota), 503 (overloaded), times out (45 s), replies with something that is not a JSON object, or says the model name was not found.
+- Any other error (for example a bad request or an image the API rejects) stops the chain and the offline regex fallback is used.
+- The last model that worked is tried first on the next scan (for the rest of the app session). A model that returned 429 is skipped for 60 seconds.
+- If every model fails, the regex fallback fills in what it can and the review screen says "AI is busy, please try again or edit manually."
+- The review screen shows the source of the details: the model name, or `fallback`.
+
+### Scanning and scan quality
+
+"Scan receipt" opens Google's ML Kit document scanner (`lib/services/document_capture.dart`), which finds the receipt's edges, crops it, straightens it and cleans it up. If the scanner can't run on a phone (for example without Google Play services), the app uses the plain camera instead. "Choose from gallery" still uses the image picker.
+
+After OCR and before any AI call, `checkScanQuality` in `lib/services/scan_quality.dart` looks for: too little text, no prices, a photo that is too dark, and a blurry photo. If something looks wrong, a dialog explains why and offers **Retake** or **Use anyway**. The thresholds are named constants at the top of that file:
+
+| Constant | Default | Meaning |
+| --- | --- | --- |
+| `kMinTextChars` / `kMinTextLines` | 40 / 3 | Less text than this counts as "too little text". |
+| `kMinBrightness` | 60 | Average brightness (0 to 255) of a 400 px greyscale copy. Below it the photo is "too dark". |
+| `kMinSharpness` | 60 | Variance of the Laplacian on the same copy. Below it the photo is "blurry". |
+| `kMinOcrConfidence` | 0.5 | Average ML Kit line confidence. Below it the photo is "blurry". |
+| `kTrustOcrConfidence` | 0.85 | With enough text, prices and at least this confidence, the brightness and sharpness checks are skipped. |
+
+To tune them, scan a set of good and bad receipts and adjust until good receipts pass and bad ones are caught.
+
+### Number checks
+
+`validateReceipt` in `lib/services/receipt_validator.dart` checks that the items, subtotal, service charge, tax, discount and total add up, allowing for Malaysian 5-sen rounding. The subtotal and tax are read from the OCR text, because the Gemini schema has no fields for them. The review screen shows any warnings in a "Check the numbers" card. If the AI's total and the receipt's total row disagree, the card shows both and you can pick one with a tap. Warnings never stop you saving.
+
+### Optional image enhancement
+
+`const kEnhanceImage = false;` in `lib/services/image_enhance.dart`. When true, OCR reads a greyscale, contrast-stretched copy of the photo (Gemini still gets the original). To decide whether to switch it on:
+
+1. Save 10 to 20 receipt photos to the phone's gallery, including faded, dark and crumpled ones.
+2. With the flag off, add each one with "Choose from gallery" and note the result: any quality dialog, the total and store on the review screen, and any "Check the numbers" warnings. Press Discard instead of saving.
+3. Set the flag to true, run `flutter run` again (a hot restart is enough), and repeat with the same photos.
+4. Keep the flag on only if more receipts come out right with it on.
+
+### Optional Groq step
+
+When every Gemini model is busy, the app can try one Groq model before the regex fallback. It is off by default.
+
+1. Set `const kUseGroq = true;` in `lib/services/groq_service.dart`, and check `kGroqModel` against the [Groq model list](https://console.groq.com/docs/models).
+2. Pass the key at build time. Never write it in the source or commit it:
+
+   ```
+   flutter run --dart-define=GROQ_API_KEY=your_key
+   flutter build apk --dart-define=GROQ_API_KEY=your_key
+   ```
+
+If the key is empty, the step is skipped. Groq gets the OCR text only, not the photo.
+
+**Security:** a key passed with `--dart-define` is compiled into the APK, and anyone with the APK can extract it. Use this for demos only. A production app needs a backend (for example a Cloud Function) that keeps the key and calls Groq for the app.
 
 ## Data model
 

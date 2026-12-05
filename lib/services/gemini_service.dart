@@ -1,12 +1,20 @@
 // Gemini (through Firebase AI Logic) reads the receipt photo and OCR text into structured receipt data.
-import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:firebase_ai/firebase_ai.dart';
 import '../models/constants.dart';
 import '../models/parsed_receipt.dart';
 import '../models/relief.dart';
 import '../models/txn.dart';
+import 'groq_service.dart';
+import 'model_chain.dart';
 import 'receipt_fallback.dart';
+
+/// AI models tried in order for each receipt (UC06). Confirm every name in the Firebase console
+/// (AI Logic) or the Gemini API model list before a release. A wrong or retired name is skipped
+/// (it returns "not found"), but it still costs one request per scan, so keep the list correct.
+/// All models get the same prompt and JSON schema.
+const kGeminiModels = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'];
 
 /// UC06: Gemini turns the receipt photo + OCR text into the receipt details, a category and tax relief tags.
 /// Called through Firebase AI Logic, so no API key ships in the app.
@@ -100,10 +108,21 @@ Examples:
 "KLINIK PERGIGIAN ... SCALING & POLISHING 120.00" -> one item, relief "Medical"
 "PETRONAS DAGANGAN BHD STESEN MINYAK ... RON95 ... VISA XXXX4321" -> store "Petronas", category "Transport" or "Petrol", payment "Debit/Credit card"''';
 
-  static final _model = FirebaseAI.googleAI().generativeModel(
-    model: 'gemini-2.5-flash', // check the current model name in the Firebase AI Logic docs
-    systemInstruction: Content.system(_instructions),
-    generationConfig: GenerationConfig(
+  /// One chain for the whole app session, so it remembers the last model that worked and 429 cooldowns.
+  static final chain = ModelChain(kGeminiModels);
+
+  static final _models = <String, GenerativeModel>{};
+
+  /// The same prompt and JSON schema for every model in [kGeminiModels].
+  static GenerativeModel _model(String name) => _models.putIfAbsent(
+      name,
+      () => FirebaseAI.googleAI().generativeModel(
+            model: name,
+            systemInstruction: Content.system(_instructions),
+            generationConfig: _generationConfig,
+          ));
+
+  static final _generationConfig = GenerationConfig(
       temperature: 0,
       responseMimeType: 'application/json',
       responseSchema: Schema.object(
@@ -138,54 +157,89 @@ Examples:
           ),
         },
       ),
-    ),
-  );
+    );
 
   /// [pastReceipts] describe stores the user saved before (see memoryHints), so Gemini can follow their choices.
   /// [categories] are the user's categories, built-in and custom; Gemini prefers these.
   Future<ParsedReceipt> parse(String ocr,
       {File? image, List<String> pastReceipts = const [], List<String> categories = kCategories}) async {
+    final prompt = StringBuffer()..writeln("User's categories: ${categories.join('; ')}\n");
+    if (pastReceipts.isNotEmpty) {
+      prompt.writeln("The user's past receipts:\n${pastReceipts.map((h) => '- $h').join('\n')}\n");
+    }
+    prompt.write('OCR TEXT:\n$ocr');
+    Uint8List? bytes;
     try {
-      final prompt = StringBuffer()..writeln("User's categories: ${categories.join('; ')}\n");
-      if (pastReceipts.isNotEmpty) {
-        prompt.writeln("The user's past receipts:\n${pastReceipts.map((h) => '- $h').join('\n')}\n");
-      }
-      prompt.write('OCR TEXT:\n$ocr');
-      final res = await _model.generateContent([
-        Content.multi([
-          TextPart(prompt.toString()),
-          if (image != null) InlineDataPart('image/jpeg', await image.readAsBytes()),
-        ])
-      ]).timeout(const Duration(seconds: 45));
-      final m = jsonDecode(res.text!) as Map<String, dynamic>;
-      double? n(String k) => (m[k] as num?)?.toDouble();
-      if (m['isReceipt'] == false) {
-        final why = (m['notReceiptReason'] ?? '').toString().trim();
-        return ParsedReceipt(
-            isReceipt: false, notReceiptReason: why.isEmpty ? 'This image doesn\'t look like a receipt.' : why);
-      }
-      final total = n('total');
-      return ParsedReceipt(
-        store: (m['store'] ?? '').toString(),
-        total: total,
-        totalLabel: (m['totalLabel'] ?? '').toString().trim(),
-        totalInText: total == null || _seen(total, ocr),
-        date: DateTime.tryParse((m['date'] ?? '').toString()),
-        category: _cleanCategory((m['category'] ?? '').toString(), categories),
-        payment: kPayments.contains(m['payment']) ? m['payment'] as String : '',
-        receiptNo: (m['receiptNo'] ?? '').toString().trim(),
-        serviceCharge: n('serviceCharge'),
-        discount: n('discount'),
-        items: [
-          for (final i in (m['items'] as List?) ?? const [])
-            if (i is Map && (i['name'] ?? '').toString().trim().isNotEmpty)
-              TxnItem.fromMap(Map<String, dynamic>.from(i)),
-        ],
-        fromAi: true,
-      );
+      if (image != null) bytes = await image.readAsBytes();
     } catch (_) {
       return fallbackParse(ocr); // UC06 exception flow: default to "Others", user edits manually
     }
+    // One model call. The chain decides whether a failure moves on to the next model.
+    Future<String?> callModel(String model) async => (await _model(model).generateContent([
+          Content.multi([
+            TextPart(prompt.toString()),
+            if (bytes != null) InlineDataPart('image/jpeg', bytes),
+          ])
+        ]).timeout(const Duration(seconds: 45)))
+            .text;
+    // Optional, off by default (kUseGroq): text only, after every Gemini model was busy.
+    Future<String?> callGroqModel(String _) => callGroq(instructions: _instructions, prompt: prompt.toString());
+    return parseWith(chain, callModel, ocr,
+        categories: categories,
+        backupChain: groqEnabled ? groqChain : null,
+        backupCall: groqEnabled ? callGroqModel : null);
+  }
+
+  /// The optional Groq step has its own chain, so it keeps its own 429 cooldown and never jumps ahead of Gemini.
+  static final groqChain = ModelChain(const [kGroqSource]);
+
+  /// Runs [chain] with [call] and turns the first valid reply into a [ParsedReceipt]. If every model was busy
+  /// and a [backupChain] is given (the optional Groq step), tries that too. Without a reply, uses the regex
+  /// fallback (UC06 exception flow), marked [ParsedReceipt.aiBusy] when every model was busy.
+  /// Separate from [parse] so tests can pass fake calls.
+  static Future<ParsedReceipt> parseWith(ModelChain chain, ModelCall call, String ocr,
+      {List<String> categories = kCategories, ModelChain? backupChain, ModelCall? backupCall}) async {
+    var result = await chain.run(call);
+    if (!result.ok && result.allBusy && backupChain != null && backupCall != null) {
+      result = await backupChain.run(backupCall);
+    }
+    if (!result.ok) return fallbackParse(ocr, aiBusy: result.allBusy);
+    try {
+      return _toReceipt(result.json!, result.model!, ocr, categories);
+    } catch (_) {
+      return fallbackParse(ocr); // a reply with unexpected field types
+    }
+  }
+
+  static ParsedReceipt _toReceipt(Map<String, dynamic> m, String model, String ocr, List<String> categories) {
+    double? n(String k) => (m[k] as num?)?.toDouble();
+    if (m['isReceipt'] == false) {
+      final why = (m['notReceiptReason'] ?? '').toString().trim();
+      return ParsedReceipt(
+          isReceipt: false,
+          notReceiptReason: why.isEmpty ? 'This image doesn\'t look like a receipt.' : why,
+          source: model);
+    }
+    final total = n('total');
+    return ParsedReceipt(
+      store: (m['store'] ?? '').toString(),
+      total: total,
+      totalLabel: (m['totalLabel'] ?? '').toString().trim(),
+      totalInText: total == null || _seen(total, ocr),
+      date: DateTime.tryParse((m['date'] ?? '').toString()),
+      category: _cleanCategory((m['category'] ?? '').toString(), categories),
+      payment: kPayments.contains(m['payment']) ? m['payment'] as String : '',
+      receiptNo: (m['receiptNo'] ?? '').toString().trim(),
+      serviceCharge: n('serviceCharge'),
+      discount: n('discount'),
+      items: [
+        for (final i in (m['items'] as List?) ?? const [])
+          if (i is Map && (i['name'] ?? '').toString().trim().isNotEmpty)
+            TxnItem.fromMap(Map<String, dynamic>.from(i)),
+      ],
+      fromAi: true,
+      source: model,
+    );
   }
 
   static bool _seen(double v, String ocr) => amountsIn(ocr).any((a) => (a - v).abs() < 0.005);

@@ -60,6 +60,15 @@ void main() {
     expect(p.total, 10);
   });
 
+  test('applyMemory keeps which AI source produced the receipt', () {
+    const parsed = ParsedReceipt(store: 'X', total: 10, fromAi: true, source: 'model-b');
+    const memory = StoreMemory(key: 'x', from: 'X', category: 'Groceries');
+    final p = applyMemory(parsed, memory, 'X\nTOTAL 10.00');
+    expect(p.source, 'model-b');
+    expect(p.aiBusy, isFalse);
+    expect(const ParsedReceipt().source, 'fallback');
+  });
+
   test('memoryHints describes stores for Gemini', () {
     final hints = memoryHints([
       StoreMemory(

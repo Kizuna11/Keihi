@@ -29,10 +29,13 @@ bool looksLikeReceipt(String ocr) {
 }
 
 /// Without Gemini: the store is the first row and the total is the last amount on the best total row.
-ParsedReceipt fallbackParse(String ocr) {
+/// [aiBusy] is set when every AI model failed, so the review screen can say so.
+ParsedReceipt fallbackParse(String ocr, {bool aiBusy = false}) {
   if (!looksLikeReceipt(ocr)) {
-    return const ParsedReceipt(
-        isReceipt: false, notReceiptReason: 'No prices or totals were found, so this doesn\'t look like a receipt.');
+    return ParsedReceipt(
+        isReceipt: false,
+        notReceiptReason: 'No prices or totals were found, so this doesn\'t look like a receipt.',
+        aiBusy: aiBusy);
   }
   final rows = ocr.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
   double? total;
@@ -49,5 +52,5 @@ ParsedReceipt fallbackParse(String ocr) {
     }
     if (total != null) break;
   }
-  return ParsedReceipt(store: rows.isEmpty ? '' : rows.first, total: total, totalLabel: label);
+  return ParsedReceipt(store: rows.isEmpty ? '' : rows.first, total: total, totalLabel: label, aiBusy: aiBusy);
 }
