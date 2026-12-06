@@ -23,6 +23,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   late DateTime? _month = widget.month;
   String? _category; // null = all categories
   bool _reviewOnly = false; // UC07 (needs review): only transactions saved with "Save and check later"
+  bool _reliefOnly = false; // only transactions with at least one tax relief item
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +39,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
           final categories = {for (final t in inPeriod) t.category}.toList()..sort();
           final toReview = needingReview(inPeriod);
           final byCategory = _category == null ? inPeriod : inPeriod.where((t) => t.category == _category).toList();
-          final list = _reviewOnly ? needingReview(byCategory) : byCategory;
+          final reviewed = _reviewOnly ? needingReview(byCategory) : byCategory;
+          // The total card below adds up exactly this list, so its totals follow every filter.
+          final list = _reliefOnly ? withRelief(reviewed) : reviewed;
+          final anyRelief = inPeriod.any(hasRelief);
           return ListView(padding: const EdgeInsets.only(bottom: 16), children: [
             MonthBar(
                 month: m,
@@ -48,14 +52,22 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       _category = null;
                     })),
             _TotalCard(list: list, category: _category),
-            if (toReview.isNotEmpty || _reviewOnly)
+            if (toReview.isNotEmpty || _reviewOnly || anyRelief || _reliefOnly)
               _ExtraFilters(chips: [
-                FilterChip(
-                  avatar: const Icon(Icons.flag_outlined, size: 18),
-                  label: Text('Needs review (${toReview.length})'),
-                  selected: _reviewOnly,
-                  onSelected: (v) => setState(() => _reviewOnly = v),
-                ),
+                if (toReview.isNotEmpty || _reviewOnly)
+                  FilterChip(
+                    avatar: const Icon(Icons.flag_outlined, size: 18),
+                    label: Text('Needs review (${toReview.length})'),
+                    selected: _reviewOnly,
+                    onSelected: (v) => setState(() => _reviewOnly = v),
+                  ),
+                if (anyRelief || _reliefOnly)
+                  FilterChip(
+                    avatar: const Icon(Icons.volunteer_activism_outlined, size: 18),
+                    label: const Text('Tax relief'),
+                    selected: _reliefOnly,
+                    onSelected: (v) => setState(() => _reliefOnly = v),
+                  ),
               ]),
             if (categories.length > 1)
               _CategoryFilter(
