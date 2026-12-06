@@ -1,5 +1,5 @@
 // The sections of the Profile page (UC09): photo header with name, stats, quick tiles, details form, categories,
-// learned stores, AI feedback counts, appearance and account actions.
+// AI feedback counts, appearance and account actions. Each place has one way in from Profile.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../models/constants.dart';
@@ -76,16 +76,18 @@ class StatsSection extends StatelessWidget {
       );
 }
 
-/// Shortcuts to pages that also have a row further down.
+/// The two pages Profile links to: Learned stores and Tax relief. (Privacy and the intro are rows under Account,
+/// so each has one way in.)
 class ProfileQuickTiles extends StatelessWidget {
   const ProfileQuickTiles({super.key});
 
+  static const labels = ['Learned stores', 'Tax relief'];
+
   @override
   Widget build(BuildContext context) => QuickActions([
-        QuickAction(Icons.history, 'Learned stores', () => openPage(context, const LearnedStoresPage())),
-        QuickAction(Icons.savings_outlined, 'Tax relief', () => openPage(context, ReliefPage(year: DateTime.now().year))),
-        QuickAction(Icons.privacy_tip_outlined, 'Privacy', () => showPrivacyNotice(context)),
-        QuickAction(Icons.waving_hand_outlined, 'Intro', () => showIntro(context)),
+        QuickAction(Icons.history, labels[0], () => openPage(context, const LearnedStoresPage())),
+        QuickAction(
+            Icons.savings_outlined, labels[1], () => openPage(context, ReliefPage(year: DateTime.now().year))),
       ]);
 }
 
@@ -184,22 +186,6 @@ class AiFeedbackSection extends StatelessWidget {
                 ),
             ]);
           },
-        ),
-      );
-}
-
-/// Link to the Learned stores page.
-class LearnedSection extends StatelessWidget {
-  const LearnedSection({super.key});
-
-  @override
-  Widget build(BuildContext context) => SectionCard(
-        title: 'What Keihi has learned',
-        child: SettingsRow(
-          icon: Icons.history,
-          title: 'Learned stores',
-          subtitle: 'Names, categories, total rows and tax relief choices from your saved receipts',
-          onTap: () => openPage(context, const LearnedStoresPage()),
         ),
       );
 }
