@@ -16,6 +16,7 @@ import '../../widgets/profile_stats.dart';
 import '../../widgets/quick_actions.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/settings_row.dart';
+import '../../widgets/soft_field.dart';
 import '../auth/change_password_page.dart';
 import '../ledger/relief_page.dart';
 import '../onboarding/intro_page.dart';
@@ -102,18 +103,22 @@ class DetailsSection extends StatelessWidget {
     return SectionCard(
       title: 'Details',
       child: Column(children: [
+        // Soft filled fields (see softFieldDecoration); same controllers, keyboard and saving as before.
         TextField(
             controller: name,
-            decoration: const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.person_outline))),
+            textCapitalization: TextCapitalization.words,
+            decoration:
+                softFieldDecoration(context, label: 'Name', prefixIcon: const Icon(Icons.person_outline))),
         const SizedBox(height: Space.m),
         TextField(
             controller: budget,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-                labelText: 'Monthly budget',
-                prefixText: 'RM ',
+            style: money(Theme.of(context).textTheme.bodyLarge),
+            decoration: softFieldDecoration(context,
+                label: 'Monthly budget',
                 helperText: 'Leave empty for no budget',
-                prefixIcon: Icon(Icons.savings_outlined))),
+                prefixIcon: const RmPrefix(),
+                prefixIconConstraints: RmPrefix.constraints)),
         const SizedBox(height: Space.m),
         SizedBox(width: double.infinity, child: FilledButton(onPressed: onSave, child: const Text('Save'))),
       ]),
