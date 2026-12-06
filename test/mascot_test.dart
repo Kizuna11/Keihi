@@ -1,4 +1,4 @@
-// Widget tests for the Mascot: every expression builds at 48 and 160 px, it is decorative, and blinking obeys "reduce animations".
+// Widget tests for the Mascot: every expression builds, faces blend, it is decorative, and "reduce animations" keeps it still.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keihi/widgets/mascot.dart';
@@ -49,5 +49,51 @@ void main() {
     expect(MascotPainter.openness(0.5), 1);
     expect(MascotPainter.openness(0.98), closeTo(0.1, 0.001));
     expect(MascotPainter.openness(1), closeTo(1, 0.001));
+  });
+
+  MascotPose shown(WidgetTester t) => (t
+          .widget<CustomPaint>(find.descendant(of: find.byType(Mascot), matching: find.byType(CustomPaint)))
+          .painter! as MascotPainter)
+      .pose;
+
+  testWidgets('changing expression blends from one face to the next', (t) async {
+    await t.pumpWidget(_wrap(const Mascot(expression: MascotExpression.wink)));
+    await t.pumpWidget(_wrap(const Mascot(expression: MascotExpression.happy)));
+    await t.pump(const Duration(milliseconds: 60));
+    final mid = shown(t);
+    expect(mid.wink, inExclusiveRange(0, 1));
+    expect(mid.mouth, inExclusiveRange(0, 1));
+    await t.pumpAndSettle();
+    expect(shown(t).wink, 0);
+    expect(shown(t).mouth, 1);
+  });
+
+  testWidgets('with "reduce animations" on, a new expression shows at once and nothing moves', (t) async {
+    await t.pumpWidget(_wrap(const Mascot(expression: MascotExpression.wink), reduceMotion: true));
+    await t.pumpWidget(_wrap(const Mascot(expression: MascotExpression.hiding), reduceMotion: true));
+    expect(t.hasRunningAnimations, isFalse);
+    expect(shown(t).left, 0);
+    for (final e in [MascotExpression.idle, MascotExpression.reading]) {
+      await t.pumpWidget(_wrap(Mascot(expression: e), reduceMotion: true));
+      await t.pumpAndSettle(); // would time out if the blink or the reading sweep ran
+      expect(t.hasRunningAnimations, isFalse);
+    }
+  });
+
+  testWidgets('idle blinks and reading sweeps the eyes when animations are on', (t) async {
+    for (final e in [MascotExpression.idle, MascotExpression.reading]) {
+      await t.pumpWidget(_wrap(Mascot(expression: e)));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.hasRunningAnimations, isTrue, reason: e.name);
+    }
+    await t.pumpWidget(_wrap(const SizedBox()));
+  });
+
+  test('poses: the hiding face has its eyes shut, the wink face matches the icon', () {
+    expect(MascotPose.of(MascotExpression.hiding).left, 0);
+    expect(MascotPose.of(MascotExpression.hiding).right, 0);
+    expect(MascotPose.of(MascotExpression.wink).wink, 1);
+    final half = MascotPose.lerp(MascotPose.of(MascotExpression.idle), MascotPose.of(MascotExpression.hiding), 0.5);
+    expect(half.left, 0.5);
   });
 }
