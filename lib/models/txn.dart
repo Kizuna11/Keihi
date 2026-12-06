@@ -79,6 +79,10 @@ class Txn {
   final double? serviceCharge;
   final double? discount;
   final List<TxnItem> items;
+  /// How it was added: 'scan' (a receipt photo) or 'manual' (Add expense). Older documents have no source and
+  /// count as 'scan'.
+  final String source;
+  final String note; // optional, typed by the user; '' if none
 
   const Txn({
     this.id,
@@ -92,7 +96,11 @@ class Txn {
     this.serviceCharge,
     this.discount,
     this.items = const [],
+    this.source = 'scan',
+    this.note = '',
   });
+
+  bool get isManual => source == 'manual';
 
   /// Sum of the line items tagged with a tax relief.
   double get reliefTotal => items.where((i) => i.relief.isNotEmpty).fold(0, (a, i) => a + i.price);
@@ -109,12 +117,17 @@ class Txn {
         'serviceCharge': serviceCharge,
         'discount': discount,
         'items': [for (final i in items) i.toMap()],
+        'source': source,
+        'note': note,
       };
 
-  factory Txn.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
-    final m = d.data()!;
+  factory Txn.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) => Txn.fromMap(d.id, d.data()!);
+
+  /// Reads a stored transaction. Fields added later (source, note...) are optional: a missing one gives the
+  /// old behaviour.
+  factory Txn.fromMap(String? id, Map<String, dynamic> m) {
     return Txn(
-      id: d.id,
+      id: id,
       store: (m['store'] ?? '') as String,
       amount: (m['amount'] as num).toDouble(),
       date: (m['date'] as Timestamp).toDate(),
@@ -126,6 +139,8 @@ class Txn {
       items: [
         for (final i in (m['items'] as List?) ?? const []) TxnItem.fromMap(Map<String, dynamic>.from(i as Map))
       ],
+      source: m['source'] == 'manual' ? 'manual' : 'scan',
+      note: (m['note'] ?? '').toString(),
     );
   }
 }

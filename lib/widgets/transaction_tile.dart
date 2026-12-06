@@ -36,10 +36,31 @@ class TransactionTile extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           onTap: () => openPage(context, ReviewPage.edit(t)),
           leading: CategoryAvatar(t.category),
-          title: Text(storeLabel(t.store), maxLines: 1, overflow: TextOverflow.ellipsis),
+          title: Row(children: [
+            Flexible(child: Text(storeLabel(t.store), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            if (t.isManual) const TxnTag('Manual'),
+          ]),
           subtitle: Text('${t.category} • ${formatDay(t.date)}${t.payment.isEmpty ? '' : ' • ${t.payment}'}',
               maxLines: 1, overflow: TextOverflow.ellipsis),
           trailing: Text(formatMoney(t.amount), style: const TextStyle(fontWeight: FontWeight.w600)),
         ),
       );
+}
+
+/// A small rounded label after a transaction's name, e.g. "Manual".
+class TxnTag extends StatelessWidget {
+  final String text;
+  final Color? color; // defaults to the outline colour
+  const TxnTag(this.text, {super.key, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Theme.of(context).colorScheme.outline;
+    return Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(border: Border.all(color: c), borderRadius: BorderRadius.circular(8)),
+      child: Text(text, style: TextStyle(fontSize: 11, color: c)),
+    );
+  }
 }

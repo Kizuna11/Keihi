@@ -14,6 +14,7 @@ import '../../widgets/relief_card.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/transaction_tile.dart';
+import '../scan/review_page.dart';
 import 'transactions_page.dart';
 
 class LedgerPage extends StatefulWidget {
@@ -29,6 +30,12 @@ class _LedgerPageState extends State<LedgerPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+        // UC07 (manual entry): add an expense without a receipt.
+        floatingActionButton: FloatingActionButton.extended(
+            heroTag: 'addExpense',
+            onPressed: () => openPage(context, const ReviewPage.manual()),
+            icon: const Icon(Icons.add),
+            label: const Text('Add expense')),
         body: SafeArea(
           child: StreamBuilder<Map<String, dynamic>>(
             stream: Repo.profile(),
@@ -43,7 +50,7 @@ class _LedgerPageState extends State<LedgerPage> {
                 final name = (p.data?['name'] ?? '') as String;
                 void seeAll() =>
                     openPage(context, TransactionsPage(month: _month));
-                return ListView(padding: const EdgeInsets.only(bottom: 16), children: [
+                return ListView(padding: const EdgeInsets.only(bottom: 88), children: [
                   ListTile(
                     contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     leading: GestureDetector(onTap: widget.onProfile, child: ProfileAvatar(p.data, radius: 22)),

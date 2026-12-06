@@ -1,9 +1,10 @@
-// UC07: Review, edit and save a scanned receipt, or edit a saved transaction.
+// UC07: Review, edit and save a scanned receipt, add an expense by hand, or edit a saved transaction.
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../models/constants.dart';
 import '../../models/parsed_receipt.dart';
 import '../../models/txn.dart';
+import '../../services/manual_entry.dart';
 import '../../services/receipt_photos.dart';
 import '../../services/receipt_validator.dart';
 import '../../services/repo.dart';
@@ -13,7 +14,8 @@ import 'item_dialog.dart';
 import 'receipt_checks_card.dart';
 import 'review_sections.dart';
 
-/// Used after a scan (from [parsed]) and to edit a saved transaction ([ReviewPage.edit]).
+/// Used after a scan (from [parsed]), to add an expense by hand ([ReviewPage.manual]) and to edit a saved
+/// transaction ([ReviewPage.edit]).
 class ReviewPage extends StatefulWidget {
   final ParsedReceipt? parsed;
   final Txn? existing;
@@ -24,6 +26,14 @@ class ReviewPage extends StatefulWidget {
   const ReviewPage(
       {super.key, required ParsedReceipt this.parsed, required this.rawText, this.image, this.storeAlias})
       : existing = null;
+
+  /// Quick manual entry ("Add expense"): the same form, empty, with no AI, OCR or duplicate check.
+  const ReviewPage.manual({super.key})
+      : parsed = null,
+        existing = null,
+        rawText = '',
+        image = null,
+        storeAlias = null;
 
   const ReviewPage.edit(Txn this.existing, {super.key})
       : parsed = null,
@@ -39,13 +49,18 @@ class _ReviewPageState extends State<ReviewPage> {
   late final Txn? _existing = widget.existing;
   late final ParsedReceipt? _parsed = widget.parsed;
   bool get _editing => _existing != null;
+  bool get _manual => _existing == null && _parsed == null; // a new expense typed in by hand
+  /// A manual expense, new or being edited.
+  bool get _isManualEntry => _manual || (_existing?.isManual ?? false);
 
-  late final _store = TextEditingController(text: _existing?.store ?? widget.storeAlias ?? _parsed!.store);
-  late final _amount = TextEditingController(text: formatAmountInput(_existing?.amount ?? _parsed!.total));
-  late DateTime _date = _clampDate(_existing?.date ?? _parsed!.date);
-  late String _category = _existing?.category ?? _parsed!.category;
-  late String _payment = _existing?.payment ?? _parsed!.payment;
-  late final List<TxnItem> _items = List.of(_existing?.items ?? _parsed!.items);
+  late final _store =
+      TextEditingController(text: _existing?.store ?? widget.storeAlias ?? _parsed?.store ?? '');
+  late final _amount = TextEditingController(text: formatAmountInput(_existing?.amount ?? _parsed?.total));
+  late final _note = TextEditingController(text: _existing?.note ?? '');
+  late DateTime _date = _clampDate(_existing?.date ?? _parsed?.date);
+  late String _category = _existing?.category ?? _parsed?.category ?? 'Others';
+  late String _payment = _existing?.payment ?? _parsed?.payment ?? '';
+  late final List<TxnItem> _items = List.of(_existing?.items ?? _parsed?.items ?? const <TxnItem>[]);
 
   List<String> _categories = kCategories; // replaced with the user's list once loaded
   late final Set<String> _extra = {_category}; // AI suggestion or new categories not in the list yet
@@ -92,8 +107,8 @@ class _ReviewPageState extends State<ReviewPage> {
     final current = ParsedReceipt(
       total: double.tryParse(_amount.text.trim()),
       items: _items,
-      serviceCharge: existing != null ? existing.serviceCharge : parsed!.serviceCharge,
-      discount: existing != null ? existing.discount : parsed!.discount,
+      serviceCharge: existing != null ? existing.serviceCharge : parsed?.serviceCharge,
+      discount: existing != null ? existing.discount : parsed?.discount,
       fromAi: parsed?.fromAi ?? false,
     );
     return validateReceipt(current,
@@ -101,6 +116,13 @@ class _ReviewPageState extends State<ReviewPage> {
   }
 
   Future<void> _save() async {
+    if (_isManualEntry) {
+      final error = validateManualEntry(amount: _amount.text, name: _store.text);
+      if (error != null) {
+        showSnack(context, error);
+        return;
+      }
+    }
     final amount = double.tryParse(_amount.text.trim());
     if (amount == null || amount <= 0) {
       showSnack(context, 'Enter a valid amount');
@@ -116,12 +138,15 @@ class _ReviewPageState extends State<ReviewPage> {
       rawText: existing?.rawText ?? widget.rawText,
       payment: _payment,
       // Not shown on screen any more, but kept: the receipt number powers the duplicate check.
-      receiptNo: existing?.receiptNo ?? _parsed!.receiptNo,
-      serviceCharge: existing != null ? existing.serviceCharge : _parsed!.serviceCharge,
-      discount: existing != null ? existing.discount : _parsed!.discount,
+      receiptNo: existing?.receiptNo ?? _parsed?.receiptNo ?? '',
+      serviceCharge: existing != null ? existing.serviceCharge : _parsed?.serviceCharge,
+      discount: existing != null ? existing.discount : _parsed?.discount,
       items: _items,
+      source: existing?.source ?? (_manual ? 'manual' : 'scan'),
+      note: _note.text.trim(),
     );
-    if (!_editing && await Repo.isDuplicate(t)) {
+    // A manual expense has no receipt, so it skips the duplicate check.
+    if (!_editing && !_manual && await Repo.isDuplicate(t)) {
       if (!mounted) return;
       final ok = await confirmDialog(context,
           title: 'Possible duplicate',
@@ -133,7 +158,8 @@ class _ReviewPageState extends State<ReviewPage> {
     }
     if (_categoryIsNew) Repo.addCategory(_category);
     // Learn from what was saved, so the next receipt from this store is filled in the same way.
-    if (t.store.isNotEmpty) Repo.remember(t, detected: _parsed?.store ?? '');
+    // Manual entries are skipped: their name may be an item, not a store.
+    if (t.store.isNotEmpty && !t.isManual) Repo.remember(t, detected: _parsed?.store ?? '');
     // Not awaited: Firestore's local cache updates at once and syncs when online (UC08 exception flow).
     if (_editing) {
       Repo.update(t);
@@ -181,7 +207,7 @@ class _ReviewPageState extends State<ReviewPage> {
     final parsed = _parsed;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editing ? 'Edit Transaction' : 'Review Receipt'),
+        title: Text(_editing ? 'Edit Transaction' : (_manual ? 'Add expense' : 'Review Receipt')),
         actions: [
           if (_editing) IconButton(onPressed: _delete, tooltip: 'Delete', icon: const Icon(Icons.delete_outline)),
         ],
@@ -193,11 +219,13 @@ class _ReviewPageState extends State<ReviewPage> {
           const SizedBox(height: 20),
         ],
         ..._detailFields(cs),
-        ReceiptChecksCard(
-          warnings: _warnings,
-          currentTotal: double.tryParse(_amount.text.trim()),
-          onPickTotal: (v) => setState(() => _amount.text = formatAmountInput(v)),
-        ),
+        // No receipt to check a manual expense against.
+        if (!_isManualEntry)
+          ReceiptChecksCard(
+            warnings: _warnings,
+            currentTotal: double.tryParse(_amount.text.trim()),
+            onPickTotal: (v) => setState(() => _amount.text = formatAmountInput(v)),
+          ),
         const FormHeading('Category'),
         if (_remembered('category')) const RememberedNote(),
         if (parsed != null && _categoryIsNew && _category == parsed.category && !_remembered('category'))
@@ -241,7 +269,7 @@ class _ReviewPageState extends State<ReviewPage> {
       TextField(
           controller: _store,
           decoration: InputDecoration(
-              labelText: 'Store name',
+              labelText: _isManualEntry ? 'Store or item name' : 'Store name',
               prefixIcon: const Icon(Icons.storefront),
               helperText: widget.storeAlias != null ? 'Using the name you saved for this store' : null,
               border: border)),
@@ -266,6 +294,12 @@ class _ReviewPageState extends State<ReviewPage> {
           child: Text(formatDay(_date)),
         ),
       ),
+      const SizedBox(height: 12),
+      TextField(
+          controller: _note,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+              labelText: 'Note (optional)', prefixIcon: Icon(Icons.notes), border: border)),
     ];
   }
 }
