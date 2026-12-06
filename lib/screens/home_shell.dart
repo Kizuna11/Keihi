@@ -6,6 +6,7 @@ import '../services/shortcuts.dart';
 import '../widgets/floating_nav.dart';
 import '../widgets/sheet.dart';
 import 'ledger/ledger_page.dart';
+import 'onboarding/intro_page.dart';
 import 'profile/profile_page.dart';
 import 'scan/review_page.dart';
 import 'scan/scan_page.dart';
@@ -28,6 +29,10 @@ class _HomeShellState extends State<HomeShell> {
     // Home-screen shortcuts: one picked before login (or before this screen existed) is handled now.
     pendingShortcut.addListener(_openShortcut);
     WidgetsBinding.instance.addPostFrameCallback((_) => _openShortcut());
+    // First-run intro, once per account (profile `onboardingDone`). If the profile can't be read, it is skipped.
+    Repo.profile().first.then((p) {
+      if (mounted && !onboardingDone(p)) showIntro(context);
+    }, onError: (_) {});
   }
 
   @override

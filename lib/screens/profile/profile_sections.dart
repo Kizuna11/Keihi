@@ -13,6 +13,7 @@ import '../../widgets/privacy_notice.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/section_card.dart';
 import '../auth/change_password_page.dart';
+import '../onboarding/intro_page.dart';
 import 'learned_stores_page.dart';
 
 /// Large avatar with a camera badge, and the account email under it.
@@ -237,6 +238,13 @@ class AccountSection extends StatelessWidget {
   Widget build(BuildContext context) => SectionCard(
         title: 'Account',
         child: Column(children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.waving_hand_outlined),
+            title: const Text('Show intro again'),
+            subtitle: const Text('The three-page tour of Keihi'),
+            onTap: () => showIntro(context),
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.privacy_tip_outlined),
