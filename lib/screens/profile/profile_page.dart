@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../services/repo.dart';
+import '../../theme/keihi_theme.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/sheet.dart';
@@ -109,7 +110,11 @@ class _ProfilePageState extends State<ProfilePage> {
                 padding: EdgeInsets.only(top: 16, bottom: 16 + MediaQuery.paddingOf(context).bottom),
                 children: [
               PhotoHeader(profile: p, onTap: () => _photoMenu(photoOf(p) != null)),
-              const SizedBox(height: 24),
+              const SizedBox(height: Space.l),
+              const StatsSection(),
+              const SizedBox(height: Space.m),
+              const ProfileQuickTiles(),
+              const SizedBox(height: Space.s),
               DetailsSection(name: _name, budget: _budget, onSave: _save),
               CategoriesSection(profile: p),
               const LearnedSection(),

@@ -1,5 +1,5 @@
-// The sections of the Profile page (UC09): photo header, details form, categories, learned stores,
-// AI feedback counts, appearance and account actions.
+// The sections of the Profile page (UC09): photo header with name, stats, quick tiles, details form, categories,
+// learned stores, AI feedback counts, appearance and account actions.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../models/constants.dart';
@@ -11,12 +11,16 @@ import '../../widgets/category_style.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/privacy_notice.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/profile_stats.dart';
+import '../../widgets/quick_actions.dart';
 import '../../widgets/section_card.dart';
+import '../../widgets/settings_row.dart';
+import '../ledger/relief_page.dart';
 import '../auth/change_password_page.dart';
 import '../onboarding/intro_page.dart';
 import 'learned_stores_page.dart';
 
-/// Large avatar with a camera badge, and the account email under it.
+/// Large avatar with a camera badge, and the name and account email under it.
 class PhotoHeader extends StatelessWidget {
   final Map<String, dynamic> profile;
   final VoidCallback onTap;
@@ -47,10 +51,41 @@ class PhotoHeader extends StatelessWidget {
         ),
       ),
       const SizedBox(height: Space.s),
+      if (_name.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.m),
+          child: Text(_name, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+        ),
       Center(
           child: Text(FirebaseAuth.instance.currentUser?.email ?? '', style: TextStyle(color: cs.onSurfaceVariant))),
     ]);
   }
+
+  String get _name => ((profile['name'] ?? FirebaseAuth.instance.currentUser?.displayName ?? '') as String).trim();
+}
+
+/// The stats row, from the saved transactions (the same stream as the Ledger).
+class StatsSection extends StatelessWidget {
+  const StatsSection({super.key});
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<Txn>>(
+        stream: Repo.txns(),
+        builder: (c, s) => ProfileStatsRow(ProfileStats.of(s.data ?? const [], DateTime.now())),
+      );
+}
+
+/// Shortcuts to pages that also have a row further down.
+class ProfileQuickTiles extends StatelessWidget {
+  const ProfileQuickTiles({super.key});
+
+  @override
+  Widget build(BuildContext context) => QuickActions([
+        QuickAction(Icons.history, 'Learned stores', () => openPage(context, const LearnedStoresPage())),
+        QuickAction(Icons.savings_outlined, 'Tax relief', () => openPage(context, ReliefPage(year: DateTime.now().year))),
+        QuickAction(Icons.privacy_tip_outlined, 'Privacy', () => showPrivacyNotice(context)),
+        QuickAction(Icons.waving_hand_outlined, 'Intro', () => showIntro(context)),
+      ]);
 }
 
 /// Name and monthly budget, saved with the Save button.
@@ -159,12 +194,10 @@ class LearnedSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SectionCard(
         title: 'What Keihi has learned',
-        child: ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.history),
-          title: const Text('Learned stores'),
-          subtitle: const Text('Names, categories, total rows and tax relief choices from your saved receipts'),
-          trailing: const Icon(Icons.chevron_right),
+        child: SettingsRow(
+          icon: Icons.history,
+          title: 'Learned stores',
+          subtitle: 'Names, categories, total rows and tax relief choices from your saved receipts',
           onTap: () => openPage(context, const LearnedStoresPage()),
         ),
       );
@@ -182,18 +215,21 @@ class AppearanceSection extends StatelessWidget {
     return SectionCard(
       title: 'Appearance',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<ThemeMode>(
-            segments: const [
-              ButtonSegment(value: ThemeMode.system, label: Text('System'), icon: Icon(Icons.brightness_auto)),
-              ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode)),
-              ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode)),
-            ],
-            selected: {mode},
-            onSelectionChanged: (v) => Repo.saveProfile({'themeMode': v.first.name}),
-          ),
-        ),
+        // System, Light and Dark, each with a small live preview in the current colour. System follows the
+        // phone's own light or dark setting.
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final (i, m) in const [ThemeMode.system, ThemeMode.light, ThemeMode.dark].indexed) ...[
+            if (i > 0) const SizedBox(width: Space.s),
+            Expanded(
+              child: ThemeModeCard(
+                mode: m,
+                accent: kThemeColors[color] ?? KeihiColors.yellow,
+                selected: m == mode,
+                onTap: () => Repo.saveProfile({'themeMode': m.name}),
+              ),
+            ),
+          ],
+        ]),
         const SizedBox(height: Space.m),
         Text('Colour', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         const SizedBox(height: Space.s),
@@ -229,6 +265,124 @@ class AppearanceSection extends StatelessWidget {
   }
 }
 
+/// One choice of light, dark or system mode: a preview drawn with that mode's colours, its name and a check
+/// when it is selected.
+class ThemeModeCard extends StatelessWidget {
+  final ThemeMode mode;
+  final Color accent;
+  final bool selected;
+  final VoidCallback onTap;
+  const ThemeModeCard({super.key, required this.mode, required this.accent, required this.selected, required this.onTap});
+
+  static String labelOf(ThemeMode m) => switch (m) {
+        ThemeMode.system => 'System',
+        ThemeMode.light => 'Light',
+        ThemeMode.dark => 'Dark',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final label = labelOf(mode);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: mode == ThemeMode.system ? '$label, use device settings' : label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: Radii.small,
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.short,
+          padding: const EdgeInsets.all(Space.s),
+          decoration: BoxDecoration(
+            borderRadius: Radii.small,
+            border: Border.all(color: selected ? cs.primary : cs.outlineVariant, width: selected ? 2 : 1),
+          ),
+          child: Column(children: [
+            AspectRatio(
+              aspectRatio: 0.8,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.all(Radius.circular(8)),
+                child: mode == ThemeMode.system
+                    // Half light, half dark: the same picture, with the dark one over its right half.
+                    ? Stack(fit: StackFit.expand, children: [
+                        _Preview(accent, Brightness.light),
+                        ClipRect(clipper: const _RightHalf(), child: _Preview(accent, Brightness.dark)),
+                      ])
+                    : _Preview(accent, mode == ThemeMode.dark ? Brightness.dark : Brightness.light),
+              ),
+            ),
+            const SizedBox(height: Space.s),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (selected) ...[Icon(Icons.check_circle, size: 18, color: cs.primary), const SizedBox(width: Space.xs)],
+              Flexible(
+                child: Text(label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+              ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tiny Ledger in one mode's colours: the header band, a total, two rows and the Scan button.
+class _Preview extends StatelessWidget {
+  final Color accent;
+  final Brightness brightness;
+  const _Preview(this.accent, this.brightness);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = keihiTheme(accent, brightness);
+    final cs = theme.colorScheme;
+    final brand = theme.extension<BrandColors>()!;
+    Widget line(double w, Color c) => FractionallySizedBox(
+        widthFactor: w,
+        alignment: Alignment.centerLeft,
+        child: Container(height: 5, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))));
+    return ColoredBox(
+      color: cs.surface,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          height: 26,
+          padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+          decoration: BoxDecoration(gradient: LinearGradient(colors: brand.hero)),
+          child: Align(alignment: Alignment.topLeft, child: line(0.5, brand.heroNumber)),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            line(0.8, cs.onSurface.withValues(alpha: 0.35)),
+            const SizedBox(height: 5),
+            line(0.6, cs.onSurface.withValues(alpha: 0.2)),
+          ]),
+        ),
+        const Spacer(),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Center(
+            child: Container(
+                width: 16, height: 16, decoration: BoxDecoration(color: brand.fill, shape: BoxShape.circle)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Keeps the right half of its child (the dark side of the System preview).
+class _RightHalf extends CustomClipper<Rect> {
+  const _RightHalf();
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(size.width / 2, 0, size.width, size.height);
+  @override
+  bool shouldReclip(_RightHalf old) => false;
+}
+
 /// Privacy notice, change password, log out and delete account.
 class AccountSection extends StatelessWidget {
   final VoidCallback onDeleteAccount;
@@ -238,36 +392,35 @@ class AccountSection extends StatelessWidget {
   Widget build(BuildContext context) => SectionCard(
         title: 'Account',
         child: Column(children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.waving_hand_outlined),
-            title: const Text('Show intro again'),
-            subtitle: const Text('The three-page tour of Keihi'),
+          SettingsRow(
+            icon: Icons.waving_hand_outlined,
+            title: 'Show intro again',
+            subtitle: 'The three-page tour of Keihi',
             onTap: () => showIntro(context),
           ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: const Text('Privacy'),
-            subtitle: const Text('What happens to your receipt photos and details'),
+          SettingsRow(
+            icon: Icons.privacy_tip_outlined,
+            title: 'Privacy',
+            subtitle: 'What happens to your receipt photos and details',
             onTap: () => showPrivacyNotice(context),
           ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.password),
-            title: const Text('Change password'),
+          SettingsRow(
+            icon: Icons.password,
+            title: 'Change password',
+            subtitle: 'The password you log in with',
             onTap: () => openPage(context, const ChangePasswordPage()),
           ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.logout),
-            title: const Text('Log out'),
+          SettingsRow(
+            icon: Icons.logout,
+            title: 'Log out',
+            subtitle: FirebaseAuth.instance.currentUser?.email,
             onTap: () => FirebaseAuth.instance.signOut(),
           ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
-            title: Text('Delete account', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          SettingsRow(
+            icon: Icons.delete_forever,
+            title: 'Delete account',
+            subtitle: 'Your account and all saved transactions',
+            destructive: true,
             onTap: onDeleteAccount,
           ),
         ]),
