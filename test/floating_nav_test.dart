@@ -52,4 +52,18 @@ void main() {
     ));
     expect(bottom, greaterThanOrEqualTo(64 + 20)); // pill plus the raised Scan button
   });
+
+  testWidgets('the three labels share one baseline and the Scan circle never covers its label', (t) async {
+    for (final scale in [1.0, 2.0]) {
+      final picked = <int>[];
+      await t.pumpWidget(_wrap(0, picked.add, scale: scale));
+      final bottoms = [for (final l in ['Ledger', 'Scan', 'Profile']) t.getRect(find.text(l)).bottom];
+      expect(bottoms.toSet(), hasLength(1), reason: 'at text scale $scale');
+      final circle = t.getRect(find.ancestor(of: find.byIcon(Icons.document_scanner), matching: find.byType(AnimatedContainer)));
+      expect(circle.bottom, lessThanOrEqualTo(t.getRect(find.text('Scan')).top), reason: 'at text scale $scale');
+      // The label under the circle opens Scan too.
+      await t.tap(find.text('Scan'));
+      expect(picked, [1]);
+    }
+  });
 }

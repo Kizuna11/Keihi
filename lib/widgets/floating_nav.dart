@@ -12,7 +12,14 @@ class FloatingNav extends StatelessWidget {
   final ValueChanged<int> onSelected;
   const FloatingNav({super.key, required this.selectedIndex, required this.onSelected});
 
-  static const _pillHeight = 64.0, _scanSize = 64.0, _raise = 20.0;
+  static const _pillHeight = 64.0, _scanSize = 64.0;
+
+  /// Every label sits this far above the pill's bottom edge, so all three share one baseline.
+  static const labelBottom = Space.s, labelHeight = 16.0, _labelGap = 2.0;
+
+  /// How far the Scan circle rises above the pill: it ends just above the labels, so its own label is never
+  /// covered.
+  static const _raise = _scanSize - (_pillHeight - labelBottom - labelHeight - _labelGap);
 
   @override
   Widget build(BuildContext context) {
@@ -47,14 +54,19 @@ class FloatingNav extends StatelessWidget {
                           selected: selectedIndex == 0,
                           onTap: () => onSelected(0)),
                     )),
-                // Under the raised button: its label (the button itself carries it for screen readers).
+                // Under the raised button: its label, on the same baseline as the others. Tapping it opens Scan
+                // too, so the whole slot is a target (the button itself carries the label for screen readers).
                 SizedBox(
                   width: _scanSize + Space.l,
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: Space.s),
-                      child: ExcludeSemantics(child: _Label('Scan', selected: selectedIndex == 1)),
+                  child: ExcludeSemantics(
+                    child: InkWell(
+                      onTap: () => onSelected(1),
+                      customBorder: const StadiumBorder(),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: labelBottom),
+                        child: Align(
+                            alignment: Alignment.bottomCenter, child: _Label('Scan', selected: selectedIndex == 1)),
+                      ),
                     ),
                   ),
                 ),
@@ -97,21 +109,25 @@ class _NavItem extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         customBorder: const StadiumBorder(),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          AnimatedContainer(
-            duration: Motion.medium,
-            curve: Motion.curve,
-            padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xs),
-            decoration: BoxDecoration(
-              color: selected ? cs.secondaryContainer : Colors.transparent,
-              borderRadius: Radii.medium,
+        // Bottom-aligned like the Scan slot, so the three labels share one baseline.
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: FloatingNav.labelBottom),
+          child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+            AnimatedContainer(
+              duration: Motion.medium,
+              curve: Motion.curve,
+              padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xs),
+              decoration: BoxDecoration(
+                color: selected ? cs.secondaryContainer : Colors.transparent,
+                borderRadius: Radii.medium,
+              ),
+              child: Icon(selected ? selectedIcon : icon,
+                  size: 22, color: selected ? cs.onSecondaryContainer : cs.onSurfaceVariant),
             ),
-            child: Icon(selected ? selectedIcon : icon,
-                size: 22, color: selected ? cs.onSecondaryContainer : cs.onSurfaceVariant),
-          ),
-          const SizedBox(height: 2),
-          _Label(label, selected: selected),
-        ]),
+            const SizedBox(height: FloatingNav._labelGap),
+            _Label(label, selected: selected),
+          ]),
+        ),
       ),
     );
   }
@@ -127,7 +143,7 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return SizedBox(
-      height: 16,
+      height: FloatingNav.labelHeight,
       child: FittedBox(
         child: Text(text,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
