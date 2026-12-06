@@ -30,9 +30,9 @@ class TransactionTile extends StatelessWidget {
           showSnack(context, 'Deleted ${t.store.isEmpty ? 'transaction' : t.store}',
                   actionLabel: 'Undo', onAction: () => Repo.add(t)) // same id, so the kept photo still matches
               .closed
-              .then((how) {
-            if (how != SnackBarClosedReason.action) ReceiptPhotos.instance.delete(uid, t.id!);
-          });
+              // The receipt copy stays while Undo is offered, and is deleted once it isn't.
+              .then((how) => ReceiptPhotos.instance
+                  .afterSwipeDelete(uid, t.id!, undone: how == SnackBarClosedReason.action));
         },
         child: ListTile(
           contentPadding: EdgeInsets.zero,

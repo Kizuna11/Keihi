@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 const kPrivacyPoints = [
   'Your receipt photo and the text read from it are sent to Google\'s Gemini AI (through Firebase) to read the '
       'store, total, items and payment method.',
-  "When you save, a smaller copy of the photo is kept only on this phone, in Keihi's private folder, as proof "
-      'for tax relief claims. It is not uploaded. It is deleted with the transaction, and when Keihi is uninstalled.',
+  "When you save, a smaller copy of the photo (or the PDF you imported) is kept only on this phone, in Keihi's "
+      'private folder, as proof for tax relief claims. It is not uploaded. It is deleted with the transaction, and when Keihi is uninstalled.',
   'What you save (store, total, date, category, payment method and items) is kept in your account in Google '
       'Firebase. Only you can see it.',
   'The full text of the receipt is not saved, so staff names, member numbers and card digits printed on it '

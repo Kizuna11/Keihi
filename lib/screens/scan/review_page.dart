@@ -13,6 +13,7 @@ import '../../utils/format.dart';
 import '../../widgets/dialogs.dart';
 import 'item_dialog.dart';
 import 'receipt_checks_card.dart';
+import 'saved_receipt_card.dart';
 import 'review_sections.dart';
 
 /// Used after a scan (from [parsed]), to add an expense by hand ([ReviewPage.manual]) and to edit a saved
@@ -85,6 +86,8 @@ class _ReviewPageState extends State<ReviewPage> {
 
   /// The scanned photo, or for a saved transaction the photo kept on this phone (null if there is none).
   late File? _photo = widget.image;
+  /// For a saved transaction: its receipt copy on this phone (photo or PDF) and which kind, or null.
+  (File, ReceiptFileKind)? _saved;
 
   @override
   void initState() {
@@ -93,8 +96,12 @@ class _ReviewPageState extends State<ReviewPage> {
       if (mounted) setState(() => _categories = c);
     });
     if (_existing?.id case final id?) {
-      ReceiptPhotos.instance.photoFor(Repo.uid, id).then((f) {
-        if (mounted && f != null) setState(() => _photo = f);
+      ReceiptPhotos.instance.fileFor(Repo.uid, id).then((saved) {
+        if (!mounted || saved == null) return;
+        setState(() {
+          _saved = saved;
+          if (saved.$2 == ReceiptFileKind.photo) _photo = saved.$1;
+        });
       });
     }
   }
@@ -202,9 +209,15 @@ class _ReviewPageState extends State<ReviewPage> {
     if (_editing) {
       Repo.update(t);
     } else {
+      // The id is known as soon as the transaction is in Firestore's local cache (it syncs later, also offline).
       final id = Repo.add(t);
-      // Keep a copy of the photo on this phone only, as proof for tax relief claims. Not awaited.
-      if (widget.image != null) ReceiptPhotos.instance.save(Repo.uid, id, widget.image!);
+      // Keep a copy of the receipt on this phone only, as proof for tax relief claims: a smaller copy of the
+      // photo, or the imported PDF itself. Not awaited, and a failed copy never fails the save.
+      if (widget.image case final photo?) {
+        ReceiptPhotos.instance.save(Repo.uid, id, photo);
+      } else if (widget.pdf case final pdf?) {
+        ReceiptPhotos.instance.savePdf(Repo.uid, id, pdf);
+      }
     }
     if (mounted) Navigator.pop(context);
   }
@@ -253,6 +266,7 @@ class _ReviewPageState extends State<ReviewPage> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (_editing && _needsReview) ...[NeedsReviewBanner(onMarkChecked: _markChecked), const SizedBox(height: 12)],
         if (_photo case final photo?) ...[ReceiptPhoto(photo), const SizedBox(height: 12)],
+        if (_saved case (final file, final kind)) SavedReceiptCard(file: file, kind: kind),
         if (widget.notice case final notice?) ...[NoticeBanner(notice), const SizedBox(height: 12)],
         if (widget.pdf != null && parsed != null) ...[
           const NoticeBanner('Read from a PDF file. Check the details against the PDF before saving.',
