@@ -1,9 +1,10 @@
-// Building blocks of the Review page (UC07): receipt photo, AI banner, headings, category and payment
-// pickers, and the line item list.
+// Building blocks of the Review page (UC07): receipt photo, checks area, AI banner, form groups, category and
+// payment pickers, the line item list and its tax relief summary.
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../models/constants.dart';
 import '../../models/txn.dart';
+import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
 
@@ -24,12 +25,12 @@ class ReceiptPhoto extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
         onTap: () => _view(context),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: Radii.medium,
           child: Stack(children: [
-            Image.file(image, height: 160, width: double.infinity, fit: BoxFit.cover),
+            Image.file(image, height: 140, width: double.infinity, fit: BoxFit.cover),
             const Positioned(
-              right: 8,
-              bottom: 8,
+              right: Space.s,
+              bottom: Space.s,
               child: Chip(
                   avatar: Icon(Icons.zoom_in, size: 18),
                   label: Text('Tap to view'),
@@ -60,21 +61,21 @@ class AiBanner extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final fg = fromAi ? cs.onSecondaryContainer : cs.onErrorContainer;
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(Space.m),
       decoration: BoxDecoration(
         color: fromAi ? cs.secondaryContainer : cs.errorContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: Radii.small,
       ),
       child: Row(children: [
         Icon(fromAi ? Icons.auto_awesome : Icons.warning_amber, color: fg),
-        const SizedBox(width: 12),
+        const SizedBox(width: Space.m),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_message, style: TextStyle(color: fg)),
-            const SizedBox(height: 2),
-            Text('Source: $source', style: TextStyle(color: fg.withValues(alpha: 0.8), fontSize: 12)),
+            const SizedBox(height: Space.xs),
+            Text('Source: $source', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: fg)),
             if (!fromAi && aiError.isNotEmpty)
-              Text('Reason: $aiError', style: TextStyle(color: fg.withValues(alpha: 0.8), fontSize: 12)),
+              Text('Reason: $aiError', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: fg)),
           ]),
         ),
       ]),
@@ -82,20 +83,106 @@ class AiBanner extends StatelessWidget {
   }
 }
 
-/// Title above each part of the form, with an optional button on the right.
-class FormHeading extends StatelessWidget {
-  final String text;
+/// One titled group of the review form (store and date, payment, category, items, tax relief), on a card.
+class ReviewGroup extends StatelessWidget {
+  final String title;
   final Widget? trailing;
-  const FormHeading(this.text, {super.key, this.trailing});
+  final List<Widget> children;
+  const ReviewGroup({super.key, required this.title, this.trailing, required this.children});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 24, bottom: 8),
-        child: Row(children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleSmall)),
-          ?trailing,
-        ]),
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.only(bottom: Space.m),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(children: [
+                Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+                ?trailing,
+              ]),
+            ),
+            const SizedBox(height: Space.xs),
+            ...children,
+          ]),
+        ),
       );
+}
+
+/// The one place for everything to check before saving: notices, the AI banner and feedback, and the number
+/// checks. Opens by itself when there is something to look at; the header toggles it.
+class ChecksPanel extends StatefulWidget {
+  final bool initiallyOpen;
+  final String? summary; // e.g. "2 warnings", next to the title
+  final List<Widget> children;
+  const ChecksPanel({super.key, required this.initiallyOpen, this.summary, required this.children});
+
+  @override
+  State<ChecksPanel> createState() => _ChecksPanelState();
+}
+
+class _ChecksPanelState extends State<ChecksPanel> {
+  late bool _open = widget.initiallyOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final summary = widget.summary;
+    return Card(
+      margin: const EdgeInsets.only(bottom: Space.m),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+          button: true,
+          expanded: _open,
+          child: InkWell(
+            onTap: () => setState(() => _open = !_open),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+                child: Row(children: [
+                  Icon(Icons.fact_check_outlined, color: cs.primary),
+                  const SizedBox(width: Space.m),
+                  Expanded(
+                    child: Wrap(spacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      Text('Checks', style: tt.titleMedium),
+                      if (summary != null)
+                        Text(summary, style: tt.labelLarge?.copyWith(color: cs.error)),
+                    ]),
+                  ),
+                  AnimatedRotation(
+                    turns: _open ? 0.5 : 0,
+                    duration: Motion.medium,
+                    curve: Motion.curve,
+                    child: Icon(Icons.expand_more, color: cs.onSurfaceVariant),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: Motion.medium,
+          curve: Motion.curve,
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    for (var i = 0; i < widget.children.length; i++) ...[
+                      if (i > 0) const SizedBox(height: Space.s),
+                      widget.children[i],
+                    ],
+                  ]),
+                ),
+        ),
+      ]),
+    );
+  }
 }
 
 /// Small note that a value came from the user's past receipts at this store.
@@ -107,11 +194,11 @@ class RememberedNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: Space.s),
       child: Row(children: [
         Icon(Icons.history, size: 16, color: cs.primary),
-        const SizedBox(width: 6),
-        Expanded(child: Text(text, style: TextStyle(color: cs.primary, fontSize: 13))),
+        const SizedBox(width: Space.s),
+        Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.primary))),
       ]),
     );
   }
@@ -133,7 +220,7 @@ class CategoryPicker extends StatelessWidget {
       required this.onNew});
 
   @override
-  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
+  Widget build(BuildContext context) => Wrap(spacing: Space.s, runSpacing: Space.s, children: [
         for (final k in categories)
           ChoiceChip(
             avatar: Icon(k == aiCategory ? Icons.auto_awesome : categoryIcon(k),
@@ -153,7 +240,7 @@ class PaymentPicker extends StatelessWidget {
   const PaymentPicker({super.key, required this.selected, required this.onChanged});
 
   @override
-  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
+  Widget build(BuildContext context) => Wrap(spacing: Space.s, runSpacing: Space.s, children: [
         for (final k in kPayments)
           ChoiceChip(
             avatar: Icon(paymentIcon(k), size: 18),
@@ -164,13 +251,11 @@ class PaymentPicker extends StatelessWidget {
       ]);
 }
 
-/// The receipt's line items with their totals. Tap an item to edit it, or × to remove it.
+/// The receipt's line items with their total. Tap an item to edit it, or × to remove it.
 class ItemList extends StatelessWidget {
   final List<TxnItem> items;
-  final bool reliefRemembered; // some relief tags came from the user's past receipts
   final ValueChanged<int> onEdit, onRemove;
-  const ItemList(
-      {super.key, required this.items, required this.reliefRemembered, required this.onEdit, required this.onRemove});
+  const ItemList({super.key, required this.items, required this.onEdit, required this.onRemove});
 
   @override
   Widget build(BuildContext context) {
@@ -179,18 +264,35 @@ class ItemList extends StatelessWidget {
       return Text('No items. Tap Add to list what you bought.', style: TextStyle(color: cs.onSurfaceVariant));
     }
     final itemsTotal = items.fold<double>(0, (a, i) => a + i.price);
-    final reliefTotal = items.where((i) => i.relief.isNotEmpty).fold<double>(0, (a, i) => a + i.price);
-    final small = TextStyle(color: cs.onSurfaceVariant, fontSize: 12);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (var i = 0; i < items.length; i++) _ItemTile(items[i], onTap: () => onEdit(i), onRemove: () => onRemove(i)),
-      Text('Items add up to ${formatMoney(itemsTotal)}', style: small, textAlign: TextAlign.right),
+      const SizedBox(height: Space.xs),
+      Text('Items add up to ${formatMoney(itemsTotal)}',
+          style: money(Theme.of(context).textTheme.labelMedium)?.copyWith(color: cs.onSurfaceVariant),
+          textAlign: TextAlign.right),
+    ]);
+  }
+}
+
+/// The tax relief part of the review form: the total of the tagged items and how to change a tag.
+/// Shown when the receipt has items.
+class ReliefSummary extends StatelessWidget {
+  final List<TxnItem> items;
+  final bool reliefRemembered; // some relief tags came from the user's past receipts
+  const ReliefSummary({super.key, required this.items, required this.reliefRemembered});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final reliefTotal = items.where((i) => i.relief.isNotEmpty).fold<double>(0, (a, i) => a + i.price);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (reliefTotal > 0)
-        Text('Tax relief items: ${formatMoney(reliefTotal)}',
-            style: TextStyle(color: cs.primary, fontSize: 12, fontWeight: FontWeight.w600), textAlign: TextAlign.right),
+        Text('Tax relief items: ${formatMoney(reliefTotal)}', style: money(tt.titleSmall)?.copyWith(color: cs.primary)),
       if (reliefRemembered)
         Text('Some tax relief tags are from your past receipts at this store.',
-            style: TextStyle(color: cs.primary, fontSize: 12), textAlign: TextAlign.right),
-      Text('Tap an item to change its tax relief.', style: small, textAlign: TextAlign.right),
+            style: tt.bodyMedium?.copyWith(color: cs.primary)),
+      Text('Tap an item to change its tax relief.', style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
     ]);
   }
 }
@@ -213,15 +315,17 @@ class _ItemTile extends StatelessWidget {
           ? null
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (item.discount > 0)
-                Text('Discount -${formatMoney(item.discount)}', style: TextStyle(color: cs.tertiary, fontSize: 12)),
+                Text('Discount -${formatMoney(item.discount)}',
+                    style: money(Theme.of(context).textTheme.labelMedium)?.copyWith(color: cs.tertiary)),
               if (item.relief.isNotEmpty) _reliefRow(cs),
             ]),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
           if (item.discount > 0)
             Text(formatMoney(item.fullPrice),
-                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant, decoration: TextDecoration.lineThrough)),
-          Text(formatMoney(item.price)),
+                style: money(Theme.of(context).textTheme.labelMedium)
+                    ?.copyWith(color: cs.onSurfaceVariant, decoration: TextDecoration.lineThrough)),
+          Text(formatMoney(item.price), style: money(Theme.of(context).textTheme.bodyMedium)),
         ]),
         IconButton(icon: const Icon(Icons.close, size: 18), tooltip: 'Remove', onPressed: onRemove),
       ]),
@@ -231,13 +335,13 @@ class _ItemTile extends StatelessWidget {
   /// The item's tax relief tag and how it was decided.
   Widget _reliefRow(ColorScheme cs) => Row(children: [
               Icon(reliefIcon(item.relief), size: 14, color: cs.primary),
-              const SizedBox(width: 4),
+              const SizedBox(width: Space.xs),
               Flexible(
                 child: Text('Tax relief: ${item.relief}',
                     style: TextStyle(color: cs.primary, fontSize: 12), overflow: TextOverflow.ellipsis),
               ),
               if (reliefSourceLabel(item.reliefSource) case final label?) ...[
-                const SizedBox(width: 6),
+                const SizedBox(width: Space.s),
                 _SourceLabel(label),
               ],
             ]);
@@ -260,12 +364,12 @@ class _SourceLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 1),
       decoration: BoxDecoration(
-        border: Border.all(color: cs.outlineVariant),
-        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: cs.outline),
+        borderRadius: Radii.small,
       ),
-      child: Text(text, style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
+      child: Text(text, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
     );
   }
 }
@@ -279,11 +383,11 @@ class NeedsReviewBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      decoration: BoxDecoration(color: cs.tertiaryContainer, borderRadius: BorderRadius.circular(12)),
+      padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.s, Space.s),
+      decoration: BoxDecoration(color: cs.tertiaryContainer, borderRadius: Radii.small),
       child: Row(children: [
         Icon(Icons.flag, color: cs.onTertiaryContainer),
-        const SizedBox(width: 12),
+        const SizedBox(width: Space.m),
         Expanded(
             child: Text('You saved this to check later.', style: TextStyle(color: cs.onTertiaryContainer))),
         TextButton(onPressed: onMarkChecked, child: const Text('Mark as checked')),
@@ -326,11 +430,11 @@ class NoticeBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: cs.surfaceContainerHigh, borderRadius: BorderRadius.circular(12)),
+      padding: const EdgeInsets.all(Space.m),
+      decoration: BoxDecoration(color: cs.surfaceContainerHigh, borderRadius: Radii.small),
       child: Row(children: [
         Icon(icon, color: cs.primary),
-        const SizedBox(width: 12),
+        const SizedBox(width: Space.m),
         Expanded(child: Text(text)),
       ]),
     );

@@ -6,7 +6,7 @@ import 'package:keihi/screens/scan/review_sections.dart';
 
 Widget _list(List<TxnItem> items) => MaterialApp(
   home: Scaffold(
-    body: ItemList(items: items, reliefRemembered: false, onEdit: (_) {}, onRemove: (_) {}),
+    body: ItemList(items: items, onEdit: (_) {}, onRemove: (_) {}),
   ),
 );
 

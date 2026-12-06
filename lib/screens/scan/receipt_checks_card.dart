@@ -1,6 +1,7 @@
 // UC07: compact card on the review screen listing number warnings, with a one-tap pick when AI and OCR disagree.
 import 'package:flutter/material.dart';
 import '../../services/receipt_validator.dart';
+import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 
 /// Shows [warnings] from validateReceipt. Nothing when the numbers add up. Never blocks saving.
@@ -17,11 +18,10 @@ class ReceiptChecksCard extends StatelessWidget {
     final hasError = warnings.any((w) => w.severity == WarningSeverity.error);
     final fg = hasError ? cs.onErrorContainer : cs.onTertiaryContainer;
     return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.all(Space.m),
       decoration: BoxDecoration(
         color: hasError ? cs.errorContainer : cs.tertiaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: Radii.small,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [

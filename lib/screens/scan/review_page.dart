@@ -9,6 +9,7 @@ import '../../services/receipt_photos.dart';
 import '../../services/receipt_validator.dart';
 import '../../services/repo.dart';
 import '../../services/review_flags.dart';
+import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/dialogs.dart';
 import 'item_dialog.dart';
@@ -256,6 +257,26 @@ class _ReviewPageState extends State<ReviewPage> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final parsed = _parsed;
+    // No receipt to check a manual expense against.
+    final warnings = _isManualEntry ? const <ReceiptWarning>[] : _warnings;
+    // Everything to look at before saving, in one place.
+    final checks = <Widget>[
+      if (widget.notice case final notice?) NoticeBanner(notice),
+      if (widget.pdf != null && parsed != null)
+        const NoticeBanner('Read from a PDF file. Check the details against the PDF before saving.',
+            icon: Icons.picture_as_pdf_outlined),
+      if (parsed != null)
+        AiBanner(fromAi: parsed.fromAi, source: parsed.source, aiBusy: parsed.aiBusy, aiError: parsed.aiError),
+      // UC06 (AI feedback): optional, never blocks saving.
+      if (parsed != null && parsed.fromAi)
+        AiFeedbackRow(value: _aiFeedback, onChanged: (v) => setState(() => _aiFeedback = v)),
+      if (warnings.isNotEmpty)
+        ReceiptChecksCard(
+          warnings: warnings,
+          currentTotal: double.tryParse(_amount.text.trim()),
+          onPickTotal: (v) => setState(() => _amount.text = formatAmountInput(v)),
+        ),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(_editing ? 'Edit Transaction' : (_manual ? 'Add expense' : 'Review Receipt')),
@@ -263,114 +284,154 @@ class _ReviewPageState extends State<ReviewPage> {
           if (_editing) IconButton(onPressed: _delete, tooltip: 'Delete', icon: const Icon(Icons.delete_outline)),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        if (_editing && _needsReview) ...[NeedsReviewBanner(onMarkChecked: _markChecked), const SizedBox(height: 12)],
-        if (_photo case final photo?) ...[ReceiptPhoto(photo), const SizedBox(height: 12)],
+      body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.l), children: [
+        if (_editing && _needsReview) ...[
+          NeedsReviewBanner(onMarkChecked: _markChecked),
+          const SizedBox(height: Space.m),
+        ],
+        if (_photo case final photo?) ...[ReceiptPhoto(photo), const SizedBox(height: Space.m)],
         if (_saved case (final file, final kind)) SavedReceiptCard(file: file, kind: kind),
-        if (widget.notice case final notice?) ...[NoticeBanner(notice), const SizedBox(height: 12)],
-        if (widget.pdf != null && parsed != null) ...[
-          const NoticeBanner('Read from a PDF file. Check the details against the PDF before saving.',
-              icon: Icons.picture_as_pdf_outlined),
-          const SizedBox(height: 12),
-        ],
-        if (parsed != null) ...[
-          AiBanner(fromAi: parsed.fromAi, source: parsed.source, aiBusy: parsed.aiBusy, aiError: parsed.aiError),
-          const SizedBox(height: 20),
-        ],
-        // UC06 (AI feedback): optional, never blocks saving.
-        if (parsed != null && parsed.fromAi) ...[
-          AiFeedbackRow(value: _aiFeedback, onChanged: (v) => setState(() => _aiFeedback = v)),
-          const SizedBox(height: 12),
-        ],
-        ..._detailFields(cs),
-        // No receipt to check a manual expense against.
-        if (!_isManualEntry)
-          ReceiptChecksCard(
-            warnings: _warnings,
-            currentTotal: double.tryParse(_amount.text.trim()),
-            onPickTotal: (v) => setState(() => _amount.text = formatAmountInput(v)),
+        _amountField(context),
+        const SizedBox(height: Space.m),
+        if (checks.isNotEmpty)
+          ChecksPanel(
+            // Open when something needs a look: a number warning, a failed AI read or a notice.
+            initiallyOpen: warnings.isNotEmpty || (parsed != null && !parsed.fromAi) || widget.notice != null,
+            summary: warnings.isEmpty ? null : plural(warnings.length, 'warning'),
+            children: checks,
           ),
-        const FormHeading('Category'),
-        if (_remembered('category')) const RememberedNote(),
-        if (parsed != null && _categoryIsNew && _category == parsed.category && !_remembered('category'))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text('AI suggested a new category "$_category". Keep it or pick another.',
-                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+        ReviewGroup(title: 'Store and date', children: _detailFields()),
+        ReviewGroup(title: 'Payment method', children: [
+          if (_remembered('payment'))
+            const RememberedNote(text: 'Not printed on this receipt, so using how you paid last time.'),
+          PaymentPicker(selected: _payment, onChanged: (k) => setState(() => _payment = k)),
+        ]),
+        ReviewGroup(title: 'Category', children: [
+          if (_remembered('category')) const RememberedNote(),
+          if (parsed != null && _categoryIsNew && _category == parsed.category && !_remembered('category'))
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s),
+              child: Text('AI suggested a new category "$_category". Keep it or pick another.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+            ),
+          CategoryPicker(
+            categories: [..._categories, ..._extra.where((c) => !_categories.contains(c))],
+            selected: _category,
+            aiCategory: parsed != null && !_categories.contains(parsed.category) ? parsed.category : null,
+            onSelected: (k) => setState(() => _category = k),
+            onNew: _newCategory,
           ),
-        CategoryPicker(
-          categories: [..._categories, ..._extra.where((c) => !_categories.contains(c))],
-          selected: _category,
-          aiCategory: parsed != null && !_categories.contains(parsed.category) ? parsed.category : null,
-          onSelected: (k) => setState(() => _category = k),
-          onNew: _newCategory,
+        ]),
+        ReviewGroup(
+          title: 'Items (${_items.length})',
+          trailing: TextButton.icon(
+              onPressed: () => _editItem(), icon: const Icon(Icons.add, size: 18), label: const Text('Add')),
+          children: [
+            ItemList(items: _items, onEdit: _editItem, onRemove: (i) => setState(() => _items.removeAt(i))),
+          ],
         ),
-        const FormHeading('Payment method'),
-        if (_remembered('payment'))
-          const RememberedNote(text: 'Not printed on this receipt, so using how you paid last time.'),
-        PaymentPicker(selected: _payment, onChanged: (k) => setState(() => _payment = k)),
-        FormHeading('Items (${_items.length})',
-            trailing: TextButton.icon(
-                onPressed: () => _editItem(), icon: const Icon(Icons.add, size: 18), label: const Text('Add'))),
-        ItemList(
-          items: _items,
-          reliefRemembered: _remembered('relief'),
-          onEdit: _editItem,
-          onRemove: (i) => setState(() => _items.removeAt(i)),
-        ),
-        const SizedBox(height: 28),
-        FilledButton.icon(
-            onPressed: _save, icon: const Icon(Icons.check), label: Text(_editing ? 'Save changes' : 'Save')),
-        if (_offerCheckLater) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-              onPressed: () => _save(checkLater: true),
-              icon: const Icon(Icons.flag_outlined),
-              label: const Text('Save and check later')),
-        ],
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(_editing ? 'Cancel' : 'Discard')),
+        if (_items.isNotEmpty)
+          ReviewGroup(
+              title: 'Tax relief',
+              children: [ReliefSummary(items: _items, reliefRemembered: _remembered('relief'))]),
       ]),
+      // One full-width Save, always in reach; the other choices under it.
+      bottomNavigationBar: _SaveBar(
+        saveLabel: _editing ? 'Save changes' : 'Save',
+        onSave: _save,
+        onCheckLater: _offerCheckLater ? () => _save(checkLater: true) : null,
+        cancelLabel: _editing ? 'Cancel' : 'Discard',
+      ),
     );
   }
 
-  /// Store name, total and date fields.
-  List<Widget> _detailFields(ColorScheme cs) {
-    const border = OutlineInputBorder();
+  /// The total as a large editable number: the value the user most needs to get right.
+  Widget _amountField(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return TextField(
+        controller: _amount,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: (_) => setState(() {}), // re-run the number checks
+        style: money(tt.displaySmall),
+        decoration: InputDecoration(
+          labelText: 'Total',
+          labelStyle: tt.titleMedium?.copyWith(color: cs.onSurfaceVariant),
+          prefixText: 'RM ',
+          prefixStyle: money(tt.headlineSmall)?.copyWith(color: cs.onSurfaceVariant),
+          helperText: _totalHint,
+          helperMaxLines: 3,
+          filled: false,
+          contentPadding: const EdgeInsets.symmetric(vertical: Space.s),
+          border: const UnderlineInputBorder(),
+          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: cs.outlineVariant)),
+          focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: cs.primary, width: 2)),
+        ));
+  }
+
+  /// Store name, date and note fields.
+  List<Widget> _detailFields() {
     return [
       TextField(
           controller: _store,
           decoration: InputDecoration(
               labelText: _isManualEntry ? 'Store or item name' : 'Store name',
               prefixIcon: const Icon(Icons.storefront),
-              helperText: widget.storeAlias != null ? 'Using the name you saved for this store' : null,
-              border: border)),
-      const SizedBox(height: 12),
-      TextField(
-          controller: _amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}), // re-run the number checks
-          decoration: InputDecoration(
-              labelText: 'Total',
-              prefixText: 'RM ',
-              prefixIcon: const Icon(Icons.payments_outlined),
-              helperText: _totalHint,
-              helperMaxLines: 3,
-              border: border)),
-      const SizedBox(height: 12),
+              helperText: widget.storeAlias != null ? 'Using the name you saved for this store' : null)),
+      const SizedBox(height: Space.m),
       InkWell(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: Radii.small,
         onTap: _pickDate,
         child: InputDecorator(
-          decoration: const InputDecoration(labelText: 'Date', prefixIcon: Icon(Icons.calendar_today), border: border),
+          decoration: const InputDecoration(labelText: 'Date', prefixIcon: Icon(Icons.calendar_today)),
           child: Text(formatDay(_date)),
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: Space.m),
       TextField(
           controller: _note,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-              labelText: 'Note (optional)', prefixIcon: Icon(Icons.notes), border: border)),
+          decoration: const InputDecoration(labelText: 'Note (optional)', prefixIcon: Icon(Icons.notes))),
     ];
+  }
+}
+
+/// Pinned at the bottom of the review screen: Save across the full width, then Discard / Cancel and, when
+/// offered, "Save and check later".
+class _SaveBar extends StatelessWidget {
+  final String saveLabel, cancelLabel;
+  final VoidCallback onSave;
+  final VoidCallback? onCheckLater;
+  const _SaveBar({required this.saveLabel, required this.onSave, required this.onCheckLater, required this.cancelLabel});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final checkLater = onCheckLater;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: cs.surface, border: Border(top: BorderSide(color: cs.outlineVariant))),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.s),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            FilledButton.icon(onPressed: onSave, icon: const Icon(Icons.check), label: Text(saveLabel)),
+            const SizedBox(height: Space.xs),
+            OverflowBar(
+              alignment: checkLater == null ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.center,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(context), child: Text(cancelLabel)),
+                if (checkLater != null)
+                  OutlinedButton.icon(
+                      onPressed: checkLater,
+                      icon: const Icon(Icons.flag_outlined),
+                      label: const Text('Save and check later')),
+              ],
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 }
