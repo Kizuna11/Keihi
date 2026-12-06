@@ -1,6 +1,5 @@
 // UC02: Financial ledger dashboard: month total, budget, stats, categories, tax relief and recent transactions.
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../models/month_stats.dart';
 import '../../models/txn.dart';
 import '../../services/repo.dart';
@@ -22,6 +21,7 @@ import '../../widgets/section_card.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/stat_card.dart';
+import '../../widgets/system_bars.dart';
 import '../../widgets/transaction_tile.dart';
 import '../scan/review_page.dart';
 import 'relief_page.dart';
@@ -43,10 +43,9 @@ class _LedgerPageState extends State<LedgerPage> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      // The header runs under the status bar, so its icons follow the header's brightness.
-      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+    return SystemBars(
+      // The header runs under the status bar, so its icons follow the header's colour.
+      over: context.brand.hero.first,
       // UC07 (manual entry) is the Add expense quick tile below. There is no floating Add expense button: this
       // Scaffold placed it at the bottom right without knowing about the floating navigation, so it sat behind
       // the pill and only its end showed.

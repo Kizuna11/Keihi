@@ -21,6 +21,7 @@ import '../../widgets/mascot.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/privacy_notice.dart';
 import '../../widgets/sheet.dart';
+import '../../widgets/system_bars.dart';
 import 'review_page.dart';
 import 'scan_tips_card.dart';
 
@@ -238,9 +239,11 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Scan Receipt')),
-        body: _step == 0 ? _idle(context) : _busy(context),
+  Widget build(BuildContext context) => SystemBars(
+        child: Scaffold(
+          appBar: AppBar(title: const Text('Scan Receipt')),
+          body: _step == 0 ? _idle(context) : _busy(context),
+        ),
       );
 
   Widget _idle(BuildContext context) {

@@ -1,5 +1,6 @@
 // Keihi design tokens (brand colours, light/dark colour schemes, Figtree text styles, spacing, radii, shadows) and the app theme built from them. See docs/design.md.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Brand colours, taken from the app icon (a white winking face on yellow, charcoal outline).
 abstract final class KeihiColors {
@@ -51,6 +52,20 @@ abstract final class Motion {
   static const short = Duration(milliseconds: 150);
   static const medium = Duration(milliseconds: 250);
   static const curve = Curves.easeOutCubic;
+}
+
+/// Status bar and Android navigation bar over [background]: both transparent, with dark icons on a light
+/// background and light icons on a dark one. App bars use it (see the theme) and so do the tabs (SystemBars).
+SystemUiOverlayStyle systemBarsOver(Color background) {
+  final icons = ThemeData.estimateBrightnessForColor(background) == Brightness.light ? Brightness.dark : Brightness.light;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: icons,
+    statusBarBrightness: icons == Brightness.dark ? Brightness.light : Brightness.dark, // iOS names it the other way
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: icons,
+    systemNavigationBarContrastEnforced: false,
+  );
 }
 
 /// Amounts use tabular figures so the digits line up in lists and don't jump while typing.
@@ -217,6 +232,7 @@ ThemeData keihiTheme(Color accent, Brightness b) {
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       titleTextStyle: tt.titleLarge?.copyWith(color: cs.onSurface),
+      systemOverlayStyle: systemBarsOver(cs.surface),
     ),
     cardTheme: CardThemeData(
       color: cs.surfaceContainerLow,

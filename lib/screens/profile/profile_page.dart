@@ -9,6 +9,7 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/floating_nav.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/sheet.dart';
+import '../../widgets/system_bars.dart';
 import 'profile_sections.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -100,7 +101,8 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => SystemBars(
+          child: Scaffold(
         appBar: AppBar(title: const Text('Profile')),
         body: StreamBuilder<Map<String, dynamic>>(
           stream: Repo.profile(),
@@ -125,5 +127,5 @@ class _ProfilePageState extends State<ProfilePage> {
             ]);
           },
         ),
-      );
+      ));
 }
