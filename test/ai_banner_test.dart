@@ -22,4 +22,9 @@ void main() {
     await t.pumpWidget(_wrap(const AiBanner(fromAi: false)));
     expect(find.textContaining('AI couldn\'t read this receipt'), findsOneWidget);
   });
+
+  testWidgets('shows why the AI failed', (t) async {
+    await t.pumpWidget(_wrap(const AiBanner(fromAi: false, aiError: 'Firebase App Check turned the request down.')));
+    expect(find.text('Reason: Firebase App Check turned the request down.'), findsOneWidget);
+  });
 }

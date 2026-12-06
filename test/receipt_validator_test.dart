@@ -110,6 +110,38 @@ void main() {
       expect(validateReceipt(const ParsedReceipt(total: 45, discount: 5), ocrText: ocr), isEmpty);
     });
 
+    test('FamilyMart: one item with 50% off after the subtotal has no warnings', () {
+      const ocr = 'FamilyMart\nSpicy Chiki Cheese Burger ea 9.90\nSUBTOTAL 9.90\nDGSF@50%OFF -4.95\n'
+          'TOTAL 4.95\nDuitNow -4.95';
+      const p = ParsedReceipt(
+          total: 4.95,
+          discount: 4.95,
+          items: [TxnItem(name: 'Spicy Chiki Cheese Burger', price: 4.95, discount: 4.95)],
+          fromAi: true);
+      expect(validateReceipt(p, ocrText: ocr), isEmpty);
+    });
+
+    test('item discounts without a receipt discount still add up', () {
+      const ocr = 'SHOP\nBOOK 30.00\nDISC -5.00\nPEN 5.00\nSUBTOTAL 35.00\nTOTAL 30.00';
+      const p = ParsedReceipt(
+          total: 30, items: [TxnItem(name: 'Book', price: 25, discount: 5), TxnItem(name: 'Pen', price: 5)]);
+      expect(validateReceipt(p, ocrText: ocr), isEmpty);
+    });
+
+    test('a subtotal printed after item discounts is not reduced twice', () {
+      const ocr = 'SHOP\nBOOK 30.00\nDISC -5.00\nPEN 5.00\nSUBTOTAL 30.00\nTOTAL 30.00';
+      const p = ParsedReceipt(
+          total: 30,
+          discount: 5,
+          items: [TxnItem(name: 'Book', price: 25, discount: 5), TxnItem(name: 'Pen', price: 5)]);
+      expect(validateReceipt(p, ocrText: ocr), isEmpty);
+    });
+
+    test('without a subtotal, items before their discounts minus the discount make the total', () {
+      const p = ParsedReceipt(total: 25, discount: 5, items: [TxnItem(name: 'Book', price: 25, discount: 5)]);
+      expect(validateReceipt(p), isEmpty);
+    });
+
     test('a discount missing from the sum causes a mismatch', () {
       const ocr = 'SHOP\nSUBTOTAL 50.00\nVOUCHER 5.00\nTOTAL 45.00';
       expect(_kinds(validateReceipt(const ParsedReceipt(total: 45), ocrText: ocr)), [WarningKind.sumVsTotal]);

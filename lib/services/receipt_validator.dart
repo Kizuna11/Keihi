@@ -65,8 +65,18 @@ List<ReceiptWarning> validateReceipt(ParsedReceipt p, {String ocrText = '', doub
   final subtotal = ocrSubtotal(ocrText);
   final serviceCharge = p.serviceCharge ?? ocrServiceCharge(ocrText);
   final tax = ocrTax(ocrText);
-  final discount = p.discount;
   final itemsSum = p.items.isEmpty ? null : p.items.fold<double>(0, (a, i) => a + i.price);
+  // Some receipts print the subtotal before item discounts, others after, so either sum may match it.
+  final itemsFull = p.items.isEmpty ? null : p.items.fold<double>(0, (a, i) => a + i.fullPrice);
+  final itemDiscounts = p.items.fold<double>(0, (a, i) => a + i.discount);
+  // The receipt's discount includes the item discounts (see the Gemini prompt). When the subtotal is printed after
+  // the item discounts, only the rest of the discount still comes off it.
+  final subtotalAfterItemDiscounts =
+      subtotal != null && itemsSum != null && itemDiscounts > 0 && _same(itemsSum, subtotal);
+  double? discount = p.discount ?? (itemDiscounts > 0 ? itemDiscounts : null);
+  if (discount != null && subtotalAfterItemDiscounts) {
+    discount = discount - itemDiscounts > kAmountTolerance ? discount - itemDiscounts : null;
+  }
 
   if (total == null) {
     warnings.add(const ReceiptWarning(WarningKind.totalMissing, WarningSeverity.error, 'No total was found.'));
@@ -75,13 +85,13 @@ List<ReceiptWarning> validateReceipt(ParsedReceipt p, {String ocrText = '', doub
         WarningKind.totalNotPositive, WarningSeverity.error, 'The total is ${_rm(total)}. It should be more than zero.'));
   }
 
-  if (itemsSum != null && subtotal != null && !_same(itemsSum, subtotal)) {
+  if (itemsSum != null && subtotal != null && !_same(itemsSum, subtotal) && !_same(itemsFull!, subtotal)) {
     warnings.add(ReceiptWarning(WarningKind.itemsVsSubtotal, WarningSeverity.warning,
         'Items add up to ${_rm(itemsSum)} but the subtotal is ${_rm(subtotal)}.'));
   }
 
   if (total != null && total > 0) {
-    final base = subtotal ?? itemsSum;
+    final base = subtotal ?? itemsFull;
     if (base != null) {
       final expected = base + (serviceCharge ?? 0) + (tax ?? 0) - (discount ?? 0);
       if (!_same(expected, total, allowance: kRoundingAllowance)) {

@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:flutter/foundation.dart';
 
 /// Calls one AI model by name and returns its raw reply text (expected to be a JSON object).
 /// Throws on errors. Real calls go to Gemini (or Groq); tests pass a fake.
@@ -62,13 +63,42 @@ AiErrorKind classifyAiError(Object e) {
   return AiErrorKind.other;
 }
 
+/// A short, readable reason for an AI error, shown on the review screen so a setup problem
+/// (App Check, a disabled API, a wrong model name) is easy to spot.
+String describeAiError(Object e) {
+  final m = e.toString().toLowerCase();
+  if (m.contains('app check') || m.contains('appcheck')) return 'Firebase App Check turned the request down.';
+  if (m.contains('permission') || m.contains('403') || m.contains('forbidden')) {
+    return 'Firebase turned the request down (permissions or App Check).';
+  }
+  if (m.contains('has not been used') || m.contains('is disabled') || m.contains('not enabled')) {
+    return 'The AI API is not enabled for this Firebase project.';
+  }
+  return switch (classifyAiError(e)) {
+    AiErrorKind.rateLimited => 'The AI quota is used up for now.',
+    AiErrorKind.overloaded => 'The AI service is overloaded.',
+    AiErrorKind.timeout => 'The AI took too long to answer.',
+    AiErrorKind.badJson => 'The AI reply could not be read.',
+    AiErrorKind.modelNotFound => 'The AI model was not found.',
+    AiErrorKind.other => _shorten(e.toString()),
+  };
+}
+
+String _shorten(String s) {
+  s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return s.length > 120 ? '${s.substring(0, 120)}...' : s;
+}
+
 /// What the chain produced: the model that answered and its JSON, or why nothing did.
 class ChainResult {
   final String? model;
   final Map<String, dynamic>? json;
   final bool allBusy; // every model failed with a "try the next one" error, or was cooling down
-  const ChainResult.success(String this.model, Map<String, dynamic> this.json) : allBusy = false;
-  const ChainResult.failed({required this.allBusy})
+  final String error; // describeAiError of the last error, '' on success or when every model was cooling down
+  const ChainResult.success(String this.model, Map<String, dynamic> this.json)
+      : allBusy = false,
+        error = '';
+  const ChainResult.failed({required this.allBusy, this.error = ''})
       : model = null,
         json = null;
 
@@ -104,6 +134,7 @@ class ModelChain {
   /// Tries each model in [order] with [call]. Stops at the first valid JSON object, or at an error that
   /// another model would not fix (see [AiErrorKind.other]).
   Future<ChainResult> run(ModelCall call) async {
+    var error = '';
     for (final model in order) {
       if (isCoolingDown(model)) continue;
       try {
@@ -114,10 +145,12 @@ class ModelChain {
         return ChainResult.success(model, decoded);
       } catch (e) {
         final kind = classifyAiError(e);
+        error = describeAiError(e);
+        debugPrint('AI model $model failed ($kind): $e');
         if (kind == AiErrorKind.rateLimited) _coolingUntil[model] = now().add(cooldown);
-        if (kind == AiErrorKind.other) return const ChainResult.failed(allBusy: false);
+        if (kind == AiErrorKind.other) return ChainResult.failed(allBusy: false, error: error);
       }
     }
-    return const ChainResult.failed(allBusy: true);
+    return ChainResult.failed(allBusy: true, error: error);
   }
 }

@@ -7,7 +7,9 @@ double? _num(Object? v) => (v as num?)?.toDouble();
 /// How an item's tax relief tag was decided (stored as TxnItem.reliefSource).
 const kReliefSources = {'memory', 'rule', 'ai', 'manual'};
 
-/// One line on the receipt. [price] is the line total, not the unit price.
+/// One line on the receipt. [price] is the line total actually paid (after any discount on it), not the unit price.
+/// [discount] is the amount taken off this line (a positive number, 0 if none), so [price] + [discount] is the
+/// price before the discount.
 /// [relief] is a [Relief.key], or '' if the item doesn't count towards tax relief.
 /// [reliefSource] says who decided the tag: 'memory' (the user's past choice at this store), 'rule' (keyword
 /// rules), 'ai' (Gemini) or 'manual' (the user on the review screen); '' when untagged or unknown (older data).
@@ -15,19 +17,36 @@ class TxnItem {
   final String name;
   final double qty;
   final double price;
+  final double discount;
   final String relief;
   final String reliefSource;
-  const TxnItem({required this.name, this.qty = 1, required this.price, this.relief = '', this.reliefSource = ''});
+  const TxnItem(
+      {required this.name,
+      this.qty = 1,
+      required this.price,
+      this.discount = 0,
+      this.relief = '',
+      this.reliefSource = ''});
+
+  /// The line total before its discount.
+  double get fullPrice => price + discount;
 
   /// The same item with a different tag.
   TxnItem withRelief(String relief, String source) =>
-      TxnItem(name: name, qty: qty, price: price, relief: relief, reliefSource: relief.isEmpty ? '' : source);
+      TxnItem(
+          name: name,
+          qty: qty,
+          price: price,
+          discount: discount,
+          relief: relief,
+          reliefSource: relief.isEmpty ? '' : source);
 
-  /// 'reliefSource' is only written when known, so untagged items look as they did before.
+  /// 'discount' and 'reliefSource' are only written when set, so other items look as they did before.
   Map<String, dynamic> toMap() => {
         'name': name,
         'qty': qty,
         'price': price,
+        if (discount > 0) 'discount': discount,
         'relief': relief,
         if (reliefSource.isNotEmpty) 'reliefSource': reliefSource,
       };
@@ -40,6 +59,7 @@ class TxnItem {
         name: (m['name'] ?? '').toString(),
         qty: _num(m['qty']) ?? 1,
         price: _num(m['price']) ?? 0,
+        discount: (_num(m['discount']) ?? 0).abs(), // the AI sometimes writes a discount as a negative number
         relief: relief,
         reliefSource: relief.isNotEmpty && kReliefSources.contains(source) ? source : '');
   }

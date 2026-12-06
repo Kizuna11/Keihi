@@ -93,4 +93,17 @@ void main() {
     }, _ocr);
     expect(p.items.map((i) => i.relief), ['', '']);
   });
+
+  test('a permission error is stopped at once and its reason reaches the review screen', () async {
+    final p = await GeminiService.parseWith(ModelChain(['a', 'b']),
+        (m) async => throw ServerException('Firebase App Check token is invalid. PERMISSION_DENIED'), _ocr);
+    expect(p.source, 'fallback');
+    expect(p.aiError, 'Firebase App Check turned the request down.');
+  });
+
+  test('every model busy: the last reason is kept', () async {
+    final p = await GeminiService.parseWith(
+        ModelChain(['a', 'b']), (m) async => throw TimeoutException('45s'), _ocr);
+    expect(p.aiError, 'The AI took too long to answer.');
+  });
 }

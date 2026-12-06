@@ -10,6 +10,7 @@ Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
   final name = TextEditingController(text: old?.name ?? '');
   final qty = TextEditingController(text: old == null ? '1' : formatQuantity(old.qty));
   final price = TextEditingController(text: formatAmountInput(old?.price));
+  final discount = TextEditingController(text: (old?.discount ?? 0) > 0 ? formatAmountInput(old!.discount) : '');
   var relief = old?.relief ?? '';
   return showDialog<TxnItem>(
     context: context,
@@ -29,8 +30,12 @@ Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
               child: TextField(
                   controller: price,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Line total', prefixText: 'RM '))),
+                  decoration: const InputDecoration(labelText: 'Paid (after discount)', prefixText: 'RM '))),
         ]),
+        TextField(
+            controller: discount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Discount on this item', prefixText: 'RM ', hintText: '0.00')),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: relief,
@@ -63,6 +68,7 @@ Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
                     name: name.text.trim(),
                     qty: double.tryParse(qty.text.trim()) ?? 1,
                     price: p,
+                    discount: (double.tryParse(discount.text.trim()) ?? 0).abs(),
                     relief: relief,
                     // UC07: a tag the user picked or changed is 'manual'; an unchanged tag keeps its source.
                     reliefSource: relief.isEmpty ? '' : (relief == old?.relief ? old!.reliefSource : 'manual'),

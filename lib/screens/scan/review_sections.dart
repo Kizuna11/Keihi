@@ -46,7 +46,8 @@ class AiBanner extends StatelessWidget {
   final bool fromAi;
   final String source; // ParsedReceipt.source
   final bool aiBusy; // every model was busy (quota, overload, timeout, bad reply)
-  const AiBanner({super.key, required this.fromAi, this.source = 'fallback', this.aiBusy = false});
+  final String aiError; // why the AI failed (ParsedReceipt.aiError), shown under the message
+  const AiBanner({super.key, required this.fromAi, this.source = 'fallback', this.aiBusy = false, this.aiError = ''});
 
   String get _message {
     if (fromAi) return 'Filled in by AI. Please check the details before saving.';
@@ -72,6 +73,8 @@ class AiBanner extends StatelessWidget {
             Text(_message, style: TextStyle(color: fg)),
             const SizedBox(height: 2),
             Text('Source: $source', style: TextStyle(color: fg.withValues(alpha: 0.8), fontSize: 12)),
+            if (!fromAi && aiError.isNotEmpty)
+              Text('Reason: $aiError', style: TextStyle(color: fg.withValues(alpha: 0.8), fontSize: 12)),
           ]),
         ),
       ]),
@@ -206,9 +209,27 @@ class _ItemTile extends StatelessWidget {
       onTap: onTap,
       leading: Text('${formatQuantity(item.qty)}×', style: const TextStyle(fontWeight: FontWeight.w600)),
       title: Text(item.name),
-      subtitle: item.relief.isEmpty
+      subtitle: item.discount <= 0 && item.relief.isEmpty
           ? null
-          : Row(children: [
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (item.discount > 0)
+                Text('Discount -${formatMoney(item.discount)}', style: TextStyle(color: cs.tertiary, fontSize: 12)),
+              if (item.relief.isNotEmpty) _reliefRow(cs),
+            ]),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+          if (item.discount > 0)
+            Text(formatMoney(item.fullPrice),
+                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant, decoration: TextDecoration.lineThrough)),
+          Text(formatMoney(item.price)),
+        ]),
+        IconButton(icon: const Icon(Icons.close, size: 18), tooltip: 'Remove', onPressed: onRemove),
+      ]),
+    );
+  }
+
+  /// The item's tax relief tag and how it was decided.
+  Widget _reliefRow(ColorScheme cs) => Row(children: [
               Icon(reliefIcon(item.relief), size: 14, color: cs.primary),
               const SizedBox(width: 4),
               Flexible(
@@ -219,13 +240,7 @@ class _ItemTile extends StatelessWidget {
                 const SizedBox(width: 6),
                 _SourceLabel(label),
               ],
-            ]),
-      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(formatMoney(item.price)),
-        IconButton(icon: const Icon(Icons.close, size: 18), tooltip: 'Remove', onPressed: onRemove),
-      ]),
-    );
-  }
+            ]);
 }
 
 /// How a tax relief tag was decided, as shown next to it; null for the user's own choice or older data.

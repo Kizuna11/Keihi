@@ -170,7 +170,7 @@ class _ReviewPageState extends State<ReviewPage> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (widget.image != null) ...[ReceiptPhoto(widget.image!), const SizedBox(height: 12)],
         if (parsed != null) ...[
-          AiBanner(fromAi: parsed.fromAi, source: parsed.source, aiBusy: parsed.aiBusy),
+          AiBanner(fromAi: parsed.fromAi, source: parsed.source, aiBusy: parsed.aiBusy, aiError: parsed.aiError),
           const SizedBox(height: 20),
         ],
         ..._detailFields(cs),

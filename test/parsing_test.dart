@@ -41,4 +41,28 @@ void main() {
     expect(TxnItem.fromMap({'name': 'Milk', 'price': 7.5, 'relief': 'None'}).relief, '');
     expect(TxnItem.fromMap({'name': 'Old item', 'price': 1}).relief, '');
   });
+
+  test('fallback reads the payment method from payment words', () {
+    expect(paymentIn('TOTAL 23.80\nCASH 50.00\nCHANGE 26.20'), 'Cash');
+    expect(paymentIn('TOTAL 18.90\nTNG EWALLET 18.90'), "Touch 'n Go eWallet");
+    expect(paymentIn('VISA XXXX4321 120.00'), 'Debit/Credit card');
+    expect(paymentIn('DuitNow QR 12.00'), 'DuitNow QR');
+    expect(paymentIn('PAID BY FPX 45.00'), 'Online banking');
+    expect(paymentIn('MEMBER CARD 1234\nCASH 20.00'), 'Cash'); // a loyalty card is not a card payment
+    expect(paymentIn('CASHIER: ALI\nTOTAL 14.00'), ''); // CASHIER is not CASH
+    expect(fallbackParse('KEDAI\nTOTAL 25.90\nTUNAI 30.00').payment, 'Cash');
+  });
+
+  test('an e-wallet beats a CASH row printed on the same receipt', () {
+    expect(paymentIn('TOTAL 18.90\nGRABPAY 18.90\nCASH 0.00'), 'GrabPay');
+  });
+
+  test('an item discount is kept, stored only when set, and never negative', () {
+    final i = TxnItem.fromMap({'name': 'Burger', 'price': 4.95, 'discount': -4.95});
+    expect(i.discount, 4.95);
+    expect(i.fullPrice, 9.90);
+    expect(i.toMap()['discount'], 4.95);
+    expect(const TxnItem(name: 'Milo', price: 5).toMap().containsKey('discount'), isFalse);
+    expect(i.withRelief('Lifestyle', 'manual').discount, 4.95);
+  });
 }

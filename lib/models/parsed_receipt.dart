@@ -15,6 +15,7 @@ class ParsedReceipt {
   final bool fromAi; // false when Gemini failed and the regex fallback was used
   final String source; // the AI model that produced this result, or 'fallback' for the regex fallback
   final bool aiBusy; // true when every AI model failed (quota, overload, timeout, bad reply)
+  final String aiError; // short reason the last AI call failed, shown on the review screen; '' if none
   final bool isReceipt; // false for photos that aren't a receipt (a selfie, a screenshot of a chat, a menu...)
   final String notReceiptReason; // short explanation shown to the user when isReceipt is false
   /// Fields filled from the user's past receipts at this store (see applyMemory): 'category', 'payment',
@@ -37,6 +38,7 @@ class ParsedReceipt {
     this.fromAi = false,
     this.source = 'fallback',
     this.aiBusy = false,
+    this.aiError = '',
     this.remembered = const {},
   });
 
@@ -66,6 +68,7 @@ class ParsedReceipt {
         fromAi: fromAi,
         source: source,
         aiBusy: aiBusy,
+        aiError: aiError,
         remembered: remembered ?? this.remembered,
       );
 }

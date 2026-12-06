@@ -64,6 +64,10 @@ store: the brand or trading name a customer would recognise, usually the large t
 - Never use "TAX INVOICE", "RECEIPT", "CASH BILL", "SIMPLIFIED INVOICE", addresses, phone numbers, SST or GST lines.
 - Write it in normal title case unless the brand is styled differently (KFC, myNEWS, AEON, MR. D.I.Y.).
 - If the user's past receipts list has the same store, return the name they prefer, exactly as written.
+- Card terminal and e-wallet payment slips (they print MID, TID, BATCH NO, TRACE NO, APPROVAL CODE, "SALE") show the
+  bank that owns the terminal (Public Bank, Maybank, CIMB, RHB, Hong Leong, AmBank, Bank Islam...) as the logo at the
+  top. That bank is not the store: use the merchant name printed under the logo, before the address. A bank is the
+  store only when the receipt is for a bank's own service (a fee or a counter transaction).
 - Use an empty string if no store name is visible.
 date: the transaction date as YYYY-MM-DD. Malaysian receipts write dates day first (05/03/2026 is 5 March 2026). Null if none.
 
@@ -84,8 +88,17 @@ serviceCharge: the service charge amount in MYR (often "SC 10%"). Null if not sh
 discount: the total discount or voucher amount in MYR as a positive number. Null if none.
 
 items: each purchased line item with its name as printed (clean up obvious OCR errors and expand obvious abbreviations),
-quantity (1 if not shown) and line total in MYR (quantity x unit price, after any discount on that line).
+quantity (1 if not shown), price and discount.
+- price: what was paid for that line in MYR (quantity x unit price, minus the item's discount).
+- discount: the amount taken off that item, as a positive number, 0 if none. An item discount is a discount,
+  promotion, member price or voucher row printed right under the item (e.g. "DISC 10%  -1.50", "PROMO -2.00",
+  "MEMBER PRICE"). A discount row after the SUBTOTAL belongs to an item only if it names that item or the receipt
+  has just one item; otherwise it is for the whole receipt: leave the items' discount at 0.
+- discount (the receipt field) is still the total of every discount on the receipt, item discounts included.
+- Check: the items' price + discount add up to the subtotal (or the items' price adds up to it, on receipts that
+  print the subtotal after item discounts).
 Leave out subtotal, tax, service charge, rounding, payment and change lines. Empty list if items cannot be read.
+A card terminal or e-wallet payment slip lists no items: return an empty list, never the slip's own rows.
 If the whole receipt is for one thing that qualifies for tax relief (a gym membership, school fees, a dental bill)
 but no item lines are printed, return one item for it with the total as its price.
 
@@ -104,7 +117,12 @@ Examples:
   -> items "Atomic Habits" relief "Lifestyle", "A4 Notebook" relief ""
 "DECATHLON ... BADMINTON RACKET 129.00 ... SPORTS SOCKS 19.90" -> racket "Sports", socks ""
 "KLINIK PERGIGIAN ... SCALING & POLISHING 120.00" -> one item, relief "Medical"
-"PETRONAS DAGANGAN BHD STESEN MINYAK ... RON95 ... VISA XXXX4321" -> store "Petronas", category "Transport" or "Petrol", payment "Debit/Credit card"''';
+"PETRONAS DAGANGAN BHD STESEN MINYAK ... RON95 ... VISA XXXX4321" -> store "Petronas", category "Transport" or "Petrol", payment "Debit/Credit card"
+"PUBLIC BANK  PANTAI SELAMAT (PEKAN)  LOT 2233, KAWASAN ... BATCH NO: 231421  MID: 886XXX344 ... SHOPEEPAY SALE ...
+TOTAL MYR 14.00" -> store "Pantai Selamat", total 14.00, payment "ShopeePay", items []
+"FAMILYMART ... SPICY CHIKI CHEESE BURGER EA 9.90 ... SUBTOTAL 9.90 ... DGSF@50%OFF -4.95 ... TOTAL 4.95 ... DUITNOW"
+  -> one item "Spicy Chiki Cheese Burger" price 4.95 discount 4.95 (the only item, so the discount is its own),
+  discount 4.95, total 4.95, payment "DuitNow QR"''';
 
   /// One chain for the whole app session, so it remembers the last model that worked and 429 cooldowns.
   static final chain = ModelChain(kGeminiModels);
@@ -144,11 +162,12 @@ Examples:
           'discount': Schema.number(nullable: true),
           'items': Schema.array(
             items: Schema.object(
-              propertyOrdering: const ['name', 'qty', 'price', 'relief'],
+              propertyOrdering: const ['name', 'qty', 'price', 'discount', 'relief'],
               properties: {
                 'name': Schema.string(),
                 'qty': Schema.number(),
-                'price': Schema.number(description: 'Line total in MYR'),
+                'price': Schema.number(description: 'Line total paid in MYR, after the item discount'),
+                'discount': Schema.number(description: 'Discount on this item in MYR, positive, 0 if none'),
                 // A key from the 'Tax relief keys' list in the message, or ''. Not an enum, because the keys come
                 // from the reliefs/{year} document; the app checks every value (relief_tagging.dart).
                 'relief': Schema.string(description: 'A tax relief key from the list, or an empty string'),
@@ -173,7 +192,7 @@ Examples:
     try {
       if (image != null) bytes = await image.readAsBytes();
     } catch (_) {
-      return fallbackParse(ocr); // UC06 exception flow: default to "Others", user edits manually
+      return fallbackParse(ocr, aiError: 'The photo file could not be read.'); // UC06 exception flow
     }
     // One model call. The chain decides whether a failure moves on to the next model.
     Future<String?> callModel(String model) async => (await _model(model).generateContent([
@@ -204,11 +223,11 @@ Examples:
     if (!result.ok && result.allBusy && backupChain != null && backupCall != null) {
       result = await backupChain.run(backupCall);
     }
-    if (!result.ok) return fallbackParse(ocr, aiBusy: result.allBusy);
+    if (!result.ok) return fallbackParse(ocr, aiBusy: result.allBusy, aiError: result.error);
     try {
       return _toReceipt(result.json!, result.model!, ocr, categories);
     } catch (_) {
-      return fallbackParse(ocr); // a reply with unexpected field types
+      return fallbackParse(ocr, aiError: 'The AI reply had unexpected fields.');
     }
   }
 
