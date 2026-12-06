@@ -9,6 +9,7 @@ import 'screens/home_shell.dart';
 import 'services/repo.dart';
 import 'services/shortcuts.dart';
 import 'theme/keihi_theme.dart';
+import 'widgets/cold_start_intro.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,19 +32,26 @@ class KeihiApp extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) => StreamBuilder<User?>(
+  // The cold-start intro covers the app until the first screen is ready (see ColdStartIntro).
+  Widget build(BuildContext context) => ColdStartIntro(child: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (c, s) {
-          if (!s.hasData) return _app(const LoginScreen());
+          if (!s.hasData) {
+            if (s.connectionState != ConnectionState.waiting) ColdStartIntro.markReady();
+            return _app(const LoginScreen());
+          }
           // Logged in: the user's theme choice comes from their Firestore profile.
           return StreamBuilder<Map<String, dynamic>>(
             stream: Repo.profile(),
-            builder: (c, p) => _app(
-              const HomeShell(),
-              seed: kThemeColors[p.data?['themeColor']] ?? KeihiColors.yellow,
-              mode: themeModeOf(p.data?['themeMode']),
-            ),
+            builder: (c, p) {
+              if (p.hasData || p.hasError) ColdStartIntro.markReady();
+              return _app(
+                const HomeShell(),
+                seed: kThemeColors[p.data?['themeColor']] ?? KeihiColors.yellow,
+                mode: themeModeOf(p.data?['themeMode']),
+              );
+            },
           );
         },
-      );
+      ));
 }
