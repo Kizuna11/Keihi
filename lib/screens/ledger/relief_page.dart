@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/relief.dart';
 import '../../models/txn.dart';
 import '../../services/repo.dart';
+import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/dialogs.dart';
@@ -35,7 +36,7 @@ class _ReliefPageState extends State<ReliefPage> {
             if (!s.hasData || !r.hasData) return const Center(child: CircularProgressIndicator());
             final rules = r.data!;
             final items = reliefItemsByKey(s.data!, year);
-            return ListView(padding: const EdgeInsets.only(top: 8, bottom: 16), children: [
+            return ListView(padding: const EdgeInsets.only(top: Space.s, bottom: Space.l), children: [
               ReliefRulesInfo(rules: rules, year: year),
               for (final relief in reliefsToShow(rules.reliefs, items.keys))
                 _ReliefSection(relief: relief, items: items[relief.key] ?? const []),
@@ -68,15 +69,15 @@ class ReliefRulesInfo extends StatelessWidget {
         ? 'Based on the built-in defaults (LHDN YA ${rules.year}).'
         : 'Based on LHDN YA ${rules.year}${updated == null ? '' : ', last updated ${formatDay(updated)}'}.';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(basedOn, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 4),
+        Text(basedOn, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: cs.onSurfaceVariant)),
+        const SizedBox(height: Space.xs),
         Text(
           '${year == rules.year ? '' : 'Limits may differ for $year. '}'
           'Guide only. Please confirm with LHDN before filing. Keep the original receipts for 7 years. '
           'Medical bills for parents must be tagged by hand on the receipt.',
-          style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
         ),
       ]),
     );
@@ -92,7 +93,7 @@ class _ReliefSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final small = TextStyle(color: cs.onSurfaceVariant, fontSize: 12);
+    final small = Theme.of(context).textTheme.bodyMedium!.copyWith(color: cs.onSurfaceVariant);
     return SectionCard(
       title: relief.key,
       trailing: Icon(reliefIcon(relief.key), color: cs.primary),
@@ -106,7 +107,7 @@ class _ReliefSection extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text('${storeLabel(t.store)} • ${formatDay(t.date)}'),
-            trailing: Text(formatMoney(i.price), style: const TextStyle(fontWeight: FontWeight.w600)),
+            trailing: Text(formatMoney(i.price), style: money(Theme.of(context).textTheme.titleSmall)),
             onTap: () => openPage(context, ReviewPage.edit(t)),
           ),
       ]),

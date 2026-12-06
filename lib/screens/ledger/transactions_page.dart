@@ -5,6 +5,7 @@ import '../../models/month_stats.dart';
 import '../../models/txn.dart';
 import '../../services/repo.dart';
 import '../../services/txn_filters.dart';
+import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/month_bar.dart';
@@ -43,7 +44,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
           // The total card below adds up exactly this list, so its totals follow every filter.
           final list = _reliefOnly ? withRelief(reviewed) : reviewed;
           final anyRelief = inPeriod.any(hasRelief);
-          return ListView(padding: const EdgeInsets.only(bottom: 16), children: [
+          return ListView(padding: EdgeInsets.only(bottom: Space.l + MediaQuery.paddingOf(context).bottom), children: [
             MonthBar(
                 month: m,
                 allowAll: true,
@@ -74,13 +75,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   categories: categories, selected: _category, onSelected: (k) => setState(() => _category = k)),
             if (list.isEmpty)
               Padding(
-                padding: const EdgeInsets.all(32),
+                padding: const EdgeInsets.all(Space.xl),
                 child: Text('No transactions in ${m == null ? 'your ledger' : monthLabel(m)}.',
                     textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
               )
             else
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: Space.m),
                 child: Column(children: [for (final t in list) TransactionTile(t)]),
               ),
           ]);
@@ -98,35 +99,36 @@ class _TotalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
+    final brand = context.brand;
     final total = list.fold<double>(0, (a, t) => a + t.amount);
     final relief = list.fold<double>(0, (a, t) => a + t.reliefTotal);
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      color: cs.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(category == null ? 'Total spent' : 'Total spent on $category',
-                  style: tt.titleSmall?.copyWith(color: cs.onPrimaryContainer)),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(formatMoney(total),
-                    style: tt.headlineMedium?.copyWith(color: cs.onPrimaryContainer, fontWeight: FontWeight.bold)),
-              ),
-              Text(
-                  '${plural(list.length, 'receipt')}'
-                  '${relief > 0 ? ' • ${formatMoney(relief)} tax relief items' : ''}',
-                  style: tt.bodySmall?.copyWith(color: cs.onPrimaryContainer)),
-            ]),
-          ),
-          Icon(Icons.account_balance_wallet_outlined, size: 36, color: cs.onPrimaryContainer),
-        ]),
+    // Same colours as the Ledger's header, so a total always looks the same.
+    return Container(
+      margin: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
+      padding: const EdgeInsets.all(Space.m),
+      decoration: BoxDecoration(
+        borderRadius: Radii.medium,
+        gradient: LinearGradient(colors: brand.hero, begin: Alignment.topLeft, end: Alignment.bottomRight),
       ),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(category == null ? 'Total spent' : 'Total spent on $category',
+                style: tt.titleSmall?.copyWith(color: brand.onHero)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(formatMoney(total), style: money(tt.headlineLarge)?.copyWith(color: brand.heroNumber)),
+            ),
+            Text(
+                '${plural(list.length, 'receipt')}'
+                '${relief > 0 ? ' • ${formatMoney(relief)} tax relief items' : ''}',
+                style: money(tt.bodyMedium)?.copyWith(color: brand.onHero)),
+          ]),
+        ),
+        Icon(Icons.account_balance_wallet_outlined, size: 36, color: brand.onHero),
+      ]),
     );
   }
 }
@@ -141,11 +143,11 @@ class _CategoryFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
         child: Row(children: [
           for (final k in [null, ...categories])
             Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.only(right: Space.s),
               child: ChoiceChip(
                 avatar: k == null ? null : CategoryIcon(k),
                 label: Text(k ?? 'All'),
@@ -165,9 +167,9 @@ class _ExtraFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
         child: Row(children: [
-          for (final c in chips) Padding(padding: const EdgeInsets.only(right: 8), child: c),
+          for (final c in chips) Padding(padding: const EdgeInsets.only(right: Space.s), child: c),
         ]),
       );
 }
