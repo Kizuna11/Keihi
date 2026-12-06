@@ -27,6 +27,21 @@ void main() {
     expect(t.isManual, isFalse);
     expect(t.note, '');
     expect(t.needsReview, isFalse);
+    expect(t.aiFeedback, '');
+    expect(t.aiSource, '');
+  });
+
+  test('AI feedback and source are read; an unknown feedback value is dropped', () {
+    final t = Txn.fromMap('a', {..._oldDoc(), 'aiFeedback': 'good', 'aiSource': 'gemini-3.5-flash-lite'});
+    expect(t.aiFeedback, 'good');
+    expect(t.aiSource, 'gemini-3.5-flash-lite');
+    expect(Txn.fromMap('b', {..._oldDoc(), 'aiFeedback': 'maybe'}).aiFeedback, '');
+  });
+
+  test('empty AI feedback and source are not written', () {
+    final m = Txn(store: 'S', amount: 1, date: DateTime(2026, 12, 6), category: 'Food').toMap();
+    expect(m.containsKey('aiFeedback'), isFalse);
+    expect(m.containsKey('aiSource'), isFalse);
   });
 
   test('needsReview is read, and anything but true counts as false', () {

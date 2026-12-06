@@ -109,6 +109,7 @@ class _ProfilePageState extends State<ProfilePage> {
               DetailsSection(name: _name, budget: _budget, onSave: _save),
               CategoriesSection(profile: p),
               const LearnedSection(),
+              const AiFeedbackSection(),
               AppearanceSection(profile: p),
               AccountSection(onDeleteAccount: _deleteAccount),
             ]);

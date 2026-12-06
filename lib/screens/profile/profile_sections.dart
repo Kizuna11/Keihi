@@ -1,8 +1,10 @@
 // The sections of the Profile page (UC09): photo header, details form, categories, learned stores,
-// appearance and account actions.
+// AI feedback counts, appearance and account actions.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../models/constants.dart';
+import '../../models/txn.dart';
+import '../../services/ai_feedback.dart';
 import '../../services/repo.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/dialogs.dart';
@@ -109,6 +111,41 @@ class CategoriesSection extends StatelessWidget {
             ),
           ]),
         ]),
+      );
+}
+
+/// UC06 (AI feedback): how many thumbs up and down each AI source got. Counts only, for the report.
+class AiFeedbackSection extends StatelessWidget {
+  const AiFeedbackSection({super.key});
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+        title: 'AI feedback',
+        child: StreamBuilder<List<Txn>>(
+          stream: Repo.txns(),
+          builder: (c, s) {
+            final counts = countFeedback(s.data ?? const []);
+            final muted = TextStyle(color: Theme.of(c).colorScheme.onSurfaceVariant);
+            if (counts.isEmpty) {
+              return Text('No feedback yet. Answer "Is this result correct?" when you review a scan.', style: muted);
+            }
+            return Column(children: [
+              for (final e in counts.entries)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  leading: const Icon(Icons.auto_awesome_outlined),
+                  title: Text(e.key),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.thumb_up_outlined, size: 16),
+                    Text(' ${e.value.good}    '),
+                    const Icon(Icons.thumb_down_outlined, size: 16),
+                    Text(' ${e.value.bad}'),
+                  ]),
+                ),
+            ]);
+          },
+        ),
       );
 }
 

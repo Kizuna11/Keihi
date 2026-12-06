@@ -291,3 +291,27 @@ class NeedsReviewBanner extends StatelessWidget {
     );
   }
 }
+
+/// UC06 (AI feedback): "Is this result correct?" with thumbs up and down. Tapping the chosen one again clears it.
+class AiFeedbackRow extends StatelessWidget {
+  final String value; // 'good', 'bad' or ''
+  final ValueChanged<String> onChanged;
+  const AiFeedbackRow({super.key, required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    Widget thumb(String v, IconData off, IconData on, String tip) => IconButton(
+          tooltip: tip,
+          isSelected: value == v,
+          icon: Icon(off),
+          selectedIcon: Icon(on, color: cs.primary),
+          onPressed: () => onChanged(value == v ? '' : v),
+        );
+    return Row(children: [
+      Expanded(child: Text('Is this result correct?', style: TextStyle(color: cs.onSurfaceVariant))),
+      thumb('good', Icons.thumb_up_outlined, Icons.thumb_up, 'Correct'),
+      thumb('bad', Icons.thumb_down_outlined, Icons.thumb_down, 'Not correct'),
+    ]);
+  }
+}

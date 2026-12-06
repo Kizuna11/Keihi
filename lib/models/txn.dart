@@ -85,6 +85,9 @@ class Txn {
   final String note; // optional, typed by the user; '' if none
   /// The user saved it with "Save and check later" and hasn't marked it as checked yet. Missing = false.
   final bool needsReview;
+  /// UC06 (AI feedback): the user's answer to "Is this result correct?" ('good' or 'bad', '' if not given),
+  /// and the AI source that read the receipt (the model name or 'fallback', '' for manual and older entries).
+  final String aiFeedback, aiSource;
 
   const Txn({
     this.id,
@@ -101,6 +104,8 @@ class Txn {
     this.source = 'scan',
     this.note = '',
     this.needsReview = false,
+    this.aiFeedback = '',
+    this.aiSource = '',
   });
 
   bool get isManual => source == 'manual';
@@ -123,6 +128,8 @@ class Txn {
         'source': source,
         'note': note,
         'needsReview': needsReview,
+        if (aiFeedback.isNotEmpty) 'aiFeedback': aiFeedback,
+        if (aiSource.isNotEmpty) 'aiSource': aiSource,
       };
 
   factory Txn.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) => Txn.fromMap(d.id, d.data()!);
@@ -146,6 +153,8 @@ class Txn {
       source: m['source'] == 'manual' ? 'manual' : 'scan',
       note: (m['note'] ?? '').toString(),
       needsReview: m['needsReview'] == true,
+      aiFeedback: switch (m['aiFeedback']) { 'good' => 'good', 'bad' => 'bad', _ => '' },
+      aiSource: (m['aiSource'] ?? '').toString(),
     );
   }
 }

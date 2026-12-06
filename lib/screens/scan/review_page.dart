@@ -70,6 +70,7 @@ class _ReviewPageState extends State<ReviewPage> {
   late String _category = _existing?.category ?? _parsed?.category ?? 'Others';
   late String _payment = _existing?.payment ?? _parsed?.payment ?? '';
   late bool _needsReview = _existing?.needsReview ?? false;
+  String _aiFeedback = ''; // UC06 (AI feedback): 'good', 'bad' or '' (not answered); new scans only
   late final List<TxnItem> _items = List.of(_existing?.items ?? _parsed?.items ?? const <TxnItem>[]);
 
   List<String> _categories = kCategories; // replaced with the user's list once loaded
@@ -172,6 +173,8 @@ class _ReviewPageState extends State<ReviewPage> {
       source: existing?.source ?? (_manual ? 'manual' : 'scan'),
       note: _note.text.trim(),
       needsReview: _editing ? _needsReview : checkLater,
+      aiFeedback: existing?.aiFeedback ?? _aiFeedback,
+      aiSource: existing?.aiSource ?? _parsed?.source ?? '',
     );
     // A manual expense has no receipt, so it skips the duplicate check.
     if (!_editing && !_manual && await Repo.isDuplicate(t)) {
@@ -246,6 +249,11 @@ class _ReviewPageState extends State<ReviewPage> {
         if (parsed != null) ...[
           AiBanner(fromAi: parsed.fromAi, source: parsed.source, aiBusy: parsed.aiBusy, aiError: parsed.aiError),
           const SizedBox(height: 20),
+        ],
+        // UC06 (AI feedback): optional, never blocks saving.
+        if (parsed != null && parsed.fromAi) ...[
+          AiFeedbackRow(value: _aiFeedback, onChanged: (v) => setState(() => _aiFeedback = v)),
+          const SizedBox(height: 12),
         ],
         ..._detailFields(cs),
         // No receipt to check a manual expense against.
