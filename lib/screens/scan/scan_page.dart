@@ -15,6 +15,7 @@ import '../../services/repo.dart';
 import '../../services/scan_quality.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/privacy_notice.dart';
+import '../../widgets/sheet.dart';
 import 'review_page.dart';
 import 'scan_tips_card.dart';
 
@@ -195,32 +196,34 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   /// The photo may not read well. True = use it anyway, false = retake, null = dismissed (cancel).
-  Future<bool?> _askUseAnyway(ScanQuality quality) => showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          icon: Icon(Icons.photo_filter_outlined, color: Theme.of(c).colorScheme.tertiary),
-          title: const Text('Check the photo'),
-          content: Text('${scanQualityMessage(quality)}\n\nYou can retake it, or use it anyway and fix the details '
+  Future<bool?> _askUseAnyway(ScanQuality quality) => showKeihiSheet<bool>(
+        context,
+        builder: (c) => SheetBody(
+          icon: Icons.photo_filter_outlined,
+          iconColor: Theme.of(c).colorScheme.tertiary,
+          title: 'Check the photo',
+          body: Text('${scanQualityMessage(quality)}\n\nYou can retake it, or use it anyway and fix the details '
               'on the next screen.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Retake')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Use anyway')),
+            FilledButton(onPressed: () => confirmSheet(c, true), child: const Text('Use anyway')),
+            OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Retake')),
           ],
         ),
       );
 
   /// Tells the user the image isn't a receipt and lets them scan or pick another one straight away.
   Future<void> _invalid(String reason) async {
-    final next = await showDialog<ImageSource>(
-      context: context,
-      builder: (c) => AlertDialog(
-        icon: Icon(Icons.image_not_supported_outlined, color: Theme.of(c).colorScheme.error),
-        title: const Text('Invalid image'),
-        content: Text('$reason\n\nPlease scan or upload a clear photo of a receipt.'),
+    final next = await showKeihiSheet<ImageSource>(
+      context,
+      builder: (c) => SheetBody(
+        icon: Icons.image_not_supported_outlined,
+        iconColor: Theme.of(c).colorScheme.error,
+        title: 'Invalid image',
+        body: Text('$reason\n\nPlease scan or upload a clear photo of a receipt.'),
         actions: [
+          FilledButton(onPressed: () => confirmSheet(c, ImageSource.camera), child: const Text('Scan again')),
+          OutlinedButton(onPressed: () => confirmSheet(c, ImageSource.gallery), child: const Text('Upload another')),
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(c, ImageSource.gallery), child: const Text('Upload another')),
-          FilledButton(onPressed: () => Navigator.pop(c, ImageSource.camera), child: const Text('Scan again')),
         ],
       ),
     );

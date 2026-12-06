@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../services/repo.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/sheet.dart';
 import 'profile_sections.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -48,9 +49,8 @@ class _ProfilePageState extends State<ProfilePage> {
     await Repo.saveProfile({'photo': base64Encode(bytes)});
   }
 
-  void _photoMenu(bool hasPhoto) => showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
+  void _photoMenu(bool hasPhoto) => showKeihiSheet<void>(
+        context,
         builder: (c) => SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             ListTile(
@@ -83,7 +83,8 @@ class _ProfilePageState extends State<ProfilePage> {
     final ok = await confirmDialog(context,
         title: 'Delete account?',
         body: 'This permanently deletes your account and all saved transactions.',
-        confirmLabel: 'Delete');
+        confirmLabel: 'Delete',
+        destructive: true);
     if (!ok) return;
     try {
       await Repo.deleteAccount();

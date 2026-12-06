@@ -224,7 +224,7 @@ class _ReviewPageState extends State<ReviewPage> {
   }
 
   Future<void> _delete() async {
-    if (!await confirmDialog(context, title: 'Delete transaction?', confirmLabel: 'Delete')) return;
+    if (!await confirmDialog(context, title: 'Delete transaction?', confirmLabel: 'Delete', destructive: true)) return;
     Repo.remove(_existing!.id!);
     ReceiptPhotos.instance.delete(Repo.uid, _existing.id!);
     if (mounted) Navigator.pop(context);

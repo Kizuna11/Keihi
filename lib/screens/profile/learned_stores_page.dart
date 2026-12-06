@@ -26,7 +26,8 @@ class LearnedStoresPage extends StatelessWidget {
                       title: 'Forget everything?',
                       body: 'Keihi will stop filling in details from your past receipts. '
                           'Saved transactions are not deleted.',
-                      confirmLabel: 'Forget')) {
+                      confirmLabel: 'Forget',
+                      destructive: true)) {
                     await Repo.forgetAllStores();
                   }
                 },
@@ -87,7 +88,8 @@ class _StoreCard extends StatelessWidget {
             if (await confirmDialog(context,
                 title: 'Forget ${m.name}?',
                 body: 'The next receipt from this store will be read without your past choices.',
-                confirmLabel: 'Forget')) {
+                confirmLabel: 'Forget',
+                destructive: true)) {
               await Repo.forgetStore(m.key);
             }
           },

@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/relief.dart';
 import '../services/repo.dart';
 import '../services/shortcuts.dart';
-import '../widgets/dialogs.dart';
 import '../widgets/floating_nav.dart';
+import '../widgets/sheet.dart';
 import 'ledger/ledger_page.dart';
 import 'profile/profile_page.dart';
 import 'scan/review_page.dart';
@@ -47,7 +47,7 @@ class _HomeShellState extends State<HomeShell> {
         setState(() => _tabIndex = 1);
       case AppShortcut.addExpense:
         setState(() => _tabIndex = 0);
-        openPage(context, const ReviewPage.manual());
+        showKeihiSheet<void>(context, tall: true, builder: (_) => const ReviewPage.manual());
     }
   }
 

@@ -1,5 +1,7 @@
 // Privacy notice: what happens to a receipt photo and its details (shown before the first scan and from Profile).
 import 'package:flutter/material.dart';
+import '../theme/keihi_theme.dart';
+import 'sheet.dart';
 
 /// Each point of the notice, in plain words.
 const kPrivacyPoints = [
@@ -17,29 +19,27 @@ const kPrivacyPoints = [
 /// Shows the notice. With [askToContinue], it has Cancel and Continue and returns true only for Continue;
 /// otherwise it has one Close button (and returns true).
 Future<bool> showPrivacyNotice(BuildContext context, {bool askToContinue = false}) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      icon: const Icon(Icons.privacy_tip_outlined),
-      title: const Text('Your receipts and privacy'),
-      content: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          for (final p in kPrivacyPoints)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('•  '),
-                Expanded(child: Text(p)),
-              ]),
-            ),
-        ]),
-      ),
+  final ok = await showKeihiSheet<bool>(
+    context,
+    builder: (c) => SheetBody(
+      icon: Icons.privacy_tip_outlined,
+      title: 'Your receipts and privacy',
+      body: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final p in kPrivacyPoints)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.s),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('•  '),
+              Expanded(child: Text(p)),
+            ]),
+          ),
+      ]),
       actions: askToContinue
           ? [
+              FilledButton(onPressed: () => confirmSheet(c, true), child: const Text('Continue')),
               TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Continue')),
             ]
-          : [TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Close'))],
+          : [FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Close'))],
     ),
   );
   return ok ?? false;

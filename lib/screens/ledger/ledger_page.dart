@@ -14,6 +14,7 @@ import '../../widgets/month_bar.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/relief_card.dart';
 import '../../widgets/section_card.dart';
+import '../../widgets/sheet.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/transaction_tile.dart';
 import '../scan/review_page.dart';
@@ -40,7 +41,7 @@ class _LedgerPageState extends State<LedgerPage> {
         // UC07 (manual entry): add an expense without a receipt.
         floatingActionButton: FloatingActionButton.extended(
             heroTag: 'addExpense',
-            onPressed: () => openPage(context, const ReviewPage.manual()),
+            onPressed: () => showKeihiSheet<void>(context, tall: true, builder: (_) => const ReviewPage.manual()),
             icon: const Icon(Icons.add),
             label: const Text('Add expense')),
         body: StreamBuilder<Map<String, dynamic>>(

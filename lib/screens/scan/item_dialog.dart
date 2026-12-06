@@ -1,30 +1,33 @@
-// Dialog to add or edit one receipt line item, including its tax relief tag (part of UC07).
+// Sheet to add or edit one receipt line item, including its tax relief tag (part of UC07).
 import 'package:flutter/material.dart';
 import '../../models/relief.dart';
 import '../../models/txn.dart';
 import '../../utils/format.dart';
+import '../../theme/keihi_theme.dart';
 import '../../widgets/category_style.dart';
+import '../../widgets/sheet.dart';
 
-/// Shows the add ([old] null) or edit item dialog. Returns the new item, or null if cancelled.
+/// Shows the add ([old] null) or edit item sheet. Returns the new item, or null if cancelled.
 Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
   final name = TextEditingController(text: old?.name ?? '');
   final qty = TextEditingController(text: old == null ? '1' : formatQuantity(old.qty));
   final price = TextEditingController(text: formatAmountInput(old?.price));
   final discount = TextEditingController(text: (old?.discount ?? 0) > 0 ? formatAmountInput(old!.discount) : '');
   var relief = old?.relief ?? '';
-  return showDialog<TxnItem>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(old == null ? 'Add item' : 'Edit item'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
+  return showKeihiSheet<TxnItem>(
+    context,
+    builder: (c) => SheetBody(
+      title: old == null ? 'Add item' : 'Edit item',
+      body: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'Item')),
+        const SizedBox(height: Space.m),
         Row(children: [
           Expanded(
               child: TextField(
                   controller: qty,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(labelText: 'Qty'))),
-          const SizedBox(width: 12),
+          const SizedBox(width: Space.m),
           Expanded(
               flex: 2,
               child: TextField(
@@ -32,11 +35,12 @@ Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(labelText: 'Paid (after discount)', prefixText: 'RM '))),
         ]),
+        const SizedBox(height: Space.m),
         TextField(
             controller: discount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(labelText: 'Discount on this item', prefixText: 'RM ', hintText: '0.00')),
-        const SizedBox(height: 12),
+        const SizedBox(height: Space.m),
         DropdownButtonFormField<String>(
           initialValue: relief,
           isExpanded: true,
@@ -57,12 +61,11 @@ Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
         ),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
-        TextButton(
+        FilledButton(
             onPressed: () {
               final p = double.tryParse(price.text.trim());
               if (name.text.trim().isEmpty || p == null) return;
-              Navigator.pop(
+              confirmSheet(
                   c,
                   TxnItem(
                     name: name.text.trim(),
@@ -75,6 +78,7 @@ Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
                   ));
             },
             child: const Text('OK')),
+        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
       ],
     ),
   );

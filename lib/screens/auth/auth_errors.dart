@@ -1,6 +1,7 @@
 // Firebase Auth helpers shared by the login and change-password screens: error messages and password reset.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/sheet.dart';
 
 /// Which field a Firebase Auth error belongs to, and a plain message for it.
 enum AuthField { email, password, other }
@@ -29,12 +30,12 @@ Future<void> showResetPasswordDialog(BuildContext context, String email) async {
   final ctl = TextEditingController(text: email.trim());
   String? error;
   var busy = false;
-  final sentTo = await showDialog<String>(
-    context: context,
+  final sentTo = await showKeihiSheet<String>(
+    context,
     builder: (c) => StatefulBuilder(
-      builder: (c, setState) => AlertDialog(
-        title: const Text('Reset password'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
+      builder: (c, setState) => SheetBody(
+        title: 'Reset password',
+        body: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text("Enter your account's email. We'll send you a link to set a new password."),
           const SizedBox(height: 16),
           TextField(
@@ -47,7 +48,6 @@ Future<void> showResetPasswordDialog(BuildContext context, String email) async {
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
           FilledButton(
             onPressed: busy
                 ? null
@@ -57,7 +57,7 @@ Future<void> showResetPasswordDialog(BuildContext context, String email) async {
                     setState(() => busy = true);
                     try {
                       await FirebaseAuth.instance.sendPasswordResetEmail(email: e);
-                      if (c.mounted) Navigator.pop(c, e);
+                      if (c.mounted) confirmSheet(c, e);
                     } on FirebaseAuthException catch (ex) {
                       setState(() {
                         busy = false;
@@ -67,19 +67,20 @@ Future<void> showResetPasswordDialog(BuildContext context, String email) async {
                   },
             child: const Text('Send link'),
           ),
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
         ],
       ),
     ),
   );
   if (sentTo == null || !context.mounted) return;
-  await showDialog<void>(
-    context: context,
-    builder: (c) => AlertDialog(
-      icon: const Icon(Icons.mark_email_read_outlined),
-      title: const Text('Check your email'),
-      content: Text('If an account exists for $sentTo, we sent a link to reset the password. '
+  await showKeihiSheet<void>(
+    context,
+    builder: (c) => SheetBody(
+      icon: Icons.mark_email_read_outlined,
+      title: 'Check your email',
+      body: Text('If an account exists for $sentTo, we sent a link to reset the password. '
           'Open it, choose a new password, then log in here. Check your spam folder if you can\'t find it.'),
-      actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+      actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
     ),
   );
 }
