@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../../memory/store_memory.dart';
 import '../../services/repo.dart';
+import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/dialogs.dart';
@@ -36,16 +37,16 @@ class LearnedStoresPage extends StatelessWidget {
           ]),
           body: !s.hasData
               ? const Center(child: CircularProgressIndicator())
-              : ListView(padding: const EdgeInsets.all(16), children: [
+              : ListView(padding: const EdgeInsets.all(Space.m), children: [
                   Text(
                     'When you save a receipt, Keihi remembers your choices for that store and fills them in next time. '
                     'This stays in your account and is not used to train the AI.',
-                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: Space.m),
                   if (list.isEmpty)
                     Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(Space.l),
                       child: Text('Nothing learned yet. Scan and save a receipt to start.',
                           textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
                     ),
@@ -67,7 +68,7 @@ class _StoreCard extends StatelessWidget {
     final m = memory;
     final reliefItems = m.items.values.where((i) => i.relief.isNotEmpty).length;
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: Space.s),
       child: ListTile(
         leading: CategoryAvatar(m.category),
         title: Text(storeLabel(m.name)),

@@ -6,6 +6,7 @@ import '../../models/constants.dart';
 import '../../models/txn.dart';
 import '../../services/ai_feedback.dart';
 import '../../services/repo.dart';
+import '../../theme/keihi_theme.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/privacy_notice.dart';
@@ -25,22 +26,26 @@ class PhotoHeader extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Column(children: [
       Center(
-        child: GestureDetector(
-          onTap: onTap,
-          child: Stack(children: [
-            ProfileAvatar(profile, radius: 52),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: CircleAvatar(
-                  radius: 18,
-                  backgroundColor: cs.primary,
-                  child: Icon(Icons.camera_alt, size: 18, color: cs.onPrimary)),
-            ),
-          ]),
+        child: Semantics(
+          button: true,
+          label: 'Change profile photo',
+          child: GestureDetector(
+            onTap: onTap,
+            child: Stack(children: [
+              ProfileAvatar(profile, radius: 52),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: CircleAvatar(
+                    radius: 18,
+                    backgroundColor: cs.primary,
+                    child: Icon(Icons.camera_alt, size: 18, color: cs.onPrimary)),
+              ),
+            ]),
+          ),
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: Space.s),
       Center(
           child: Text(FirebaseAuth.instance.currentUser?.email ?? '', style: TextStyle(color: cs.onSurfaceVariant))),
     ]);
@@ -55,15 +60,13 @@ class DetailsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const border = OutlineInputBorder();
     return SectionCard(
       title: 'Details',
       child: Column(children: [
         TextField(
             controller: name,
-            decoration:
-                const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.person_outline), border: border)),
-        const SizedBox(height: 12),
+            decoration: const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.person_outline))),
+        const SizedBox(height: Space.m),
         TextField(
             controller: budget,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -71,9 +74,8 @@ class DetailsSection extends StatelessWidget {
                 labelText: 'Monthly budget',
                 prefixText: 'RM ',
                 helperText: 'Leave empty for no budget',
-                prefixIcon: Icon(Icons.savings_outlined),
-                border: border)),
-        const SizedBox(height: 12),
+                prefixIcon: Icon(Icons.savings_outlined))),
+        const SizedBox(height: Space.m),
         SizedBox(width: double.infinity, child: FilledButton(onPressed: onSave, child: const Text('Save'))),
       ]),
     );
@@ -90,9 +92,9 @@ class CategoriesSection extends StatelessWidget {
         title: 'Categories',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Built-in categories stay. Remove your own anytime; saved transactions keep their category.',
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: Space.m),
+          Wrap(spacing: Space.s, runSpacing: Space.s, children: [
             for (final k in Repo.categoriesOf(profile))
               kCategories.contains(k)
                   ? Chip(avatar: CategoryIcon(k), label: Text(k))
@@ -191,20 +193,32 @@ class AppearanceSection extends StatelessWidget {
             onSelectionChanged: (v) => Repo.saveProfile({'themeMode': v.first.name}),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Space.m),
         Text('Colour', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        const SizedBox(height: 8),
-        Wrap(spacing: 12, runSpacing: 12, children: [
+        const SizedBox(height: Space.s),
+        Wrap(spacing: Space.s, runSpacing: Space.s, children: [
           for (final e in kThemeColors.entries)
             Tooltip(
               message: e.key,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => Repo.saveProfile({'themeColor': e.key}),
-                child: CircleAvatar(
-                  radius: 20,
-                  backgroundColor: e.value,
-                  child: e.key == color ? const Icon(Icons.check, color: Colors.white) : null,
+              child: Semantics(
+                selected: e.key == color,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Repo.saveProfile({'themeColor': e.key}),
+                  // 48 dp touch target; the check is dark on light colours (yellow) and white on dark ones.
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: Center(
+                      child: CircleAvatar(
+                        radius: 20,
+                        backgroundColor: e.value,
+                        child: e.key == color
+                            ? Icon(Icons.check,
+                                color: e.value.computeLuminance() > 0.4 ? KeihiColors.charcoal : Colors.white)
+                            : null,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -244,8 +258,8 @@ class AccountSection extends StatelessWidget {
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.delete_forever, color: Colors.red),
-            title: const Text('Delete account', style: TextStyle(color: Colors.red)),
+            leading: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
+            title: Text('Delete account', style: TextStyle(color: Theme.of(context).colorScheme.error)),
             onTap: onDeleteAccount,
           ),
         ]),
