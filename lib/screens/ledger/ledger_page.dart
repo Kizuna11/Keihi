@@ -16,6 +16,7 @@ import '../../widgets/profile_avatar.dart';
 import '../../widgets/relief_card.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/sheet.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/transaction_tile.dart';
 import '../scan/review_page.dart';
@@ -64,45 +65,51 @@ class _LedgerPageState extends State<LedgerPage> {
                   ),
                 );
               }
-              if (!s.hasData) return const Center(child: CircularProgressIndicator());
-              final all = s.data!;
-              final st = MonthStats(all, _month, DateTime.now());
-              final budget = ((p.data?['monthlyBudget']) as num?)?.toDouble() ?? 0;
-              final name = (p.data?['name'] ?? '') as String;
-              void seeAll() => openPage(context, TransactionsPage(month: _month));
-              return ListView(padding: EdgeInsets.zero, children: [
-                // Header: who, which month, and the month total first.
-                _Hero(children: [
-                  _Greeting(name: name, profile: p.data, onProfile: widget.onProfile),
-                  MonthBar(
-                      month: _month,
-                      onChanged: (m) => setState(() => _month = m!),
-                      foreground: context.brand.onHero),
-                  BudgetCard(st: st, budget: budget, onSetBudget: widget.onProfile, onTap: seeAll),
-                ]),
-                // The rest sits on a rounded sheet that overlaps the header.
-                Transform.translate(
-                  offset: const Offset(0, -Radii.l),
-                  child: _Sheet(children: [
-                    StatGrid(st),
-                    SectionCard(
-                      title: st.isCurrent ? 'Recent transactions' : 'Transactions in ${monthNames[_month.month - 1]}',
-                      trailing: st.count > 0 ? TextButton(onPressed: seeAll, child: const Text('See all')) : null,
-                      child: all.isEmpty
-                          ? _EmptyTxns(onScan: widget.onScan)
-                          : st.txns.isEmpty
-                              ? Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: Space.s),
-                                  child: Text('No transactions in ${monthLabel(_month)}.',
-                                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)))
-                              : Column(children: [for (final t in st.txns.take(5)) TransactionTile(t)]),
+              // First load: the Ledger's shape with a gentle pulse, then a cross-fade to the real numbers.
+              return SkeletonSwitcher(
+                loading: !s.hasData,
+                skeleton: const LedgerSkeleton(),
+                builder: (context) {
+                  final all = s.data!;
+                  final st = MonthStats(all, _month, DateTime.now());
+                  final budget = ((p.data?['monthlyBudget']) as num?)?.toDouble() ?? 0;
+                  final name = (p.data?['name'] ?? '') as String;
+                  void seeAll() => openPage(context, TransactionsPage(month: _month));
+                  return ListView(padding: EdgeInsets.zero, children: [
+                    // Header: who, which month, and the month total first.
+                    _Hero(children: [
+                      _Greeting(name: name, profile: p.data, onProfile: widget.onProfile),
+                      MonthBar(
+                          month: _month,
+                          onChanged: (m) => setState(() => _month = m!),
+                          foreground: context.brand.onHero),
+                      BudgetCard(st: st, budget: budget, onSetBudget: widget.onProfile, onTap: seeAll),
+                    ]),
+                    // The rest sits on a rounded sheet that overlaps the header.
+                    Transform.translate(
+                      offset: const Offset(0, -Radii.l),
+                      child: _Sheet(children: [
+                        StatGrid(st),
+                        SectionCard(
+                          title: st.isCurrent ? 'Recent transactions' : 'Transactions in ${monthNames[_month.month - 1]}',
+                          trailing: st.count > 0 ? TextButton(onPressed: seeAll, child: const Text('See all')) : null,
+                          child: all.isEmpty
+                              ? _EmptyTxns(onScan: widget.onScan)
+                              : st.txns.isEmpty
+                                  ? Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: Space.s),
+                                      child: Text('No transactions in ${monthLabel(_month)}.',
+                                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)))
+                                  : Column(children: [for (final t in st.txns.take(5)) TransactionTile(t)]),
+                        ),
+                        if (st.total > 0) DailyChart(st),
+                        if (st.total > 0) CategoryCard(st),
+                        ReliefCard(all: all, year: _month.year),
+                      ]),
                     ),
-                    if (st.total > 0) DailyChart(st),
-                    if (st.total > 0) CategoryCard(st),
-                    ReliefCard(all: all, year: _month.year),
-                  ]),
-                ),
-              ]);
+                  ]);
+                },
+              );
             },
           ),
         ),

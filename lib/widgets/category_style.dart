@@ -1,18 +1,20 @@
 // Colours and icons for categories, payment methods and tax reliefs, shared across screens.
 import 'package:flutter/material.dart';
 
+// One palette for categories everywhere (dashboard, list rows, review screen, filters). Every colour is at least
+// 3:1 against the light and dark backgrounds and cards, so icons and chart slices stay visible in both themes.
 const _catColors = {
-  'Food': Colors.orange,
-  'Transport': Colors.blue,
-  'Shopping': Colors.purple,
-  'Entertainment': Colors.pink,
-  'Others': Colors.grey,
+  'Food': Color(0xFFD4660B),
+  'Transport': Color(0xFF2F7FE0),
+  'Shopping': Color(0xFF9A55D6),
+  'Entertainment': Color(0xFFDB4579),
+  'Others': Color(0xFF8C877F),
 };
 
 // Custom and AI-suggested categories get a stable colour from their name.
 const _extraColors = [
-  Colors.teal, Colors.indigo, Colors.brown, Colors.cyan, Colors.green,
-  Colors.red, Colors.amber, Colors.deepOrange, Colors.blueGrey, Colors.lightBlue,
+  Color(0xFF15957F), Color(0xFF5E6CC7), Color(0xFFA6714B), Color(0xFF1592AB), Color(0xFF3C9A4A),
+  Color(0xFFE0484E), Color(0xFFA37D00), Color(0xFFE25F38), Color(0xFF6F8A9C), Color(0xFF3192D4),
 ];
 
 Color categoryColor(String c) =>
