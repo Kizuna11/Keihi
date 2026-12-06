@@ -12,6 +12,7 @@ import '../../services/review_flags.dart';
 import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/coin_pop.dart';
 import '../../widgets/mascot.dart';
 import 'item_dialog.dart';
 import 'receipt_checks_card.dart';
@@ -223,6 +224,8 @@ class _ReviewPageState extends State<ReviewPage> {
     }
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    // The save has started: the coin flies to the month total on top of everything while this page closes.
+    CoinPop.launch(context);
     Navigator.pop(context);
     messenger.showSnackBar(SnackBar(
       content: Row(children: [
@@ -425,7 +428,10 @@ class _SaveBar extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.s),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            FilledButton.icon(onPressed: onSave, icon: const Icon(Icons.check), label: Text(saveLabel)),
+            // The save coin starts here (see CoinPop).
+            CoinTarget(
+                slot: CoinSlot.source,
+                child: FilledButton.icon(onPressed: onSave, icon: const Icon(Icons.check), label: Text(saveLabel))),
             const SizedBox(height: Space.xs),
             OverflowBar(
               alignment: checkLater == null ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,

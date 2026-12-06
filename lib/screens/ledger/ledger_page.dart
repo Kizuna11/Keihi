@@ -8,6 +8,7 @@ import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/budget_card.dart';
 import '../../widgets/category_card.dart';
+import '../../widgets/coin_pop.dart';
 import '../../widgets/daily_chart.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/mascot.dart';
@@ -194,8 +195,12 @@ class _Greeting extends StatelessWidget {
           child: Text(name.isEmpty ? 'Hi there' : 'Hi, $name',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(color: onHero)),
         ),
-        // Keihi's mascot says hi too (decorative).
-        const Mascot(size: 40, expression: MascotExpression.idle),
+        // Keihi's mascot says hi too (decorative), and is happy for a moment when a save's coin lands.
+        ValueListenableBuilder<bool>(
+          valueListenable: CoinPop.celebrating,
+          builder: (_, happy, _) =>
+              Mascot(size: 40, expression: happy ? MascotExpression.happy : MascotExpression.idle),
+        ),
       ]),
     );
   }

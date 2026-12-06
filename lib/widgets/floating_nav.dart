@@ -1,6 +1,7 @@
 // Floating rounded navigation pill (Ledger, Profile) with a larger raised Scan button in the centre.
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
+import 'coin_pop.dart';
 
 /// Same three destinations as the old bottom bar: 0 Ledger, 1 Scan, 2 Profile.
 /// Its height includes the raised Scan button, so a Scaffold with `extendBody: true` gives pages the right bottom
@@ -35,12 +36,16 @@ class FloatingNav extends StatelessWidget {
               ),
               child: Row(children: [
                 Expanded(
-                    child: _NavItem(
-                        icon: Icons.receipt_long_outlined,
-                        selectedIcon: Icons.receipt_long,
-                        label: 'Ledger',
-                        selected: selectedIndex == 0,
-                        onTap: () => onSelected(0))),
+                    // The coin from a save lands here when the month total isn't on screen (see CoinPop).
+                    child: CoinTarget(
+                      slot: CoinSlot.nav,
+                      child: _NavItem(
+                          icon: Icons.receipt_long_outlined,
+                          selectedIcon: Icons.receipt_long,
+                          label: 'Ledger',
+                          selected: selectedIndex == 0,
+                          onTap: () => onSelected(0)),
+                    )),
                 // Under the raised button: its label (the button itself carries it for screen readers).
                 SizedBox(
                   width: _scanSize + Space.l,

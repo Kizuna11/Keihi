@@ -28,7 +28,7 @@ class ScanPage extends StatefulWidget {
 }
 
 class _ScanPageState extends State<ScanPage> {
-  int _step = 0; // 0 idle, 1 reading text, 2 asking Gemini
+  int _step = 0; // 0 idle, 1 reading text, 2 asking Gemini, 3 checking the result (display only)
   File? _image;
   String? _pdfName; // the PDF being read (UC04 PDF import), shown on the busy screen
 
@@ -178,6 +178,7 @@ class _ScanPageState extends State<ScanPage> {
       _invalid(parsed.notReceiptReason);
       return;
     }
+    setState(() => _step = 3); // display only: the AI has answered; the numbers are checked next
     // UC06 tax relief: keyword rules decide first and only then the AI's suggestion (see relief_tagging.dart).
     parsed = parsed.copyWith(items: tagItems(parsed.items, ReliefRules.current.reliefs));
     // Fill in what the user chose last time at this store (category, total row, tax relief tags...).
@@ -241,26 +242,18 @@ class _ScanPageState extends State<ScanPage> {
   Widget _idle(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return ListView(padding: _pagePadding(context), children: [
-      const SizedBox(height: 8),
-      Center(
-        child: CircleAvatar(
-            radius: 52,
-            backgroundColor: cs.primaryContainer,
-            child: Icon(Icons.document_scanner_outlined, size: 52, color: cs.onPrimaryContainer)),
-      ),
-      const SizedBox(height: 16),
+      const SizedBox(height: Space.s),
       Text('Add a receipt', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 4),
+      const SizedBox(height: Space.xs),
       Text('Keihi reads the receipt and fills in the store, date, total and category for you.',
           textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
-      const SizedBox(height: 24),
-      _OptionCard(
-          icon: Icons.document_scanner,
+      const SizedBox(height: Space.l),
+      // The main way in: a large round button.
+      BigScanButton(
           title: 'Scan receipt',
           subtitle: 'Finds the edges, crops and straightens the receipt for you',
-          highlight: true,
           onTap: _scanReceipt),
-      const SizedBox(height: 12),
+      const SizedBox(height: Space.l),
       _OptionCard(
           icon: Icons.photo_library,
           title: 'Choose from gallery',
@@ -287,13 +280,15 @@ class _ScanPageState extends State<ScanPage> {
           ListTile(leading: const Icon(Icons.picture_as_pdf_outlined, size: 40), title: Text(name)),
         const SizedBox(height: 24),
         Row(children: [
-          const Mascot(size: 56, blink: true),
+          // Its eyes move left and right while the receipt is read.
+          const Mascot(size: 56, expression: MascotExpression.reading),
           const SizedBox(width: Space.m),
           Expanded(child: Text('Reading your receipt...', style: Theme.of(context).textTheme.titleMedium)),
         ]),
         const SizedBox(height: Space.s),
         if (_pdfName == null) _StepRow('Reading the receipt text', done: _step > 1, active: _step == 1),
-        _StepRow('Understanding the receipt with AI', done: false, active: _step == 2),
+        _StepRow('Understanding the receipt with AI', done: _step > 2, active: _step == 2),
+        _StepRow('Checking the numbers', done: false, active: _step == 3),
       ]);
 }
 
@@ -304,17 +299,15 @@ EdgeInsets _pagePadding(BuildContext context) =>
 class _OptionCard extends StatelessWidget {
   final IconData icon;
   final String title, subtitle;
-  final bool highlight;
   final VoidCallback onTap;
-  const _OptionCard(
-      {required this.icon, required this.title, required this.subtitle, required this.onTap, this.highlight = false});
+  const _OptionCard({required this.icon, required this.title, required this.subtitle, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final fg = highlight ? cs.onPrimary : cs.onSurface;
+    final fg = cs.onSurface;
     return Material(
-      color: highlight ? cs.primary : cs.surfaceContainerHigh,
+      color: cs.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -324,8 +317,8 @@ class _OptionCard extends StatelessWidget {
           child: Row(children: [
             CircleAvatar(
               radius: 26,
-              backgroundColor: highlight ? cs.onPrimary.withValues(alpha: 0.2) : cs.primaryContainer,
-              child: Icon(icon, color: highlight ? cs.onPrimary : cs.onPrimaryContainer),
+              backgroundColor: cs.primaryContainer,
+              child: Icon(icon, color: cs.onPrimaryContainer),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -343,6 +336,97 @@ class _OptionCard extends StatelessWidget {
   }
 }
 
+/// The main scan button: a large brand-coloured circle with a soft halo that slowly grows and fades (still when
+/// animations are reduced), with its title and subtitle below. The whole group is one button.
+class BigScanButton extends StatefulWidget {
+  final String title, subtitle;
+  final VoidCallback onTap;
+  const BigScanButton({super.key, required this.title, required this.subtitle, required this.onTap});
+
+  @override
+  State<BigScanButton> createState() => BigScanButtonState();
+}
+
+class BigScanButtonState extends State<BigScanButton> with SingleTickerProviderStateMixin {
+  late final _halo = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+  static const _size = 148.0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _halo
+        ..stop()
+        ..value = 0;
+    } else if (!_halo.isAnimating) {
+      _halo.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _halo.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = context.brand;
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      label: widget.title,
+      hint: widget.subtitle,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: Radii.large,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.s),
+          child: Column(children: [
+            SizedBox.square(
+              dimension: _size + Space.xl,
+              child: Stack(alignment: Alignment.center, children: [
+                RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _halo,
+                    builder: (_, _) => Opacity(
+                      opacity: (1 - _halo.value) * 0.35,
+                      child: Container(
+                        width: _size * (1 + 0.2 * _halo.value),
+                        height: _size * (1 + 0.2 * _halo.value),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: brand.fill),
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  width: _size,
+                  height: _size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    // The brand fill, like the Scan button in the navigation (yellow in light and dark).
+                    color: brand.fill,
+                    boxShadow: Shadows.floating(Theme.of(context).brightness),
+                  ),
+                  child: Icon(Icons.document_scanner, size: 60, color: brand.onFill),
+                ),
+              ]),
+            ),
+            const SizedBox(height: Space.s),
+            Text(widget.title, textAlign: TextAlign.center, style: tt.titleLarge),
+            const SizedBox(height: Space.xs),
+            Text(widget.subtitle, textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// One step of reading a receipt: waiting (empty circle), running (spinner) or done (check). The icon changes with
+/// a quick scale and fade, and the text brightens when the step starts.
 class _StepRow extends StatelessWidget {
   final String label;
   final bool done, active;
@@ -351,17 +435,32 @@ class _StepRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return ListTile(
-      leading: SizedBox(
-        width: 28,
-        height: 28,
-        child: done
-            ? Icon(Icons.check_circle, color: cs.primary)
-            : active
-                ? const Padding(padding: EdgeInsets.all(4), child: CircularProgressIndicator(strokeWidth: 3))
-                : Icon(Icons.radio_button_unchecked, color: cs.outline),
+    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium;
+    final Widget icon = done
+        ? Icon(Icons.check_circle, key: const ValueKey('done'), color: cs.primary)
+        : active
+            ? const Padding(
+                key: ValueKey('active'), padding: EdgeInsets.all(4), child: CircularProgressIndicator(strokeWidth: 3))
+            : Icon(Icons.radio_button_unchecked, key: const ValueKey('waiting'), color: cs.outline);
+    return Semantics(
+      label: '$label: ${done ? 'done' : active ? 'in progress' : 'waiting'}',
+      excludeSemantics: true,
+      child: ListTile(
+        leading: SizedBox(
+          width: 28,
+          height: 28,
+          child: AnimatedSwitcher(
+            duration: duration,
+            transitionBuilder: (child, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: child)),
+            child: icon,
+          ),
+        ),
+        title: AnimatedDefaultTextStyle(
+          duration: duration,
+          style: Theme.of(context).textTheme.bodyLarge!.copyWith(color: done || active ? cs.onSurface : cs.outline),
+          child: Text(label),
+        ),
       ),
-      title: Text(label, style: TextStyle(color: done || active ? cs.onSurface : cs.outline)),
     );
   }
 }

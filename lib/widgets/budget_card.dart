@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/month_stats.dart';
 import '../theme/keihi_theme.dart';
 import '../utils/format.dart';
+import 'coin_pop.dart';
 import 'count_up.dart';
 
 class BudgetCard extends StatelessWidget {
@@ -40,10 +41,14 @@ class BudgetCard extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // The most important number on the page: large, counting up, and it shrinks instead of being cut off
                 // at big font sizes.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: CountUpMoney(spent, style: money(tt.displayMedium)?.copyWith(color: brand.heroNumber)),
+                // The coin from a save lands here (see CoinPop).
+                CoinTarget(
+                  slot: CoinSlot.total,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: CountUpMoney(spent, style: money(tt.displayMedium)?.copyWith(color: brand.heroNumber)),
+                  ),
                 ),
                 Text(plural(st.count, 'receipt'), style: tt.bodyMedium?.copyWith(color: muted)),
               ]),
