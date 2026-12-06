@@ -88,3 +88,49 @@ pill, dialogs). Buttons are pills (fully rounded), with a minimum height of 48 d
 
 Behaviour, data, validation and every label, warning, button and setting are unchanged. The one addition is
 a "Yellow" choice in the colour picker, which is now the default.
+
+## Motion
+
+| What | Duration | With "reduce animations" on |
+|---|---|---|
+| Sheets, nav highlight, fades between states, button morph | 150–250 ms (`Motion.short` / `Motion.medium`) | Instant |
+| Mascot changing expression | 250 ms blend | Instant |
+| Mascot blink | 160 ms, every 4 s (a timer starts it, so nothing redraws in between) | Off |
+| Mascot reading (eyes left and right) | 1.8 s loop, only while a receipt is read | Eyes still, looking down |
+| Cold-start intro | At most 1.5 s, gone as soon as the app is ready (not before 0.8 s) | Still picture, gone when ready |
+| Count-up of a total, budget ring | 600 ms | Final value at once |
+| Save coin | 900 ms, after the save has started | No coin; the mascot is still happy for a moment |
+| Staggered list entrance | First 8 rows, 40 ms apart, 250 ms each, once per list | Rows show at once |
+| Press-scale | 120 ms | Off |
+| Skeleton pulse, scan button halo | 900 ms / 2.4 s loops | Still |
+
+Screen readers always hear the final amount of a count-up, and the mascot and coin are decorative (skipped).
+
+## Before and after: polish pass (branch design/polish)
+
+| Screen | Before | After | Why |
+|---|---|---|---|
+| Empty states, errors, scanning | Plain text | The mascot (the icon's winking face, drawn in code) with the same text | A friendly face where the app is waiting or something went wrong |
+| Tax relief | One long list | Swipeable cards with a progress ring per relief, how much is left or over the limit, and its items; a button switches back to the plain list | One relief at a time is easier to read; the list stays for comparing |
+| Daily chart | Plain bars, amount only while pressed | Today (or the busiest day) highlighted, tap a bar to keep its amount showing, brand colours | The day that matters stands out |
+| Category colours | Material defaults, some too light | One shared palette, each at least 3:1 on light and dark | The same category looks the same everywhere and is readable |
+| Ledger first load | Spinner | The Ledger's shape in grey with a gentle pulse, then a fade to the numbers | Feels faster; nothing jumps when data arrives |
+| App start | White screen | Native splash: the icon's face on the brand yellow | No white flash before the app |
+
+## Before and after: delight pass (branch design/delight)
+
+| Screen | Before | After | Why |
+|---|---|---|---|
+| Mascot | Four still faces | Seven expressions (idle, wink, happy, reading, worried, hiding, sleepy) that blend into each other | It can react to what is happening |
+| Cold start | Native splash, then the first screen | Then a short intro: the mascot pops in, blinks and winks, the wordmark fades in; at most 1.5 s, skipped as soon as the app is ready, a tap skips it | A memorable first second without slowing the start |
+| Login | Icon, name, tagline and the form | Curved yellow header with the mascot: it reads along with the email, hides its eyes for the password (peeks when shown), looks worried with a short shake on an error, winks on success. The button shrinks into a spinner, then a check, while the app fades in | Feedback you can see at a glance; the same error texts and links |
+| First run | Straight into the Ledger | Three swipeable intro pages (Scan, AI reads it, Track and claim tax relief) with Skip and Get started, shown once per account (`onboardingDone` on the profile); "Show intro again" in Profile | New users learn the three steps in seconds |
+| Ledger | Greeting, total, bar for the budget | Small mascot in the greeting, the total counts up, a budget ring with the percentage used, and quick tiles: Scan, Add expense, Tax relief, All transactions | The month at a glance; the main jobs one tap away |
+| Scan | Icon in a circle and three option cards | A large round Scan button with a soft halo; the busy screen shows the mascot reading and three steps (reading the text, understanding with AI, checking the numbers) | The main action is unmissable; waiting shows progress |
+| Save | Saved message | The icon's gold coin pops up from Save, flies to the month total (or the Ledger tab) and drops in; the total counts up, a light haptic, the mascot is happy for a moment | Saving feels rewarding; it never delays saving or leaving the page |
+| Profile | Photo, email, sections of plain rows | Name under the photo, a stats row (receipts this month, tax relief items this year, tracked this month), quick tiles, rows with icon tiles, subtitles and chevrons | The account at a glance |
+| Appearance | System / Light / Dark segmented button | Three cards with small live previews in the current colour (System is half light, half dark) | You can see the result before choosing |
+| Lists | Appear at once; loading spinners | First rows come in one after another; fades between loading, empty and loaded; buttons and cards shrink slightly while pressed; a row's amount flies into its Total field | Smooth, physical feedback |
+
+Behaviour, data and every existing label, warning and setting are unchanged. The only data addition is the
+optional `onboardingDone` field on the user's profile (missing means the intro has not been shown).
