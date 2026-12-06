@@ -1,6 +1,8 @@
 // Keihi design tokens (brand colours, light/dark colour schemes, Figtree text styles, spacing, radii, shadows) and the app theme built from them. See docs/design.md.
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'opaque_page_transitions.dart';
 
 /// Brand colours, taken from the app icon (a white winking face on yellow, charcoal outline).
 abstract final class KeihiColors {
@@ -225,6 +227,11 @@ ThemeData keihiTheme(Color accent, Brightness b) {
   return base.copyWith(
     textTheme: tt,
     scaffoldBackgroundColor: cs.surface,
+    // Same transitions as before, but a page being pushed is opaque (see OpaquePageTransitionsBuilder).
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: OpaquePageTransitionsBuilder(PredictiveBackPageTransitionsBuilder()),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+    }),
     extensions: [brand],
     appBarTheme: AppBarTheme(
       backgroundColor: cs.surface,
