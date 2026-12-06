@@ -1,4 +1,4 @@
-// UC03 / UC04: Scan or upload a receipt, then read it with OCR (UC05) and Gemini (UC06).
+// UC03 / UC04: Scan or upload a receipt (photo or PDF), then read it with OCR (UC05) and Gemini (UC06).
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,6 +9,7 @@ import '../../services/gemini_service.dart';
 import '../../services/image_enhance.dart';
 import '../../services/image_loader.dart';
 import '../../services/ocr_service.dart';
+import '../../services/pdf_import.dart';
 import '../../services/relief_tagging.dart';
 import '../../services/repo.dart';
 import '../../services/scan_quality.dart';
@@ -26,6 +27,7 @@ class ScanPage extends StatefulWidget {
 class _ScanPageState extends State<ScanPage> {
   int _step = 0; // 0 idle, 1 reading text, 2 asking Gemini
   File? _image;
+  String? _pdfName; // the PDF being read (UC04 PDF import), shown on the busy screen
 
   /// Before the first scan, shows the privacy notice (the photo goes to Gemini). True when the user may go on;
   /// remembered in the profile (`privacyNoticeSeen`), so it is shown once per account.
@@ -106,36 +108,90 @@ class _ScanPageState extends State<ScanPage> {
           return;
         }
       }
-      setState(() => _step = 2);
-      final memories = await Repo.storeMemories();
-      var parsed = await GeminiService().parse(text,
-          image: _image, pastReceipts: memoryHints(memories.values), categories: await Repo.categories());
-      if (!mounted) return;
-      if (!parsed.isReceipt) {
-        _invalid(parsed.notReceiptReason);
-        return;
-      }
-      // UC06 tax relief: keyword rules decide first and only then the AI's suggestion (see relief_tagging.dart).
-      parsed = parsed.copyWith(items: tagItems(parsed.items, ReliefRules.current.reliefs));
-      // Fill in what the user chose last time at this store (category, total row, tax relief tags...).
-      // Their relief choices beat the rules and the AI.
-      final memory = Repo.memoryFor(memories, parsed.store);
-      if (memory != null) parsed = applyMemory(parsed, memory, text);
-      await Navigator.push(
-          context,
-          MaterialPageRoute(
-              builder: (_) => ReviewPage(
-                  parsed: parsed,
-                  rawText: text,
-                  image: _image,
-                  storeAlias: memory == null || memory.to.isEmpty ? null : memory.to,
-                  // Getting here past a quality warning means the user chose "Use anyway".
-                  usedPhotoAnyway: quality != ScanQuality.ok)));
+      // Getting past a quality warning means the user chose "Use anyway".
+      await _readWithAi(text, image: image, usedPhotoAnyway: quality != ScanQuality.ok);
     } catch (e) {
       if (mounted) showSnack(context, 'Scan failed: $e');
     } finally {
       if (mounted) setState(() => _step = 0);
     }
+  }
+
+  /// UC04 (PDF import): an e-receipt PDF goes straight to Gemini. ML Kit can't read a PDF, so there is no OCR
+  /// text and no photo quality check.
+  Future<void> _importPdf() async {
+    if (!await _privacyNoticeAccepted()) return;
+    final PickedPdf? pdf;
+    try {
+      pdf = await pickReceiptPdf();
+    } on PdfImportException catch (e) {
+      if (mounted) _invalid(e.message);
+      return;
+    } catch (e) {
+      if (mounted) showSnack(context, "Couldn't open the file: $e");
+      return;
+    }
+    if (pdf == null || !mounted) return;
+    try {
+      setState(() {
+        _image = null;
+        _pdfName = pdf!.name;
+      });
+      await _readWithAi('', pdf: pdf);
+    } catch (e) {
+      if (mounted) showSnack(context, 'Import failed: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _step = 0;
+          _pdfName = null;
+        });
+      }
+    }
+  }
+
+  /// UC06: Gemini reads the receipt ([image], or [pdf] with an empty [text]), then the relief rules and the
+  /// user's store memory fill in what they can, and the review screen opens (UC07).
+  Future<void> _readWithAi(String text, {File? image, PickedPdf? pdf, bool usedPhotoAnyway = false}) async {
+    setState(() => _step = 2);
+    final memories = await Repo.storeMemories();
+    var parsed = await GeminiService().parse(text,
+        image: pdf?.file ?? image,
+        mimeType: pdf == null ? 'image/jpeg' : 'application/pdf',
+        pastReceipts: memoryHints(memories.values),
+        categories: await Repo.categories());
+    if (!mounted) return;
+    if (pdf != null && !parsed.fromAi) {
+      // Every model failed, and a PDF has no OCR text for the regex fallback: the user types it in.
+      await openPage(
+          context,
+          ReviewPage.manual(
+              pdf: pdf.file,
+              notice: "The AI couldn't read this PDF, so please enter the store and amount yourself."
+                  "${parsed.aiError.isEmpty ? '' : '\nReason: ${parsed.aiError}'}"));
+      return;
+    }
+    if (!parsed.isReceipt) {
+      _invalid(parsed.notReceiptReason);
+      return;
+    }
+    // UC06 tax relief: keyword rules decide first and only then the AI's suggestion (see relief_tagging.dart).
+    parsed = parsed.copyWith(items: tagItems(parsed.items, ReliefRules.current.reliefs));
+    // Fill in what the user chose last time at this store (category, total row, tax relief tags...).
+    // Their relief choices beat the rules and the AI.
+    final memory = Repo.memoryFor(memories, parsed.store);
+    if (memory != null) parsed = applyMemory(parsed, memory, text);
+    if (!mounted) return;
+    await Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => ReviewPage(
+                parsed: parsed,
+                rawText: text,
+                image: image,
+                pdf: pdf?.file,
+                storeAlias: memory == null || memory.to.isEmpty ? null : memory.to,
+                usedPhotoAnyway: usedPhotoAnyway)));
   }
 
   /// The photo may not read well. True = use it anyway, false = retake, null = dismissed (cancel).
@@ -206,6 +262,12 @@ class _ScanPageState extends State<ScanPage> {
           title: 'Choose from gallery',
           subtitle: 'Tap the gallery icon in the scanner, then crop and straighten the photo',
           onTap: _scanFromGallery),
+      const SizedBox(height: 12),
+      _OptionCard(
+          icon: Icons.picture_as_pdf_outlined,
+          title: 'Import PDF',
+          subtitle: 'An e-receipt or bill saved as a PDF (up to 10 MB)',
+          onTap: _importPdf),
       const SizedBox(height: 24),
       const ScanTipsCard(),
     ]);
@@ -217,8 +279,10 @@ class _ScanPageState extends State<ScanPage> {
             borderRadius: BorderRadius.circular(16),
             child: Image.file(_image!, height: 280, fit: BoxFit.cover),
           ),
+        if (_pdfName case final name?)
+          ListTile(leading: const Icon(Icons.picture_as_pdf_outlined, size: 40), title: Text(name)),
         const SizedBox(height: 24),
-        _StepRow('Reading the receipt text', done: _step > 1, active: _step == 1),
+        if (_pdfName == null) _StepRow('Reading the receipt text', done: _step > 1, active: _step == 1),
         _StepRow('Understanding the receipt with AI', done: false, active: _step == 2),
       ]);
 }

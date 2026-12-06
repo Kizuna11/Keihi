@@ -315,3 +315,24 @@ class AiFeedbackRow extends StatelessWidget {
     ]);
   }
 }
+
+/// A one-line notice at the top of the review screen (e.g. "Read from a PDF file").
+class NoticeBanner extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  const NoticeBanner(this.text, {super.key, this.icon = Icons.info_outline});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: cs.surfaceContainerHigh, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        Icon(icon, color: cs.primary),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text)),
+      ]),
+    );
+  }
+}

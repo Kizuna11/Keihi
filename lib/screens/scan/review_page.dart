@@ -22,6 +22,8 @@ class ReviewPage extends StatefulWidget {
   final Txn? existing;
   final String rawText;
   final File? image;
+  final File? pdf; // UC04 (PDF import): the e-receipt PDF this came from, instead of a photo
+  final String? notice; // a message shown at the top, e.g. why a PDF has to be entered by hand
   final String? storeAlias; // the user's earlier correction of parsed.store, if any
   final bool usedPhotoAnyway; // the user chose "Use anyway" on the photo quality dialog
 
@@ -30,12 +32,15 @@ class ReviewPage extends StatefulWidget {
       required ParsedReceipt this.parsed,
       required this.rawText,
       this.image,
+      this.pdf,
       this.storeAlias,
       this.usedPhotoAnyway = false})
-      : existing = null;
+      : existing = null,
+        notice = null;
 
   /// Quick manual entry ("Add expense"): the same form, empty, with no AI, OCR or duplicate check.
-  const ReviewPage.manual({super.key})
+  /// [pdf] and [notice] are set when an imported PDF couldn't be read by any AI model.
+  const ReviewPage.manual({super.key, this.pdf, this.notice})
       : parsed = null,
         existing = null,
         rawText = '',
@@ -47,6 +52,8 @@ class ReviewPage extends StatefulWidget {
       : parsed = null,
         rawText = '',
         image = null,
+        pdf = null,
+        notice = null,
         storeAlias = null,
         usedPhotoAnyway = false;
 
@@ -246,6 +253,12 @@ class _ReviewPageState extends State<ReviewPage> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (_editing && _needsReview) ...[NeedsReviewBanner(onMarkChecked: _markChecked), const SizedBox(height: 12)],
         if (_photo case final photo?) ...[ReceiptPhoto(photo), const SizedBox(height: 12)],
+        if (widget.notice case final notice?) ...[NoticeBanner(notice), const SizedBox(height: 12)],
+        if (widget.pdf != null && parsed != null) ...[
+          const NoticeBanner('Read from a PDF file. Check the details against the PDF before saving.',
+              icon: Icons.picture_as_pdf_outlined),
+          const SizedBox(height: 12),
+        ],
         if (parsed != null) ...[
           AiBanner(fromAi: parsed.fromAi, source: parsed.source, aiBusy: parsed.aiBusy, aiError: parsed.aiError),
           const SizedBox(height: 20),

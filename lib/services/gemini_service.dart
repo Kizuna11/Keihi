@@ -180,8 +180,13 @@ TOTAL MYR 14.00" -> store "Pantai Selamat", total 14.00, payment "ShopeePay", it
 
   /// [pastReceipts] describe stores the user saved before (see memoryHints), so Gemini can follow their choices.
   /// [categories] are the user's categories, built-in and custom; Gemini prefers these.
+  /// [image] is the receipt file, sent inline as [mimeType]: a JPEG photo, or 'application/pdf' for an imported
+  /// e-receipt (UC04), which has no OCR text, so [ocr] is empty.
   Future<ParsedReceipt> parse(String ocr,
-      {File? image, List<String> pastReceipts = const [], List<String> categories = kCategories}) async {
+      {File? image,
+      String mimeType = 'image/jpeg',
+      List<String> pastReceipts = const [],
+      List<String> categories = kCategories}) async {
     final prompt = StringBuffer()..writeln("User's categories: ${categories.join('; ')}\n");
     if (pastReceipts.isNotEmpty) {
       prompt.writeln("The user's past receipts:\n${pastReceipts.map((h) => '- $h').join('\n')}\n");
@@ -198,16 +203,18 @@ TOTAL MYR 14.00" -> store "Pantai Selamat", total 14.00, payment "ShopeePay", it
     Future<String?> callModel(String model) async => (await _model(model).generateContent([
           Content.multi([
             TextPart(prompt.toString()),
-            if (bytes != null) InlineDataPart('image/jpeg', bytes),
+            if (bytes != null) InlineDataPart(mimeType, bytes),
           ])
         ]).timeout(const Duration(seconds: 45)))
             .text;
     // Optional, off by default (kUseGroq): text only, after every Gemini model was busy.
     Future<String?> callGroqModel(String _) => callGroq(instructions: _instructions, prompt: prompt.toString());
+    // Groq only gets the OCR text, so it can't help with a PDF.
+    final useGroq = groqEnabled && ocr.trim().isNotEmpty;
     return parseWith(chain, callModel, ocr,
         categories: categories,
-        backupChain: groqEnabled ? groqChain : null,
-        backupCall: groqEnabled ? callGroqModel : null);
+        backupChain: useGroq ? groqChain : null,
+        backupCall: useGroq ? callGroqModel : null);
   }
 
   /// The optional Groq step has its own chain, so it keeps its own 429 cooldown and never jumps ahead of Gemini.
