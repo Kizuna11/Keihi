@@ -29,9 +29,14 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-# Run `dart run flutter_launcher_icons` after adding assets/icon/icon.png (1024x1024 PNG).
+# App icon: run `dart run flutter_launcher_icons` after changing anything in assets/icon/ (source: icon.svg).
+# icon.png is the full 1024x1024 icon (older Android). icon_foreground.png is the artwork without its background,
+# shrunk to the middle 2/3 (Android 8+ adaptive icon); #FDC93A is the yellow behind it.
 flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#FDC93A"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  adaptive_icon_foreground_inset: 0 # icon_foreground.png is already shrunk to the visible part
   min_sdk_android: 21

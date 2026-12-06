@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0.55">
+      <stop offset="0" stop-color="#FFE45A"/>
+      <stop offset="1" stop-color="#FDB92A"/>
+    </linearGradient>
+    <clipPath id="sq"><rect width="1024" height="1024"/></clipPath>
+    <radialGradient id="coin" cx="0.4" cy="0.35" r="0.8">
+      <stop offset="0" stop-color="#FFE45A"/>
+      <stop offset="1" stop-color="#F7B500"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#sq)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <!-- work in the original 1932px artwork space -->
+    <g transform="scale(0.5657) translate(-50 -45)">
+      <!-- big white head -->
+      <circle cx="1330" cy="1265" r="807" fill="#FDFDFB" stroke="#3F3D3B" stroke-width="56"/>
+      <!-- rays -->
+      <g fill="#3F3D3B" stroke="#3F3D3B" stroke-width="22" stroke-linejoin="round">
+        <path d="M778,268 L878,258 L852,520 L822,520 Z"/>
+        <path d="M548,392 L585,372 L668,520 L658,530 Z"/>
+        <path d="M398,664 L418,658 L592,722 L592,748 L402,730 Z"/>
+      </g>
+      <!-- eyes -->
+      <rect x="-70" y="-150" width="140" height="300" rx="70" fill="#3F3D3B" transform="translate(1035 1245) rotate(-25)"/>
+      <polyline points="1490,960 1388,1108 1558,1148" fill="none" stroke="#3F3D3B" stroke-width="88" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- receipt -->
+      <g transform="rotate(-9 440 1500)">
+        <path d="M205,1830 L730,1830 L735,1795 L700,1840 L665,1795 L630,1840 L595,1795 L560,1840 L525,1795 L490,1840 L455,1795 L420,1840 L385,1795 L350,1840 L315,1795 L280,1840 L245,1795 Z" fill="#DCDCDA" opacity="0" />
+        <!-- shadow -->
+        <path d="M150,1210 L690,1150 L760,1790 L215,1840 Z" fill="#E6E6E4" transform="translate(40 18)"/>
+        <!-- paper -->
+        <path d="M150,1205 L640,1150 Q668,1148 674,1175 L748,1760 Q752,1790 725,1796
+                 L690,1800 L670,1778 L640,1805 L610,1778 L580,1805 L550,1778 L520,1805 L490,1778 L460,1805 L430,1778 L400,1805 L370,1778 L340,1805 L310,1778 L280,1805 L262,1778 Q240,1800 232,1770 L150,1205 Z"
+              fill="#FDFDFB" stroke="#3F3D3B" stroke-width="40" stroke-linejoin="round"/>
+        <!-- rolled top -->
+        <path d="M150,1205 C140,1090 230,1010 345,1010 C440,1010 510,1070 505,1150 C500,1195 460,1215 425,1200 C395,1185 395,1150 420,1135"
+              fill="#FDFDFB" stroke="#3F3D3B" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- heart -->
+        <path d="M290,1405 C230,1360 235,1295 285,1290 C312,1288 325,1308 330,1318 C338,1300 360,1285 385,1292 C432,1306 420,1370 290,1405 Z" fill="#FCC62A" transform="translate(-35 -55) scale(1.0)"/>
+        <!-- text lines -->
+        <g stroke="#3F3D3B" stroke-width="30" stroke-linecap="round">
+          <line x1="415" y1="1320" x2="515" y2="1308"/>
+          <line x1="265" y1="1448" x2="555" y2="1400"/>
+          <line x1="298" y1="1548" x2="580" y2="1498"/>
+          <line x1="335" y1="1628" x2="455" y2="1608"/>
+        </g>
+        <!-- coin -->
+        <circle cx="605" cy="1625" r="82" fill="url(#coin)" stroke="#F2B21A" stroke-width="10"/>
+        <circle cx="605" cy="1625" r="62" fill="none" stroke="#FFF1A8" stroke-width="6" opacity="0.8"/>
+        <text x="605" y="1655" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="88" fill="#E39A00">$</text>
+      </g>
+    </g>
+  </g>
+</svg>
