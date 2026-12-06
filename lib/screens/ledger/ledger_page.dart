@@ -46,13 +46,10 @@ class _LedgerPageState extends State<LedgerPage> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // The header runs under the status bar, so its icons follow the header's brightness.
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      // UC07 (manual entry) is the Add expense quick tile below. There is no floating Add expense button: this
+      // Scaffold placed it at the bottom right without knowing about the floating navigation, so it sat behind
+      // the pill and only its end showed.
       child: Scaffold(
-        // UC07 (manual entry): add an expense without a receipt.
-        floatingActionButton: FloatingActionButton.extended(
-            heroTag: 'addExpense',
-            onPressed: () => _addExpense(context),
-            icon: const Icon(Icons.add),
-            label: const Text('Add expense')),
         body: StreamBuilder<Map<String, dynamic>>(
           stream: Repo.profile(),
           builder: (c, p) => StreamBuilder<List<Txn>>(
