@@ -31,6 +31,19 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Figtree (SIL Open Font License 1.1, see assets/fonts/OFL.txt), bundled so no font is downloaded at runtime.
+  fonts:
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree-Regular.ttf
+        - asset: assets/fonts/Figtree-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Figtree-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Figtree-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Figtree-ExtraBold.ttf
+          weight: 800
 
 # App icon: run `dart run flutter_launcher_icons` after changing anything in assets/icon/ (source: icon.svg).
 # icon.png is the full 1024x1024 icon (older Android). icon_foreground.png is the artwork without its background,
@@ -43,3 +56,4 @@ flutter_launcher_icons:
   adaptive_icon_foreground: "assets/icon/icon_foreground.png"
   adaptive_icon_foreground_inset: 0 # icon_foreground.png is already shrunk to the visible part
   min_sdk_android: 21
+

@@ -8,6 +8,7 @@ import 'screens/auth/login_screen.dart';
 import 'screens/home_shell.dart';
 import 'services/repo.dart';
 import 'services/shortcuts.dart';
+import 'theme/keihi_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,11 +21,11 @@ Future<void> main() async {
 class KeihiApp extends StatelessWidget {
   const KeihiApp({super.key});
 
-  static Widget _app(Widget home, {Color seed = Colors.teal, ThemeMode mode = ThemeMode.system}) => MaterialApp(
+  static Widget _app(Widget home, {Color seed = KeihiColors.yellow, ThemeMode mode = ThemeMode.system}) => MaterialApp(
         title: 'Keihi',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(colorSchemeSeed: seed, useMaterial3: true),
-        darkTheme: ThemeData(colorSchemeSeed: seed, brightness: Brightness.dark, useMaterial3: true),
+        theme: keihiTheme(seed, Brightness.light),
+        darkTheme: keihiTheme(seed, Brightness.dark),
         themeMode: mode,
         home: home,
       );
@@ -39,7 +40,7 @@ class KeihiApp extends StatelessWidget {
             stream: Repo.profile(),
             builder: (c, p) => _app(
               const HomeShell(),
-              seed: kThemeColors[p.data?['themeColor']] ?? Colors.teal,
+              seed: kThemeColors[p.data?['themeColor']] ?? KeihiColors.yellow,
               mode: themeModeOf(p.data?['themeMode']),
             ),
           );

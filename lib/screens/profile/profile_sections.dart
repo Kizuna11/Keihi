@@ -175,7 +175,7 @@ class AppearanceSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mode = themeModeOf(profile['themeMode']);
-    final color = (profile['themeColor'] ?? 'Teal') as String;
+    final color = (profile['themeColor'] ?? kDefaultThemeColor) as String;
     return SectionCard(
       title: 'Appearance',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -1,5 +1,6 @@
 // Fixed lists the whole app shares: built-in categories, payment methods and theme colours.
 import 'package:flutter/material.dart';
+import '../theme/keihi_theme.dart';
 
 /// Built-in categories every user starts with. Users and Gemini can add more
 /// (stored in the profile as `customCategories`).
@@ -18,8 +19,11 @@ const kPayments = [
   'Other',
 ];
 
-/// Theme colours the user can pick on the Profile page (stored as `themeColor`).
+/// Theme colours the user can pick on the Profile page (stored as `themeColor`). Yellow, the brand colour of the
+/// app icon, is the default when nothing is stored.
+const kDefaultThemeColor = 'Yellow';
 const kThemeColors = <String, Color>{
+  'Yellow': KeihiColors.yellow,
   'Teal': Colors.teal,
   'Indigo': Colors.indigo,
   'Pink': Colors.pink,
