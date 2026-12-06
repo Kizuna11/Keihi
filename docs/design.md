@@ -52,17 +52,18 @@ header total, which is large text, at least 3:1).
 
 ## Spacing: 8-point grid
 `Space.xs 4 · s 8 · m 16 · l 24 · xl 32 · xxl 48`. 4 is the only half step (icon-to-text gaps).
-The floating navigation sets each tab page's `MediaQuery.padding.bottom` to its own height (the shell uses
-`extendBody`), and pages add that to their bottom padding so the last item can always scroll clear of it.
-`Space.navClearance` (96) is the extra room the Ledger keeps for its Add expense button.
+Every scrolling tab page pads its bottom with `navBottomInset(context)` (in `widgets/floating_nav.dart`): the
+navigation's height with the system inset under it, plus a 16 dp gap, worked out from the navigation's own sizes.
+Inside the shell (`extendBody`) the page's `padding.bottom` already is that height, so the helper never adds the
+two together.
 
 ## Corner radii: one scale
 `Radii.s 12` (inputs, chips, tiles) · `Radii.m 20` (cards) · `Radii.l 28` (sheets, header sheet, navigation
 pill, dialogs). Buttons are pills (fully rounded), with a minimum height of 48 dp.
 
 ## Shadows and motion
-- `Shadows.floating`: an offset and a soft blur (never a hard edge), only on things that float (the
-  navigation pill, sheets). Cards use tone and a hairline border instead of a shadow (Material 3 tonal
+- `Shadows.floating`: an offset and a soft blur (never a hard edge), only on things that float (sheets).
+  `Shadows.subtle` (2 dp offset, 12 dp blur) is the lighter one for the navigation dock. Cards use tone and a hairline border instead of a shadow (Material 3 tonal
   elevation).
 - `Motion.short 150 ms`, `Motion.medium 250 ms` with an ease-out curve, for sheets, the navigation
   highlight and collapsible areas.
@@ -134,3 +135,25 @@ Screen readers always hear the final amount of a count-up, and the mascot and co
 
 Behaviour, data and every existing label, warning and setting are unchanged. The only data addition is the
 optional `onboardingDone` field on the user's profile (missing means the intro has not been shown).
+
+## UI polish (branch fix/ui-polish)
+
+| Where | Before | After | Why |
+|---|---|---|---|
+| Navigation | A dark shape in the Scan button's colour stuck out at the bottom right of the pill | Gone. It was the Ledger's floating Add expense button: the Ledger's own Scaffold placed it at the bottom right without knowing about the floating navigation, so it sat behind the pill and only its end showed. Add expense is the Ledger's quick tile (and the home-screen shortcut) | A stray shape looks like a bug |
+| Navigation | The Scan label sat a pixel off the others and the raised circle covered part of it | All three labels bottom-aligned on one baseline; the circle's raise is worked out from the label position, so it ends above the label; the Scan label is tappable too | Labels line up and read fully |
+| Navigation | 64 dp pill, 64 dp circle, the floating shadow | 60 dp pill with less padding, 60 dp circle with its ring, `Shadows.subtle`; total height still 84 dp | A lighter dock |
+| Tab pages | Each page added its own bottom number (96 + inset, 20 + inset, 16 + inset) | `navBottomInset` on Ledger, Scan and Profile | One rule; the last card and the last scan tip clear the dock |
+| Status bar | Only the Ledger set it, with presets that also painted the Android navigation bar black or white | `systemBarsOver(colour)`: dark icons over light backgrounds (the Ledger header in every accent included), light in dark mode, both bars transparent; `SystemBars` on each tab, the same style for every app bar | Readable icons on every screen |
+| Page transitions | Android's transition fades a pushed page in from transparent, so the old page showed through | `OpaquePageTransitionsBuilder` wraps it: same animation, timing and predictive back, with the scaffold colour behind a page while it is pushed (clear while it is popped) | No ghosting between Ledger, Transactions, Tax relief and Profile pages |
+| Ledger | Quick tiles: Scan, Add expense, Tax relief, All transactions | Budget (opens Profile, where the budget is set), Add expense, Tax relief, All transactions | Scan is already in the dock; four tiles, four places |
+| Ledger | Today and Last 7 days had look-alike icons | Today uses `today_outlined` | Tells them apart at a glance |
+| Lists | Store names as typed or read ("TESCO   EXTRA") | Shown tidied (`displayMerchant`: spacing, title case, abbreviations such as KFC and SDN. BHD. kept); long press on a row edits the store name | Cleaner lists; the saved name, learned stores and AI input are unchanged |
+| Month bar | A grey circle could stay on an arrow after a tap | Highlight only while pressed | No leftover state |
+| Scan | Choose from gallery opened the document scanner | Opens the photo picker straight away; the subtitle says so | It does what it says |
+| Profile | Learned stores, Privacy and the intro each had two ways in | Quick row: Learned stores and Tax relief; Privacy and Show intro again under Account | One clear way in to each place |
+| Profile | AI feedback counts (model names and thumbs) shown to everyone | Debug builds only; the thumbs are still asked on the review screen and saved with each receipt | Debug information stays out of the app people use |
+| Profile | Outlined Name and Monthly budget fields | Soft filled fields (`softFieldDecoration`, 14 dp corners, no outline at rest, an accent outline on focus), RM always in front of the budget | Calmer form that matches the cards |
+
+Behaviour, data, validation, OCR and AI are unchanged.
+
