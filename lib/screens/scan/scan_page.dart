@@ -261,11 +261,12 @@ class _ScanPageState extends State<ScanPage> {
           subtitle: 'Finds the edges, crops and straightens the receipt for you',
           onTap: _scanReceipt),
       const SizedBox(height: Space.l),
+      // Opens the phone's photo picker straight away; the photo then goes through the same reading and review.
       _OptionCard(
           icon: Icons.photo_library,
           title: 'Choose from gallery',
-          subtitle: 'Tap the gallery icon in the scanner, then crop and straighten the photo',
-          onTap: _scanFromGallery),
+          subtitle: 'Pick a photo of a receipt from your phone',
+          onTap: () => _pick(ImageSource.gallery)),
       const SizedBox(height: 12),
       _OptionCard(
           icon: Icons.picture_as_pdf_outlined,
