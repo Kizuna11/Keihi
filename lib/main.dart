@@ -35,23 +35,72 @@ class KeihiApp extends StatelessWidget {
   // The cold-start intro covers the app until the first screen is ready (see ColdStartIntro).
   Widget build(BuildContext context) => ColdStartIntro(child: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
-        builder: (c, s) {
-          if (!s.hasData) {
-            if (s.connectionState != ConnectionState.waiting) ColdStartIntro.markReady();
-            return _app(const LoginScreen());
-          }
-          // Logged in: the user's theme choice comes from their Firestore profile.
-          return StreamBuilder<Map<String, dynamic>>(
-            stream: Repo.profile(),
-            builder: (c, p) {
-              if (p.hasData || p.hasError) ColdStartIntro.markReady();
-              return _app(
-                const HomeShell(),
-                seed: kThemeColors[p.data?['themeColor']] ?? KeihiColors.yellow,
-                mode: themeModeOf(p.data?['themeMode']),
-              );
-            },
-          );
-        },
+        builder: (c, s) => _LoginSwitch(loggedIn: s.hasData, child: _screen(s)),
       ));
+
+  static Widget _screen(AsyncSnapshot<User?> s) {
+    if (!s.hasData) {
+      if (s.connectionState != ConnectionState.waiting) ColdStartIntro.markReady();
+      return _app(const LoginScreen());
+    }
+    // Logged in: the user's theme choice comes from their Firestore profile.
+    return StreamBuilder<Map<String, dynamic>>(
+      stream: Repo.profile(),
+      builder: (c, p) {
+        if (p.hasData || p.hasError) ColdStartIntro.markReady();
+        return _app(
+          const HomeShell(),
+          seed: kThemeColors[p.data?['themeColor']] ?? KeihiColors.yellow,
+          mode: themeModeOf(p.data?['themeMode']),
+        );
+      },
+    );
+  }
+}
+
+/// After logging in, the app fades in over the login screen. The app is built at once (nothing waits for this)
+/// and fades in over the second half, so the login button's check and the mascot's wink stay in view for a
+/// moment. Logging out switches at once, as before, so no screen of the signed-out user stays on screen.
+class _LoginSwitch extends StatefulWidget {
+  final bool loggedIn;
+  final Widget child;
+  const _LoginSwitch({required this.loggedIn, required this.child});
+
+  @override
+  State<_LoginSwitch> createState() => _LoginSwitchState();
+}
+
+class _LoginSwitchState extends State<_LoginSwitch> with SingleTickerProviderStateMixin {
+  late final _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 500), value: 1);
+  late final _in = CurvedAnimation(parent: _fade, curve: const Interval(0.5, 1, curve: Curves.easeOut));
+  Widget? _outgoing; // the login screen, kept underneath while the app fades in
+
+  @override
+  void didUpdateWidget(_LoginSwitch old) {
+    super.didUpdateWidget(old);
+    if (!old.loggedIn && widget.loggedIn && !MediaQuery.disableAnimationsOf(context)) {
+      _outgoing = old.child;
+      _fade.forward(from: 0).whenComplete(() {
+        if (mounted) setState(() => _outgoing = null);
+      });
+    } else if (!widget.loggedIn) {
+      _outgoing = null;
+      _fade.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    _fade.dispose();
+    super.dispose();
+  }
+
+  // Both children are FadeTransitions keyed by logged-in state, so the login screen keeps its state (and its
+  // check) when it moves underneath.
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        if (_outgoing case final out?) FadeTransition(key: const ValueKey(false), opacity: kAlwaysCompleteAnimation, child: out),
+        FadeTransition(key: ValueKey(widget.loggedIn), opacity: _in, child: widget.child),
+      ]);
 }
