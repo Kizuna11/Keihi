@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:keihi/models/txn.dart';
 import 'package:keihi/screens/scan/review_sections.dart';
 import 'package:keihi/theme/keihi_theme.dart';
+import 'package:keihi/widgets/mascot.dart';
 
 Widget _wrap(Widget w, {double scale = 1}) => MaterialApp(
       theme: keihiTheme(KeihiColors.yellow, Brightness.light),
@@ -52,5 +53,12 @@ void main() {
         ]),
         scale: 2));
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('AI failed: the worried mascot; AI worked: no mascot', (t) async {
+    await t.pumpWidget(_wrap(_banner));
+    expect(t.widget<Mascot>(find.byType(Mascot)).expression, MascotExpression.worried);
+    await t.pumpWidget(_wrap(const AiBanner(fromAi: true, source: 'gemini')));
+    expect(find.byType(Mascot), findsNothing);
   });
 }

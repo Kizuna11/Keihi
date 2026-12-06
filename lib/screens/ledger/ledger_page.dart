@@ -10,6 +10,7 @@ import '../../widgets/budget_card.dart';
 import '../../widgets/category_card.dart';
 import '../../widgets/daily_chart.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/mascot.dart';
 import '../../widgets/month_bar.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/relief_card.dart';
@@ -49,7 +50,20 @@ class _LedgerPageState extends State<LedgerPage> {
           builder: (c, p) => StreamBuilder<List<Txn>>(
             stream: Repo.txns(),
             builder: (c, s) {
-              if (s.hasError) return SafeArea(child: Center(child: Text('Failed to load: ${s.error}')));
+              if (s.hasError) {
+                return SafeArea(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(Space.l),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const Mascot(size: 80, expression: MascotExpression.worried),
+                        const SizedBox(height: Space.m),
+                        Text('Failed to load: ${s.error}', textAlign: TextAlign.center),
+                      ]),
+                    ),
+                  ),
+                );
+              }
               if (!s.hasData) return const Center(child: CircularProgressIndicator());
               final all = s.data!;
               final st = MonthStats(all, _month, DateTime.now());
@@ -173,10 +187,14 @@ class _EmptyTxns extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: Space.m),
         child: Center(
           child: Column(children: [
-            Icon(Icons.receipt_long_outlined, size: 48, color: Theme.of(context).colorScheme.outline),
-            const SizedBox(height: Space.s),
-            const Text('No transactions yet'),
-            const SizedBox(height: Space.s),
+            const Mascot(size: 96, blink: true),
+            const SizedBox(height: Space.m),
+            Text('No transactions yet', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: Space.xs),
+            Text('No receipts yet. Scan your first one!',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            const SizedBox(height: Space.m),
             FilledButton.tonalIcon(
                 onPressed: onScan, icon: const Icon(Icons.document_scanner), label: const Text('Scan a receipt')),
           ]),

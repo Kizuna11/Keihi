@@ -12,6 +12,7 @@ import '../../services/review_flags.dart';
 import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/mascot.dart';
 import 'item_dialog.dart';
 import 'receipt_checks_card.dart';
 import 'saved_receipt_card.dart';
@@ -220,7 +221,16 @@ class _ReviewPageState extends State<ReviewPage> {
         ReceiptPhotos.instance.savePdf(Repo.uid, id, pdf);
       }
     }
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pop(context);
+    messenger.showSnackBar(SnackBar(
+      content: Row(children: [
+        const Mascot(size: 32, expression: MascotExpression.happy),
+        const SizedBox(width: Space.m),
+        Expanded(child: Text(_editing ? 'Changes saved' : 'Saved')),
+      ]),
+    ));
   }
 
   Future<void> _delete() async {

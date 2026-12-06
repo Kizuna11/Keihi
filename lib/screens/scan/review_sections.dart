@@ -7,6 +7,7 @@ import '../../models/txn.dart';
 import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
+import '../../widgets/mascot.dart';
 
 /// Thumbnail of the scanned receipt; tap to open it full screen with zoom.
 class ReceiptPhoto extends StatelessWidget {
@@ -67,7 +68,8 @@ class AiBanner extends StatelessWidget {
         borderRadius: Radii.small,
       ),
       child: Row(children: [
-        Icon(fromAi ? Icons.auto_awesome : Icons.warning_amber, color: fg),
+        // When the AI could not help, the worried mascot says so at a glance; the text says why.
+        if (fromAi) Icon(Icons.auto_awesome, color: fg) else const Mascot(size: 40, expression: MascotExpression.worried),
         const SizedBox(width: Space.m),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

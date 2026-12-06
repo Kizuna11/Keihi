@@ -67,12 +67,20 @@ void confirmSheet<T>(BuildContext context, [T? value]) {
 class SheetBody extends StatelessWidget {
   final IconData? icon;
   final Color? iconColor;
+  final Widget? leading; // instead of [icon], e.g. the mascot
   final Widget? titleWidget; // instead of [title], e.g. the month picker's year row
   final String? title;
   final Widget? body;
   final List<Widget> actions;
   const SheetBody(
-      {super.key, this.icon, this.iconColor, this.title, this.titleWidget, this.body, this.actions = const []});
+      {super.key,
+      this.icon,
+      this.iconColor,
+      this.leading,
+      this.title,
+      this.titleWidget,
+      this.body,
+      this.actions = const []});
 
   @override
   Widget build(BuildContext context) {
@@ -85,14 +93,19 @@ class SheetBody extends StatelessWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: Space.l),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (icon != null) ...[
+              if (leading != null) ...[
+                Center(child: leading!),
+                const SizedBox(height: Space.s),
+              ] else if (icon != null) ...[
                 Icon(icon, size: 32, color: iconColor ?? Theme.of(context).colorScheme.primary),
                 const SizedBox(height: Space.s),
               ],
               if (titleWidget != null)
                 titleWidget!
               else if (title != null)
-                Text(title!, style: tt.headlineSmall, textAlign: icon == null ? TextAlign.start : TextAlign.center),
+                Text(title!,
+                    style: tt.headlineSmall,
+                    textAlign: icon == null && leading == null ? TextAlign.start : TextAlign.center),
               if (body != null) ...[
                 const SizedBox(height: Space.m),
                 DefaultTextStyle.merge(style: tt.bodyLarge, child: body!),

@@ -13,7 +13,9 @@ import '../../services/pdf_import.dart';
 import '../../services/relief_tagging.dart';
 import '../../services/repo.dart';
 import '../../services/scan_quality.dart';
+import '../../theme/keihi_theme.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/mascot.dart';
 import '../../widgets/privacy_notice.dart';
 import '../../widgets/sheet.dart';
 import 'review_page.dart';
@@ -216,8 +218,7 @@ class _ScanPageState extends State<ScanPage> {
     final next = await showKeihiSheet<ImageSource>(
       context,
       builder: (c) => SheetBody(
-        icon: Icons.image_not_supported_outlined,
-        iconColor: Theme.of(c).colorScheme.error,
+        leading: const Mascot(size: 72, expression: MascotExpression.worried),
         title: 'Invalid image',
         body: Text('$reason\n\nPlease scan or upload a clear photo of a receipt.'),
         actions: [
@@ -285,6 +286,12 @@ class _ScanPageState extends State<ScanPage> {
         if (_pdfName case final name?)
           ListTile(leading: const Icon(Icons.picture_as_pdf_outlined, size: 40), title: Text(name)),
         const SizedBox(height: 24),
+        Row(children: [
+          const Mascot(size: 56, blink: true),
+          const SizedBox(width: Space.m),
+          Expanded(child: Text('Reading your receipt...', style: Theme.of(context).textTheme.titleMedium)),
+        ]),
+        const SizedBox(height: Space.s),
         if (_pdfName == null) _StepRow('Reading the receipt text', done: _step > 1, active: _step == 1),
         _StepRow('Understanding the receipt with AI', done: false, active: _step == 2),
       ]);

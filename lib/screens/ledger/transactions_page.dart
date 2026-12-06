@@ -8,6 +8,7 @@ import '../../services/txn_filters.dart';
 import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
+import '../../widgets/mascot.dart';
 import '../../widgets/month_bar.dart';
 import '../../widgets/transaction_tile.dart';
 
@@ -76,8 +77,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
             if (list.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(Space.xl),
-                child: Text('No transactions in ${m == null ? 'your ledger' : monthLabel(m)}.',
-                    textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
+                child: Column(children: [
+                  const Mascot(size: 80, expression: MascotExpression.sleepy),
+                  const SizedBox(height: Space.m),
+                  Text('No transactions in ${m == null ? 'your ledger' : monthLabel(m)}.',
+                      textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
+                ]),
               )
             else
               Padding(
