@@ -35,7 +35,7 @@ Widget _everything(Color accent, Brightness b, {bool reduceMotion = false, doubl
               for (final e in MascotExpression.values) Mascot(size: 40, expression: e, blink: true),
               BudgetCard(st: _st, budget: 500, onSetBudget: () {}, onTap: () {}), // over budget
               QuickActions([
-                for (final l in ['Scan', 'Add expense', 'Tax relief', 'All transactions'])
+                for (final l in ['Budget', 'Add expense', 'Tax relief', 'All transactions'])
                   QuickAction(Icons.circle, l, () {}),
               ]),
               BigScanButton(title: 'Scan receipt', subtitle: 'Finds the edges', onTap: () {}),

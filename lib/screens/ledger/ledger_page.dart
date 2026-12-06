@@ -93,13 +93,15 @@ class _LedgerPageState extends State<LedgerPage> {
                     Transform.translate(
                       offset: const Offset(0, -Radii.l),
                       child: _Sheet(children: [
-                        // Shortcuts to the existing screens.
+                        // Shortcuts to four different existing places (Scan is in the navigation already).
                         QuickActions([
-                          QuickAction(Icons.document_scanner_outlined, 'Scan', widget.onScan),
-                          QuickAction(Icons.add, 'Add expense', () => _addExpense(context)),
-                          QuickAction(Icons.savings_outlined, 'Tax relief',
-                              () => openPage(context, ReliefPage(year: _month.year))),
-                          QuickAction(Icons.receipt_long_outlined, 'All transactions', seeAll),
+                          for (final (to, icon, label) in ledgerQuickActions)
+                            QuickAction(icon, label, switch (to) {
+                              LedgerDestination.budget => widget.onProfile,
+                              LedgerDestination.addExpense => () => _addExpense(context),
+                              LedgerDestination.taxRelief => () => openPage(context, ReliefPage(year: _month.year)),
+                              LedgerDestination.transactions => seeAll,
+                            }),
                         ]),
                         const SizedBox(height: Space.s),
                         StatGrid(st),

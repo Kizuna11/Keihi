@@ -119,16 +119,16 @@ void main() {
         theme: keihiTheme(KeihiColors.yellow, Brightness.light),
         home: Scaffold(
             body: QuickActions([
-          for (final l in ['Scan', 'Add expense', 'Tax relief', 'All transactions'])
+          for (final l in ['Budget', 'Add expense', 'Tax relief', 'All transactions'])
             QuickAction(Icons.circle, l, () => opened.add(l)),
         ]))));
-    for (final l in ['Scan', 'Add expense', 'Tax relief', 'All transactions']) {
+    for (final l in ['Budget', 'Add expense', 'Tax relief', 'All transactions']) {
       await t.tap(find.text(l));
       final size = t.getSize(find.ancestor(of: find.text(l), matching: find.byType(InkWell)));
       expect(size.width, greaterThanOrEqualTo(48));
       expect(size.height, greaterThanOrEqualTo(48));
     }
-    expect(opened, ['Scan', 'Add expense', 'Tax relief', 'All transactions']);
+    expect(opened, ['Budget', 'Add expense', 'Tax relief', 'All transactions']);
   });
 
   testWidgets('quick actions at the largest font size, 360 dp wide: no overflow', (t) async {
@@ -141,9 +141,18 @@ void main() {
             data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(2)),
             child: Scaffold(
                 body: QuickActions([
-              for (final l in ['Scan', 'Add expense', 'Tax relief', 'All transactions'])
+              for (final l in ['Budget', 'Add expense', 'Tax relief', 'All transactions'])
                 QuickAction(Icons.circle, l, () {}),
             ])))));
     expect(t.takeException(), isNull);
+  });
+
+  test("the Ledger's four quick tiles go to four different places, none of them the Scan tab", () {
+    expect(ledgerQuickActions, hasLength(4));
+    expect({for (final a in ledgerQuickActions) a.$1}, hasLength(4), reason: 'distinct destinations');
+    expect({for (final a in ledgerQuickActions) a.$3}, hasLength(4), reason: 'distinct labels');
+    expect({for (final a in ledgerQuickActions) a.$2}, hasLength(4), reason: 'distinct icons');
+    expect([for (final a in ledgerQuickActions) a.$3], isNot(contains('Scan')));
+    expect([for (final a in ledgerQuickActions) a.$1], LedgerDestination.values);
   });
 }
