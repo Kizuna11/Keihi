@@ -31,6 +31,7 @@ class ReviewPage extends StatefulWidget {
   final String? notice; // a message shown at the top, e.g. why a PDF has to be entered by hand
   final String? storeAlias; // the user's earlier correction of parsed.store, if any
   final bool usedPhotoAnyway; // the user chose "Use anyway" on the photo quality dialog
+  final bool focusStore; // editing: start in the store name (long press on a row, to fix a merchant quickly)
 
   const ReviewPage(
       {super.key,
@@ -41,7 +42,8 @@ class ReviewPage extends StatefulWidget {
       this.storeAlias,
       this.usedPhotoAnyway = false})
       : existing = null,
-        notice = null;
+        notice = null,
+        focusStore = false;
 
   /// Quick manual entry ("Add expense"): the same form, empty, with no AI, OCR or duplicate check.
   /// [pdf] and [notice] are set when an imported PDF couldn't be read by any AI model.
@@ -51,9 +53,10 @@ class ReviewPage extends StatefulWidget {
         rawText = '',
         image = null,
         storeAlias = null,
-        usedPhotoAnyway = false;
+        usedPhotoAnyway = false,
+        focusStore = false;
 
-  const ReviewPage.edit(Txn this.existing, {super.key})
+  const ReviewPage.edit(Txn this.existing, {super.key, this.focusStore = false})
       : parsed = null,
         rawText = '',
         image = null,
@@ -393,6 +396,7 @@ class _ReviewPageState extends State<ReviewPage> {
     return [
       TextField(
           controller: _store,
+          autofocus: widget.focusStore,
           decoration: InputDecoration(
               labelText: _isManualEntry ? 'Store or item name' : 'Store name',
               prefixIcon: const Icon(Icons.storefront),

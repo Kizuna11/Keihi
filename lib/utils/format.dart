@@ -1,4 +1,5 @@
 // Text formatting for money, quantities, dates and counts, so every screen shows them the same way.
+import 'merchant_display.dart';
 
 const monthNames = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -18,4 +19,8 @@ String monthLabel(DateTime m) => '${monthNames[m.month - 1]} ${m.year}';
 String plural(int count, String word) => '$count $word${count == 1 ? '' : 's'}';
 
 /// The store name, or a placeholder when the receipt had none.
-String storeLabel(String name) => name.isEmpty ? '(no store name)' : name;
+/// A store name as shown in lists, tidied for display only (see displayMerchant); the saved name is unchanged.
+String storeLabel(String name) {
+  final shown = displayMerchant(name);
+  return shown.isEmpty ? '(no store name)' : shown;
+}

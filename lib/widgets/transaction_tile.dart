@@ -1,4 +1,4 @@
-// One transaction row in a list: tap to edit, swipe left to delete (with Undo).
+// One transaction row in a list: tap to edit, long press to fix the store name, swipe left to delete (with Undo).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/keihi_theme.dart';
@@ -44,6 +44,11 @@ class TransactionTile extends StatelessWidget {
         child: ListTile(
           contentPadding: EdgeInsets.zero,
           onTap: () => openPage(context, ReviewPage.edit(t)),
+          // The same edit screen, starting in the store name; saving it teaches the learned stores as any edit does.
+          onLongPress: () {
+            HapticFeedback.selectionClick();
+            openPage(context, ReviewPage.edit(t, focusStore: true));
+          },
           leading: CategoryAvatar(t.category),
           title: Row(children: [
             Flexible(child: Text(storeLabel(t.store), maxLines: 1, overflow: TextOverflow.ellipsis)),
