@@ -1,6 +1,7 @@
 // UC03 / UC04: Scan or upload a receipt (photo or PDF), then read it with OCR (UC05) and Gemini (UC06).
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../memory/store_memory.dart';
 import '../../models/relief.dart';
@@ -187,6 +188,7 @@ class _ScanPageState extends State<ScanPage> {
     final memory = Repo.memoryFor(memories, parsed.store);
     if (memory != null) parsed = applyMemory(parsed, memory, text);
     if (!mounted) return;
+    HapticFeedback.lightImpact(); // the receipt has been read
     await Navigator.push(
         context,
         MaterialPageRoute(

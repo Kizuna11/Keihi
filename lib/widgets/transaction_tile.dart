@@ -1,5 +1,6 @@
 // One transaction row in a list: tap to edit, swipe left to delete (with Undo).
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/keihi_theme.dart';
 import '../models/txn.dart';
 import '../screens/ledger/relief_page.dart';
@@ -8,6 +9,7 @@ import '../services/receipt_photos.dart';
 import '../services/repo.dart';
 import '../services/txn_filters.dart';
 import '../utils/format.dart';
+import 'amount_hero.dart';
 import 'category_style.dart';
 import 'dialogs.dart';
 
@@ -26,10 +28,14 @@ class TransactionTile extends StatelessWidget {
           child: Icon(Icons.delete, color: Theme.of(context).colorScheme.onError),
         ),
         onDismissed: (_) {
+          HapticFeedback.lightImpact();
           Repo.remove(t.id!);
           final uid = Repo.uid;
           showSnack(context, 'Deleted ${t.store.isEmpty ? 'transaction' : t.store}',
-                  actionLabel: 'Undo', onAction: () => Repo.add(t)) // same id, so the kept photo still matches
+                  actionLabel: 'Undo', onAction: () {
+                    HapticFeedback.lightImpact();
+                    Repo.add(t); // same id, so the kept photo still matches
+                  })
               .closed
               // The receipt copy stays while Undo is offered, and is deleted once it isn't.
               .then((how) => ReceiptPhotos.instance
@@ -49,7 +55,11 @@ class TransactionTile extends StatelessWidget {
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             if (hasRelief(t)) _ReliefChips(t),
           ]),
-          trailing: Text(formatMoney(t.amount), style: money(Theme.of(context).textTheme.titleSmall)),
+          // Flies into the Total field when the details open.
+          trailing: AmountHero(
+              id: t.id,
+              amount: t.amount,
+              child: Text(formatMoney(t.amount), style: money(Theme.of(context).textTheme.titleSmall))),
         ),
       );
 }

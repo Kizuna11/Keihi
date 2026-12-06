@@ -32,10 +32,15 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('blink runs when animations are on', (t) async {
+  testWidgets('blinks every 4 seconds when animations are on, and is still in between', (t) async {
     await t.pumpWidget(_wrap(const Mascot(blink: true)));
-    expect(t.hasRunningAnimations, isTrue);
-    await t.pumpWidget(_wrap(const SizedBox())); // dispose cleanly
+    expect(t.hasRunningAnimations, isFalse, reason: 'nothing redraws between blinks');
+    await t.pump(const Duration(seconds: 4));
+    expect(t.hasRunningAnimations, isTrue, reason: 'blinking');
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.hasRunningAnimations, isFalse, reason: 'a blink is over in 160 ms');
+    await t.pumpWidget(_wrap(const SizedBox())); // dispose cleanly, timer cancelled
   });
 
   testWidgets('no blink with "reduce animations" on, so nothing keeps animating', (t) async {
@@ -81,11 +86,12 @@ void main() {
   });
 
   testWidgets('idle blinks and reading sweeps the eyes when animations are on', (t) async {
-    for (final e in [MascotExpression.idle, MascotExpression.reading]) {
-      await t.pumpWidget(_wrap(Mascot(expression: e)));
-      await t.pump(const Duration(milliseconds: 300));
-      expect(t.hasRunningAnimations, isTrue, reason: e.name);
-    }
+    await t.pumpWidget(_wrap(const Mascot(expression: MascotExpression.reading)));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(t.hasRunningAnimations, isTrue, reason: 'reading');
+    await t.pumpWidget(_wrap(const Mascot(expression: MascotExpression.idle)));
+    await t.pump(const Duration(seconds: 4));
+    expect(t.hasRunningAnimations, isTrue, reason: 'idle blinks');
     await t.pumpWidget(_wrap(const SizedBox()));
   });
 

@@ -12,6 +12,7 @@ import '../../services/review_flags.dart';
 import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/amount_hero.dart';
 import '../../widgets/coin_pop.dart';
 import '../../widgets/mascot.dart';
 import 'item_dialog.dart';
@@ -362,7 +363,11 @@ class _ReviewPageState extends State<ReviewPage> {
   Widget _amountField(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return TextField(
+    // A saved transaction's amount flies here from its row in the list (see AmountHero).
+    return AmountHero(
+      id: _existing?.id,
+      amount: _existing?.amount ?? 0,
+      child: TextField(
         controller: _amount,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onChanged: (_) => setState(() {}), // re-run the number checks
@@ -379,7 +384,8 @@ class _ReviewPageState extends State<ReviewPage> {
           border: const UnderlineInputBorder(),
           enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: cs.outlineVariant)),
           focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: cs.primary, width: 2)),
-        ));
+        )),
+    );
   }
 
   /// Store name, date and note fields.

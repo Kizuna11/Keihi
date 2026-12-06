@@ -1,4 +1,5 @@
 // Keihi's mascot: the winking face from the app icon, drawn with CustomPaint, with expressions that blend smoothly.
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
@@ -77,8 +78,12 @@ class Mascot extends StatefulWidget {
 }
 
 class _MascotState extends State<Mascot> with TickerProviderStateMixin {
-  // One blink (about 160 ms) every 4 seconds.
-  late final _blink = AnimationController(vsync: this, duration: const Duration(seconds: 4));
+  // One blink (160 ms) every 4 seconds. A timer starts each blink, so between blinks nothing is redrawn.
+  static const blinkEvery = Duration(seconds: 4);
+  late final _blink = AnimationController(vsync: this, duration: const Duration(milliseconds: 160));
+  // The painter's blink cycle shuts the eyes between 0.96 and 1, so one run of _blink is one blink.
+  late final _blinkCycle = _blink.drive(Tween(begin: 0.96, end: 1.0));
+  Timer? _blinkTimer;
   // One left-right sweep of the eyes while reading.
   late final _scan = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
   late final _morph = AnimationController(vsync: this, duration: Motion.medium, value: 1);
@@ -117,16 +122,27 @@ class _MascotState extends State<Mascot> with TickerProviderStateMixin {
     }
   }
 
+  void _blinking(bool on) {
+    if (on && _blinkTimer == null) {
+      _blinkTimer = Timer.periodic(blinkEvery, (_) => _blink.forward(from: 0));
+    } else if (!on && _blinkTimer != null) {
+      _blinkTimer!.cancel();
+      _blinkTimer = null;
+      _blink.value = 0;
+    }
+  }
+
   void _update() {
     final reduce = _reduce;
     final e = widget.expression;
-    _run(_blink, !reduce && (widget.blink || e == MascotExpression.idle));
+    _blinking(!reduce && (widget.blink || e == MascotExpression.idle));
     _run(_scan, !reduce && e == MascotExpression.reading);
     if (reduce && _morph.isAnimating) _morph.value = 1;
   }
 
   @override
   void dispose() {
+    _blinkTimer?.cancel();
     _blink.dispose();
     _scan.dispose();
     _morph.dispose();
@@ -138,7 +154,7 @@ class _MascotState extends State<Mascot> with TickerProviderStateMixin {
         child: RepaintBoundary(
           child: CustomPaint(
             size: Size.square(widget.size),
-            painter: MascotPainter(from: _from, to: _to, morph: _morph, blink: _blink, scan: _scan),
+            painter: MascotPainter(from: _from, to: _to, morph: _morph, blink: _blinkCycle, scan: _scan),
           ),
         ),
       );
