@@ -269,3 +269,25 @@ class _SourceLabel extends StatelessWidget {
     );
   }
 }
+
+/// Shown on a saved transaction flagged with "Save and check later", with a "Mark as checked" button.
+class NeedsReviewBanner extends StatelessWidget {
+  final VoidCallback onMarkChecked;
+  const NeedsReviewBanner({super.key, required this.onMarkChecked});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      decoration: BoxDecoration(color: cs.tertiaryContainer, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        Icon(Icons.flag, color: cs.onTertiaryContainer),
+        const SizedBox(width: 12),
+        Expanded(
+            child: Text('You saved this to check later.', style: TextStyle(color: cs.onTertiaryContainer))),
+        TextButton(onPressed: onMarkChecked, child: const Text('Mark as checked')),
+      ]),
+    );
+  }
+}

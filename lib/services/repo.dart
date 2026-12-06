@@ -31,6 +31,8 @@ class Repo {
   static Future<void> update(Txn t) =>
       _txns.doc(t.id).update({...t.toMap(), 'tax': FieldValue.delete(), 'rawText': FieldValue.delete()});
   static Future<void> remove(String id) => _txns.doc(id).delete();
+  /// UC07 (needs review): "Mark as checked" sets it to false.
+  static Future<void> setNeedsReview(String id, bool value) => _txns.doc(id).update({'needsReview': value});
 
   /// Built-in categories followed by the user's own (profile `customCategories`).
   static List<String> categoriesOf(Map<String, dynamic>? profile) => [

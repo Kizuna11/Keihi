@@ -1,8 +1,10 @@
-// Transactions page: the ledger filtered by month (or all time) and category, with the filter's total.
+// Transactions page: the ledger filtered by month (or all time), category and the needs-review / tax relief
+// chips, with the filter's total.
 import 'package:flutter/material.dart';
 import '../../models/month_stats.dart';
 import '../../models/txn.dart';
 import '../../services/repo.dart';
+import '../../services/txn_filters.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/month_bar.dart';
@@ -20,6 +22,7 @@ class TransactionsPage extends StatefulWidget {
 class _TransactionsPageState extends State<TransactionsPage> {
   late DateTime? _month = widget.month;
   String? _category; // null = all categories
+  bool _reviewOnly = false; // UC07 (needs review): only transactions saved with "Save and check later"
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +36,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
           final m = _month;
           final inPeriod = m == null ? s.data! : s.data!.where((t) => isInMonth(t, m)).toList();
           final categories = {for (final t in inPeriod) t.category}.toList()..sort();
-          final list = _category == null ? inPeriod : inPeriod.where((t) => t.category == _category).toList();
+          final toReview = needingReview(inPeriod);
+          final byCategory = _category == null ? inPeriod : inPeriod.where((t) => t.category == _category).toList();
+          final list = _reviewOnly ? needingReview(byCategory) : byCategory;
           return ListView(padding: const EdgeInsets.only(bottom: 16), children: [
             MonthBar(
                 month: m,
@@ -43,6 +48,15 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       _category = null;
                     })),
             _TotalCard(list: list, category: _category),
+            if (toReview.isNotEmpty || _reviewOnly)
+              _ExtraFilters(chips: [
+                FilterChip(
+                  avatar: const Icon(Icons.flag_outlined, size: 18),
+                  label: Text('Needs review (${toReview.length})'),
+                  selected: _reviewOnly,
+                  onSelected: (v) => setState(() => _reviewOnly = v),
+                ),
+              ]),
             if (categories.length > 1)
               _CategoryFilter(
                   categories: categories, selected: _category, onSelected: (k) => setState(() => _category = k)),
@@ -127,6 +141,21 @@ class _CategoryFilter extends StatelessWidget {
                 onSelected: (_) => onSelected(k),
               ),
             ),
+        ]),
+      );
+}
+
+/// A row of on/off filter chips (needs review, tax relief) above the category chips.
+class _ExtraFilters extends StatelessWidget {
+  final List<Widget> chips;
+  const _ExtraFilters({required this.chips});
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Row(children: [
+          for (final c in chips) Padding(padding: const EdgeInsets.only(right: 8), child: c),
         ]),
       );
 }

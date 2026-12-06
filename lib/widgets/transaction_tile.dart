@@ -39,6 +39,7 @@ class TransactionTile extends StatelessWidget {
           title: Row(children: [
             Flexible(child: Text(storeLabel(t.store), maxLines: 1, overflow: TextOverflow.ellipsis)),
             if (t.isManual) const TxnTag('Manual'),
+            if (t.needsReview) TxnTag('Check', color: Theme.of(context).colorScheme.tertiary),
           ]),
           subtitle: Text('${t.category} • ${formatDay(t.date)}${t.payment.isEmpty ? '' : ' • ${t.payment}'}',
               maxLines: 1, overflow: TextOverflow.ellipsis),

@@ -128,7 +128,9 @@ class _ScanPageState extends State<ScanPage> {
                   parsed: parsed,
                   rawText: text,
                   image: _image,
-                  storeAlias: memory == null || memory.to.isEmpty ? null : memory.to)));
+                  storeAlias: memory == null || memory.to.isEmpty ? null : memory.to,
+                  // Getting here past a quality warning means the user chose "Use anyway".
+                  usedPhotoAnyway: quality != ScanQuality.ok)));
     } catch (e) {
       if (mounted) showSnack(context, 'Scan failed: $e');
     } finally {

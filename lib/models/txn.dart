@@ -83,6 +83,8 @@ class Txn {
   /// count as 'scan'.
   final String source;
   final String note; // optional, typed by the user; '' if none
+  /// The user saved it with "Save and check later" and hasn't marked it as checked yet. Missing = false.
+  final bool needsReview;
 
   const Txn({
     this.id,
@@ -98,6 +100,7 @@ class Txn {
     this.items = const [],
     this.source = 'scan',
     this.note = '',
+    this.needsReview = false,
   });
 
   bool get isManual => source == 'manual';
@@ -119,6 +122,7 @@ class Txn {
         'items': [for (final i in items) i.toMap()],
         'source': source,
         'note': note,
+        'needsReview': needsReview,
       };
 
   factory Txn.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) => Txn.fromMap(d.id, d.data()!);
@@ -141,6 +145,7 @@ class Txn {
       ],
       source: m['source'] == 'manual' ? 'manual' : 'scan',
       note: (m['note'] ?? '').toString(),
+      needsReview: m['needsReview'] == true,
     );
   }
 }

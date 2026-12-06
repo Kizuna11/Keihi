@@ -26,6 +26,13 @@ void main() {
     expect(t.source, 'scan');
     expect(t.isManual, isFalse);
     expect(t.note, '');
+    expect(t.needsReview, isFalse);
+  });
+
+  test('needsReview is read, and anything but true counts as false', () {
+    expect(Txn.fromMap('a', {..._oldDoc(), 'needsReview': true}).needsReview, isTrue);
+    expect(Txn.fromMap('b', {..._oldDoc(), 'needsReview': false}).needsReview, isFalse);
+    expect(Txn.fromMap('c', {..._oldDoc(), 'needsReview': 'yes'}).needsReview, isFalse);
   });
 
   test('a manual expense keeps its source and note', () {

@@ -8,6 +8,7 @@ import '../../services/manual_entry.dart';
 import '../../services/receipt_photos.dart';
 import '../../services/receipt_validator.dart';
 import '../../services/repo.dart';
+import '../../services/review_flags.dart';
 import '../../utils/format.dart';
 import '../../widgets/dialogs.dart';
 import 'item_dialog.dart';
@@ -22,9 +23,15 @@ class ReviewPage extends StatefulWidget {
   final String rawText;
   final File? image;
   final String? storeAlias; // the user's earlier correction of parsed.store, if any
+  final bool usedPhotoAnyway; // the user chose "Use anyway" on the photo quality dialog
 
   const ReviewPage(
-      {super.key, required ParsedReceipt this.parsed, required this.rawText, this.image, this.storeAlias})
+      {super.key,
+      required ParsedReceipt this.parsed,
+      required this.rawText,
+      this.image,
+      this.storeAlias,
+      this.usedPhotoAnyway = false})
       : existing = null;
 
   /// Quick manual entry ("Add expense"): the same form, empty, with no AI, OCR or duplicate check.
@@ -33,13 +40,15 @@ class ReviewPage extends StatefulWidget {
         existing = null,
         rawText = '',
         image = null,
-        storeAlias = null;
+        storeAlias = null,
+        usedPhotoAnyway = false;
 
   const ReviewPage.edit(Txn this.existing, {super.key})
       : parsed = null,
         rawText = '',
         image = null,
-        storeAlias = null;
+        storeAlias = null,
+        usedPhotoAnyway = false;
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
@@ -60,6 +69,7 @@ class _ReviewPageState extends State<ReviewPage> {
   late DateTime _date = _clampDate(_existing?.date ?? _parsed?.date);
   late String _category = _existing?.category ?? _parsed?.category ?? 'Others';
   late String _payment = _existing?.payment ?? _parsed?.payment ?? '';
+  late bool _needsReview = _existing?.needsReview ?? false;
   late final List<TxnItem> _items = List.of(_existing?.items ?? _parsed?.items ?? const <TxnItem>[]);
 
   List<String> _categories = kCategories; // replaced with the user's list once loaded
@@ -115,7 +125,24 @@ class _ReviewPageState extends State<ReviewPage> {
         ocrText: existing?.rawText ?? widget.rawText, aiTotal: parsed != null && parsed.fromAi ? parsed.total : null);
   }
 
-  Future<void> _save() async {
+  /// UC07 (needs review): whether to offer "Save and check later" (see offerCheckLater).
+  bool get _offerCheckLater {
+    final p = _parsed;
+    return offerCheckLater(
+        isNewScan: p != null,
+        hasWarnings: p != null && _warnings.isNotEmpty,
+        fromFallback: p != null && !p.fromAi,
+        usedPhotoAnyway: widget.usedPhotoAnyway);
+  }
+
+  Future<void> _markChecked() async {
+    setState(() => _needsReview = false);
+    Repo.setNeedsReview(_existing!.id!, false); // not awaited: syncs when online
+    showSnack(context, 'Marked as checked');
+  }
+
+  /// [checkLater]: "Save and check later", which flags the new transaction for review.
+  Future<void> _save({bool checkLater = false}) async {
     if (_isManualEntry) {
       final error = validateManualEntry(amount: _amount.text, name: _store.text);
       if (error != null) {
@@ -144,6 +171,7 @@ class _ReviewPageState extends State<ReviewPage> {
       items: _items,
       source: existing?.source ?? (_manual ? 'manual' : 'scan'),
       note: _note.text.trim(),
+      needsReview: _editing ? _needsReview : checkLater,
     );
     // A manual expense has no receipt, so it skips the duplicate check.
     if (!_editing && !_manual && await Repo.isDuplicate(t)) {
@@ -213,6 +241,7 @@ class _ReviewPageState extends State<ReviewPage> {
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        if (_editing && _needsReview) ...[NeedsReviewBanner(onMarkChecked: _markChecked), const SizedBox(height: 12)],
         if (_photo case final photo?) ...[ReceiptPhoto(photo), const SizedBox(height: 12)],
         if (parsed != null) ...[
           AiBanner(fromAi: parsed.fromAi, source: parsed.source, aiBusy: parsed.aiBusy, aiError: parsed.aiError),
@@ -257,6 +286,13 @@ class _ReviewPageState extends State<ReviewPage> {
         const SizedBox(height: 28),
         FilledButton.icon(
             onPressed: _save, icon: const Icon(Icons.check), label: Text(_editing ? 'Save changes' : 'Save')),
+        if (_offerCheckLater) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+              onPressed: () => _save(checkLater: true),
+              icon: const Icon(Icons.flag_outlined),
+              label: const Text('Save and check later')),
+        ],
         TextButton(onPressed: () => Navigator.pop(context), child: Text(_editing ? 'Cancel' : 'Discard')),
       ]),
     );
