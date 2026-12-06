@@ -1,4 +1,5 @@
 // Tests for the Ledger skeleton (shows, then hides), the daily chart's today highlight, and the shared category colours.
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keihi/models/month_stats.dart';
@@ -67,5 +68,25 @@ void main() {
         expect(_contrast(categoryColor(name), bg), greaterThanOrEqualTo(3), reason: '$name on $bg');
       }
     }
+  });
+
+  testWidgets('daily chart: no amount bubble until a bar is tapped; tapping it again hides it', (t) async {
+    final now = DateTime.now();
+    final month = DateTime(now.year, now.month - 1); // a past month: no "today"
+    final st = MonthStats([Txn(store: 'A', amount: 100, date: month, category: 'Food')], month, now);
+    await t.pumpWidget(_wrap(SingleChildScrollView(child: DailyChart(st))));
+    List<int> showing() => [
+          for (final g in t.widget<BarChart>(find.byType(BarChart)).data.barGroups)
+            if (g.showingTooltipIndicators.isNotEmpty) g.x
+        ];
+    expect(showing(), isEmpty, reason: 'nothing is shown before a tap');
+    final chart = t.getRect(find.byType(BarChart));
+    final day1 = Offset(chart.left + 36 + 3, chart.center.dy); // the first bar, after the 36 dp axis labels
+    await t.tapAt(day1);
+    await t.pumpAndSettle();
+    expect(showing(), [1]);
+    await t.tapAt(day1);
+    await t.pumpAndSettle();
+    expect(showing(), isEmpty);
   });
 }

@@ -69,9 +69,15 @@ class MonthBar extends StatelessWidget {
     final m = month;
     final now = monthOf(DateTime.now());
     final fg = foreground;
-    final arrowStyle = fg == null
-        ? null
-        : IconButton.styleFrom(foregroundColor: fg, disabledForegroundColor: fg.withValues(alpha: 0.38));
+    // The arrows only light up while pressed: no hover or focus circle that stays after the tap (it lingered when
+    // a mouse pointer, e.g. from a phone-link app, or focus stayed on the arrow).
+    final pressed = (fg ?? Theme.of(context).colorScheme.onSurfaceVariant).withValues(alpha: 0.12);
+    final arrowStyle = (fg == null
+            ? IconButton.styleFrom()
+            : IconButton.styleFrom(foregroundColor: fg, disabledForegroundColor: fg.withValues(alpha: 0.38)))
+        .copyWith(
+            overlayColor: WidgetStateProperty.resolveWith(
+                (s) => s.contains(WidgetState.pressed) ? pressed : Colors.transparent));
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s, 0, Space.s, Space.s),
       child: Row(children: [
