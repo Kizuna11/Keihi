@@ -52,8 +52,9 @@ header total, which is large text, at least 3:1).
 
 ## Spacing: 8-point grid
 `Space.xs 4 · s 8 · m 16 · l 24 · xl 32 · xxl 48`. 4 is the only half step (icon-to-text gaps).
-`Space.navClearance` (96) is the bottom padding on scrolling pages, so the floating navigation never covers
-the last item (the system navigation inset is added on top).
+The floating navigation sets each tab page's `MediaQuery.padding.bottom` to its own height (the shell uses
+`extendBody`), and pages add that to their bottom padding so the last item can always scroll clear of it.
+`Space.navClearance` (96) is the extra room the Ledger keeps for its Add expense button.
 
 ## Corner radii: one scale
 `Radii.s 12` (inputs, chips, tiles) · `Radii.m 20` (cards) · `Radii.l 28` (sheets, header sheet, navigation
@@ -71,3 +72,19 @@ pill, dialogs). Buttons are pills (fully rounded), with a minimum height of 48 d
 - Everything must work at the largest system font size: amounts use `FittedBox` to shrink instead of
   being cut off, and text wraps instead of being clipped.
 - Every screen must work in light and dark mode and with every accent in `kThemeColors`.
+
+## Before and after: look and layout pass (branch design/look-and-layout)
+
+| Screen | Before | After | Why |
+|---|---|---|---|
+| Whole app | Roboto, teal seed colour, Material defaults, sizes and radii set by hand on each screen | Figtree, yellow brand accent by default, one theme file with tokens; every accent still works | The app matches its icon, and the look is the same on every screen |
+| Ledger | Greeting, month bar, then seven cards of the same weight; daily chart at the very bottom | Brand-gradient header with greeting, month picker and the **month total first** (large, tabular figures) with the budget bar; the rest on a rounded sheet over the header: stats, recent transactions, daily chart, categories, tax relief | The number people open the app for comes first; related numbers are grouped |
+| Navigation | Standard bottom bar | Floating rounded pill with a larger raised Scan button in the centre; pages pad their bottom so nothing hides behind it | Scan is the main job of the app, so it gets the biggest target |
+| Review | Up to five banners before the first field; four same-looking fields; number checks below the note; Save at the end of a long scroll | Photo, then the **total as a large editable number**, then grouped cards (store and date, payment method, category, items, tax relief); notices, AI source, AI feedback and number checks in one **Checks** area that opens when something needs a look; Save pinned at the bottom | The value most likely to be wrong is the most visible, warnings are in one place, and Save is always in reach |
+| Dialogs | Centred alert dialogs | Bottom sheets with a drag handle, rounded top, a light blur and dim behind, buttons stacked full-width (main action first) and always in view, a light haptic on confirm; delete/forget in the error colour; Add expense opens in a tall sheet | Easier to reach with one thumb, and it fits large text and the keyboard |
+| Login | Generic receipt icon in a circle | The real app icon, the Keihi wordmark and tagline; form at most 480 dp wide | First impression matches the icon on the home screen |
+| Transactions | Total in a pale primary card | Total card in the Ledger header's colours | A total looks the same everywhere |
+| Profile | 40 dp colour swatches with a white check (unreadable on yellow); red Delete account in a fixed colour | 48 dp swatches, dark check on light colours, selected state for screen readers; Delete account in the theme's error colour | Touch targets and contrast rules |
+
+Behaviour, data, validation and every label, warning, button and setting are unchanged. The one addition is
+a "Yellow" choice in the colour picker, which is now the default.
