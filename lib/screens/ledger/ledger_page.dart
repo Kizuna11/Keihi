@@ -13,6 +13,7 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/month_bar.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/quick_actions.dart';
 import '../../widgets/relief_card.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/sheet.dart';
@@ -20,6 +21,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/transaction_tile.dart';
 import '../scan/review_page.dart';
+import 'relief_page.dart';
 import 'transactions_page.dart';
 
 class LedgerPage extends StatefulWidget {
@@ -33,6 +35,9 @@ class LedgerPage extends StatefulWidget {
 class _LedgerPageState extends State<LedgerPage> {
   DateTime _month = monthOf(DateTime.now());
 
+  static void _addExpense(BuildContext context) =>
+      showKeihiSheet<void>(context, tall: true, builder: (_) => const ReviewPage.manual());
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -43,7 +48,7 @@ class _LedgerPageState extends State<LedgerPage> {
         // UC07 (manual entry): add an expense without a receipt.
         floatingActionButton: FloatingActionButton.extended(
             heroTag: 'addExpense',
-            onPressed: () => showKeihiSheet<void>(context, tall: true, builder: (_) => const ReviewPage.manual()),
+            onPressed: () => _addExpense(context),
             icon: const Icon(Icons.add),
             label: const Text('Add expense')),
         body: StreamBuilder<Map<String, dynamic>>(
@@ -89,6 +94,15 @@ class _LedgerPageState extends State<LedgerPage> {
                     Transform.translate(
                       offset: const Offset(0, -Radii.l),
                       child: _Sheet(children: [
+                        // Shortcuts to the existing screens.
+                        QuickActions([
+                          QuickAction(Icons.document_scanner_outlined, 'Scan', widget.onScan),
+                          QuickAction(Icons.add, 'Add expense', () => _addExpense(context)),
+                          QuickAction(Icons.savings_outlined, 'Tax relief',
+                              () => openPage(context, ReliefPage(year: _month.year))),
+                          QuickAction(Icons.receipt_long_outlined, 'All transactions', seeAll),
+                        ]),
+                        const SizedBox(height: Space.s),
                         StatGrid(st),
                         SectionCard(
                           title: st.isCurrent ? 'Recent transactions' : 'Transactions in ${monthNames[_month.month - 1]}',
@@ -180,6 +194,8 @@ class _Greeting extends StatelessWidget {
           child: Text(name.isEmpty ? 'Hi there' : 'Hi, $name',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(color: onHero)),
         ),
+        // Keihi's mascot says hi too (decorative).
+        const Mascot(size: 40, expression: MascotExpression.idle),
       ]),
     );
   }

@@ -1,10 +1,12 @@
-// Widget tests for the Ledger header (BudgetCard): same totals and budget texts as before, in light and dark.
+// Widget tests for the Ledger header (BudgetCard, count-up, budget ring) and quick actions: same totals and texts as before.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keihi/models/month_stats.dart';
 import 'package:keihi/models/txn.dart';
 import 'package:keihi/theme/keihi_theme.dart';
 import 'package:keihi/widgets/budget_card.dart';
+import 'package:keihi/widgets/count_up.dart';
+import 'package:keihi/widgets/quick_actions.dart';
 import 'package:keihi/widgets/stat_card.dart';
 
 final _now = DateTime(2026, 12, 6);
@@ -26,7 +28,9 @@ void main() {
   for (final b in Brightness.values) {
     testWidgets('${b.name}: month total, receipt count and amount left', (t) async {
       await t.pumpWidget(_wrap(100, b));
+      await t.pumpAndSettle(); // the total counts up
       expect(find.text('RM 80.50'), findsOneWidget);
+      expect(find.text('81%'), findsOneWidget); // budget ring
       expect(find.text('2 receipts'), findsOneWidget);
       expect(find.text('RM 19.50 left'), findsOneWidget);
       expect(find.text('Budget RM 100.00'), findsOneWidget);
@@ -35,7 +39,9 @@ void main() {
 
   testWidgets('over budget', (t) async {
     await t.pumpWidget(_wrap(50, Brightness.light));
+    await t.pumpAndSettle();
     expect(find.text('RM 30.50 over budget'), findsOneWidget);
+    expect(find.text('161%'), findsOneWidget);
   });
 
   testWidgets('largest font size (2x): no overflow', (t) async {
@@ -66,5 +72,78 @@ void main() {
   testWidgets('no budget: offers to set one', (t) async {
     await t.pumpWidget(_wrap(0, Brightness.light));
     expect(find.text('Set a monthly budget'), findsOneWidget);
+  });
+
+  group('count-up', () {
+    Widget wrap(double v, {bool reduceMotion = false}) => MaterialApp(
+        home: MediaQuery(
+            data: MediaQueryData(disableAnimations: reduceMotion), child: Scaffold(body: CountUpMoney(v))));
+
+    testWidgets('counts up to the total; screen readers hear the final amount throughout', (t) async {
+      final handle = t.ensureSemantics();
+      await t.pumpWidget(wrap(80.5));
+      expect(find.bySemanticsLabel('RM 80.50'), findsOneWidget);
+      await t.pump(const Duration(milliseconds: 150));
+      final mid = t.widget<Text>(find.byType(Text)).data!;
+      expect(mid, isNot('RM 80.50'));
+      expect(mid, isNot('RM 0.00'));
+      await t.pumpAndSettle();
+      expect(find.text('RM 80.50'), findsOneWidget);
+      // A new receipt: counts on from the old total, not from zero.
+      await t.pumpWidget(wrap(100));
+      await t.pump(const Duration(milliseconds: 1));
+      final next = double.parse(t.widget<Text>(find.byType(Text)).data!.substring(3));
+      expect(next, greaterThanOrEqualTo(80.5));
+      await t.pumpAndSettle();
+      expect(find.text('RM 100.00'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('with "reduce animations" on, the total shows at once', (t) async {
+      await t.pumpWidget(wrap(80.5, reduceMotion: true));
+      await t.pump();
+      expect(find.text('RM 80.50'), findsOneWidget);
+      expect(t.hasRunningAnimations, isFalse);
+    });
+  });
+
+  test('budget ring percentage: part used, over budget, no budget', () {
+    expect(BudgetRing.percent(80.5, 100), 81);
+    expect(BudgetRing.percent(80.5, 50), 161);
+    expect(BudgetRing.percent(10, 0), 0);
+  });
+
+  testWidgets('quick actions: four labelled tiles, at least 48 dp, each opens its screen', (t) async {
+    final opened = <String>[];
+    await t.pumpWidget(MaterialApp(
+        theme: keihiTheme(KeihiColors.yellow, Brightness.light),
+        home: Scaffold(
+            body: QuickActions([
+          for (final l in ['Scan', 'Add expense', 'Tax relief', 'All transactions'])
+            QuickAction(Icons.circle, l, () => opened.add(l)),
+        ]))));
+    for (final l in ['Scan', 'Add expense', 'Tax relief', 'All transactions']) {
+      await t.tap(find.text(l));
+      final size = t.getSize(find.ancestor(of: find.text(l), matching: find.byType(InkWell)));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    }
+    expect(opened, ['Scan', 'Add expense', 'Tax relief', 'All transactions']);
+  });
+
+  testWidgets('quick actions at the largest font size, 360 dp wide: no overflow', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+        theme: keihiTheme(KeihiColors.yellow, Brightness.dark),
+        home: MediaQuery(
+            data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(2)),
+            child: Scaffold(
+                body: QuickActions([
+              for (final l in ['Scan', 'Add expense', 'Tax relief', 'All transactions'])
+                QuickAction(Icons.circle, l, () {}),
+            ])))));
+    expect(t.takeException(), isNull);
   });
 }

@@ -1,8 +1,9 @@
-// The month's total spent and progress against the monthly budget, shown in the Ledger's header (on the brand gradient).
+// The month's total spent (counting up) and a ring for the monthly budget, shown in the Ledger's header (on the brand gradient).
 import 'package:flutter/material.dart';
 import '../models/month_stats.dart';
 import '../theme/keihi_theme.dart';
 import '../utils/format.dart';
+import 'count_up.dart';
 
 class BudgetCard extends StatelessWidget {
   final MonthStats st;
@@ -34,25 +35,26 @@ class BudgetCard extends StatelessWidget {
             Icon(Icons.chevron_right, color: muted),
           ]),
           const SizedBox(height: Space.xs),
-          // The most important number on the page: large, and it shrinks instead of being cut off at big font sizes.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(formatMoney(spent), style: money(tt.displayMedium)?.copyWith(color: brand.heroNumber)),
-          ),
-          Text(plural(st.count, 'receipt'), style: tt.bodyMedium?.copyWith(color: muted)),
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // The most important number on the page: large, counting up, and it shrinks instead of being cut off
+                // at big font sizes.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: CountUpMoney(spent, style: money(tt.displayMedium)?.copyWith(color: brand.heroNumber)),
+                ),
+                Text(plural(st.count, 'receipt'), style: tt.bodyMedium?.copyWith(color: muted)),
+              ]),
+            ),
+            if (budget > 0) ...[
+              const SizedBox(width: Space.m),
+              BudgetRing(spent: spent, budget: budget, color: over ? cs.error : brand.heroNumber, onHero: onHero),
+            ],
+          ]),
           const SizedBox(height: Space.m),
           if (budget > 0) ...[
-            ClipRRect(
-              borderRadius: Radii.small,
-              child: LinearProgressIndicator(
-                minHeight: 10,
-                value: (spent / budget).clamp(0, 1).toDouble(),
-                backgroundColor: onHero.withValues(alpha: 0.18),
-                color: over ? cs.error : brand.heroNumber,
-              ),
-            ),
-            const SizedBox(height: Space.s),
             Wrap(spacing: Space.m, runSpacing: Space.xs, alignment: WrapAlignment.spaceBetween, children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
                 if (over) ...[Icon(Icons.warning_amber_rounded, size: 18, color: onHero), const SizedBox(width: Space.xs)],
@@ -71,6 +73,59 @@ class BudgetCard extends StatelessWidget {
               label: const Text('Set a monthly budget'),
             ),
         ]),
+      ),
+    );
+  }
+}
+
+/// How much of the budget is used: a ring that fills as the month goes on (full, in the error colour, when over),
+/// with the percentage inside.
+class BudgetRing extends StatelessWidget {
+  final double spent, budget;
+  final Color color, onHero;
+  const BudgetRing({super.key, required this.spent, required this.budget, required this.color, required this.onHero});
+
+  static const size = 88.0;
+
+  /// The percentage of the budget used, rounded (it can go over 100).
+  static int percent(double spent, double budget) => budget <= 0 ? 0 : (spent / budget * 100).round();
+
+  @override
+  Widget build(BuildContext context) {
+    final fraction = budget <= 0 ? 0.0 : (spent / budget).clamp(0, 1).toDouble();
+    final pct = percent(spent, budget);
+    final tt = Theme.of(context).textTheme;
+    return Semantics(
+      label: 'Budget used: $pct%',
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: size,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: fraction),
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : CountUpMoney.duration,
+          curve: Motion.curve,
+          builder: (context, v, _) => Stack(fit: StackFit.expand, children: [
+            CircularProgressIndicator(
+              value: v,
+              strokeWidth: 9,
+              strokeCap: StrokeCap.round,
+              backgroundColor: onHero.withValues(alpha: 0.18),
+              color: color,
+            ),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(Space.m),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text('$pct%', style: money(tt.titleMedium)?.copyWith(color: onHero, fontWeight: FontWeight.w800)),
+                    Text('used', style: tt.labelSmall?.copyWith(color: onHero)),
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }
