@@ -1,6 +1,7 @@
 // Change password screen: re-checks the current password, then sets a new one.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../theme/keihi_theme.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/error_banner.dart';
 import 'auth_errors.dart';
@@ -82,7 +83,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           helperText: helper,
           errorText: error,
           errorMaxLines: 2,
-          border: const OutlineInputBorder(),
         ),
       );
 
@@ -90,7 +90,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Change password')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.all(Space.m), children: [
         _field(_current, 'Current password', _currentError),
         Align(
           alignment: Alignment.centerRight,
@@ -99,7 +99,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               child: const Text('Forgot current password?')),
         ),
         _field(_new, 'New password', _newError, helper: 'At least 6 characters'),
-        const SizedBox(height: 12),
+        const SizedBox(height: Space.m),
         _field(_confirm, 'Confirm new password', _confirmError, last: true),
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
@@ -110,9 +110,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         ),
         if (_error != null) ...[
           ErrorBanner(_error!),
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.m),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: Space.s),
         FilledButton(
           onPressed: _busy ? null : _save,
           child: _busy ? const ButtonSpinner() : const Text('Change password'),

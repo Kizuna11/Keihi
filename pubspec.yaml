@@ -31,6 +31,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # The app icon, also shown on the login screen.
+  assets:
+    - assets/icon/icon.png
   # Figtree (SIL Open Font License 1.1, see assets/fonts/OFL.txt), bundled so no font is downloaded at runtime.
   fonts:
     - family: Figtree

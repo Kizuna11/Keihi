@@ -2,6 +2,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../services/repo.dart';
+import '../../theme/keihi_theme.dart';
 import '../../widgets/error_banner.dart';
 import 'auth_errors.dart';
 
@@ -70,64 +71,64 @@ class _LoginScreenState extends State<LoginScreen> {
             tooltip: _showPass ? 'Hide password' : 'Show password',
             icon: Icon(_showPass ? Icons.visibility_off : Icons.visibility),
             onPressed: () => setState(() => _showPass = !_showPass),
-          ),
-          border: const OutlineInputBorder()));
+          )));
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const _AppHeader(),
-            const SizedBox(height: 32),
-            if (_register) ...[
+          padding: const EdgeInsets.all(Space.l),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const _AppHeader(),
+              const SizedBox(height: Space.xl),
+              if (_register) ...[
+                TextField(
+                    controller: _name,
+                    decoration: const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.person_outline))),
+                const SizedBox(height: Space.m),
+              ],
               TextField(
-                  controller: _name,
-                  decoration: const InputDecoration(
-                      labelText: 'Name', prefixIcon: Icon(Icons.person_outline), border: OutlineInputBorder())),
-              const SizedBox(height: 12),
-            ],
-            TextField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                onChanged: (_) => _clearErrors(),
-                decoration: InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: const Icon(Icons.email_outlined),
-                    errorText: _emailError,
-                    border: const OutlineInputBorder())),
-            const SizedBox(height: 12),
-            _passwordField(),
-            if (!_register)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                    onPressed: () => showResetPasswordDialog(context, _email.text),
-                    child: const Text('Forgot password?')),
-              )
-            else
-              const SizedBox(height: 12),
-            if (_error != null) ...[
-              ErrorBanner(_error!),
-              const SizedBox(height: 12),
-            ],
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                  onPressed: _busy ? null : _submit,
-                  child: _busy ? const ButtonSpinner() : Text(_register ? 'Register' : 'Log in')),
-            ),
-            TextButton(
-                onPressed: () => setState(() {
-                      _register = !_register;
-                      _emailError = _passError = _error = null;
-                    }),
-                child: Text(_register ? 'Have an account? Log in' : 'No account? Register')),
-          ]),
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: (_) => _clearErrors(),
+                  decoration: InputDecoration(
+                      labelText: 'Email',
+                      prefixIcon: const Icon(Icons.email_outlined),
+                      errorText: _emailError)),
+              const SizedBox(height: Space.m),
+              _passwordField(),
+              if (!_register)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                      onPressed: () => showResetPasswordDialog(context, _email.text),
+                      child: const Text('Forgot password?')),
+                )
+              else
+                const SizedBox(height: Space.m),
+              if (_error != null) ...[
+                ErrorBanner(_error!),
+                const SizedBox(height: Space.m),
+              ],
+              const SizedBox(height: Space.s),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                    onPressed: _busy ? null : _submit,
+                    child: _busy ? const ButtonSpinner() : Text(_register ? 'Register' : 'Log in')),
+              ),
+              TextButton(
+                  onPressed: () => setState(() {
+                        _register = !_register;
+                        _emailError = _passError = _error = null;
+                      }),
+                  child: Text(_register ? 'Have an account? Log in' : 'No account? Register')),
+            ]),
+          ),
         ),
       ),
     );
@@ -142,13 +143,21 @@ class _AppHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Column(children: [
-      CircleAvatar(
-          radius: 40,
-          backgroundColor: cs.primaryContainer,
-          child: Icon(Icons.receipt_long, size: 40, color: cs.onPrimaryContainer)),
-      const SizedBox(height: 16),
+      // The real app icon (decorative: the name below says what it is).
+      DecoratedBox(
+        decoration: BoxDecoration(borderRadius: Radii.large, boxShadow: Shadows.floating(Theme.of(context).brightness)),
+        child: ClipRRect(
+          borderRadius: Radii.large,
+          child: Image.asset('assets/icon/icon.png',
+              width: 96, height: 96, cacheWidth: 288, excludeFromSemantics: true),
+        ),
+      ),
+      const SizedBox(height: Space.m),
       Text('Keihi', style: Theme.of(context).textTheme.displaySmall),
-      Text('Track your spending from receipts', style: TextStyle(color: cs.onSurfaceVariant)),
+      const SizedBox(height: Space.xs),
+      Text('Track your spending from receipts',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
     ]);
   }
 }

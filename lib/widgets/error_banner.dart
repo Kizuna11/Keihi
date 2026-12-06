@@ -1,5 +1,6 @@
 // Form feedback shared by the login and change-password screens: a red error box and a button spinner.
 import 'package:flutter/material.dart';
+import '../theme/keihi_theme.dart';
 
 /// Full-width red box with an error icon and [message].
 class ErrorBanner extends StatelessWidget {
@@ -11,11 +12,11 @@ class ErrorBanner extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: cs.errorContainer, borderRadius: BorderRadius.circular(12)),
+      padding: const EdgeInsets.all(Space.m),
+      decoration: BoxDecoration(color: cs.errorContainer, borderRadius: Radii.small),
       child: Row(children: [
         Icon(Icons.error_outline, color: cs.onErrorContainer),
-        const SizedBox(width: 8),
+        const SizedBox(width: Space.s),
         Expanded(child: Text(message, style: TextStyle(color: cs.onErrorContainer))),
       ]),
     );
