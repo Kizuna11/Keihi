@@ -1,6 +1,7 @@
 // The "‹ November 2026 ›" bar and its month-grid picker, used on the ledger and transactions pages.
 import 'package:flutter/material.dart';
 import '../models/month_stats.dart';
+import '../theme/keihi_theme.dart';
 import '../utils/format.dart';
 
 /// Grid of months for one year, with arrows to change year. Months after this one are disabled.
@@ -61,30 +62,40 @@ class MonthBar extends StatelessWidget {
   final DateTime? month;
   final ValueChanged<DateTime?> onChanged;
   final bool allowAll;
-  const MonthBar({super.key, required this.month, required this.onChanged, this.allowAll = false});
+  final Color? foreground; // text and arrows, e.g. dark text on the Ledger's yellow header
+  const MonthBar(
+      {super.key, required this.month, required this.onChanged, this.allowAll = false, this.foreground});
 
   @override
   Widget build(BuildContext context) {
     final m = month;
     final now = monthOf(DateTime.now());
+    final fg = foreground;
+    final arrowStyle = fg == null
+        ? null
+        : IconButton.styleFrom(foregroundColor: fg, disabledForegroundColor: fg.withValues(alpha: 0.38));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      padding: const EdgeInsets.fromLTRB(Space.s, 0, Space.s, Space.s),
       child: Row(children: [
         IconButton(
+            style: arrowStyle,
             tooltip: 'Previous month',
             onPressed: m == null ? null : () => onChanged(DateTime(m.year, m.month - 1)),
             icon: const Icon(Icons.chevron_left)),
         Expanded(
           child: TextButton.icon(
+            style: fg == null ? null : TextButton.styleFrom(foregroundColor: fg),
             onPressed: () async {
               final d = await pickMonth(context, m, allowAll: allowAll);
               if (d != null) onChanged(d.year == 0 ? null : d);
             },
             icon: const Icon(Icons.calendar_month),
-            label: Text(m == null ? 'All time' : monthLabel(m), style: Theme.of(context).textTheme.titleMedium),
+            label: Text(m == null ? 'All time' : monthLabel(m),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(color: fg)),
           ),
         ),
         IconButton(
+            style: arrowStyle,
             tooltip: 'Next month',
             onPressed: m == null || !m.isBefore(now) ? null : () => onChanged(DateTime(m.year, m.month + 1)),
             icon: const Icon(Icons.chevron_right)),

@@ -1,6 +1,7 @@
 // Pie chart and list of spending by category for one month (ledger dashboard).
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import '../theme/keihi_theme.dart';
 import '../models/month_stats.dart';
 import '../utils/format.dart';
 import 'category_style.dart';
@@ -24,20 +25,21 @@ class CategoryCard extends StatelessWidget {
               PieChartSectionData(value: e.value, color: categoryColor(e.key), radius: 24, showTitle: false),
           ])),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: Space.m),
         Expanded(
           child: Column(children: [
             for (final e in cats)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: Space.xs),
                 child: Row(children: [
                   CategoryIcon(e.key),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Space.s),
                   Expanded(child: Text(e.key)),
                   Text('${(e.value / st.total * 100).round()}%',
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
-                  const SizedBox(width: 8),
-                  Text(formatMoney(e.value), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      style: money(Theme.of(context).textTheme.labelMedium)
+                          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  const SizedBox(width: Space.s),
+                  Text(formatMoney(e.value), style: money(const TextStyle(fontWeight: FontWeight.w600))),
                 ]),
               ),
           ]),

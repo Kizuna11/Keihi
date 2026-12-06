@@ -1,5 +1,6 @@
 // One transaction row in a list: tap to edit, swipe left to delete (with Undo).
 import 'package:flutter/material.dart';
+import '../theme/keihi_theme.dart';
 import '../models/txn.dart';
 import '../screens/ledger/relief_page.dart';
 import '../screens/scan/review_page.dart';
@@ -20,9 +21,9 @@ class TransactionTile extends StatelessWidget {
         direction: DismissDirection.endToStart,
         background: Container(
           alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 16),
-          decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(12)),
-          child: const Icon(Icons.delete, color: Colors.white),
+          padding: const EdgeInsets.only(right: Space.m),
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.error, borderRadius: Radii.small),
+          child: Icon(Icons.delete, color: Theme.of(context).colorScheme.onError),
         ),
         onDismissed: (_) {
           Repo.remove(t.id!);
@@ -48,7 +49,7 @@ class TransactionTile extends StatelessWidget {
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             if (hasRelief(t)) _ReliefChips(t),
           ]),
-          trailing: Text(formatMoney(t.amount), style: const TextStyle(fontWeight: FontWeight.w600)),
+          trailing: Text(formatMoney(t.amount), style: money(Theme.of(context).textTheme.titleSmall)),
         ),
       );
 }
@@ -63,10 +64,10 @@ class TxnTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = color ?? Theme.of(context).colorScheme.outline;
     return Container(
-      margin: const EdgeInsets.only(left: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(border: Border.all(color: c), borderRadius: BorderRadius.circular(8)),
-      child: Text(text, style: TextStyle(fontSize: 11, color: c)),
+      margin: const EdgeInsets.only(left: Space.s),
+      padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 1),
+      decoration: BoxDecoration(border: Border.all(color: c), borderRadius: Radii.small),
+      child: Text(text, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: c)),
     );
   }
 }
@@ -82,15 +83,15 @@ class _ReliefChips extends StatelessWidget {
     final chips = reliefChips(t);
     void open() => openPage(context, ReliefPage(year: t.date.year));
     Widget chip(String text, {IconData? icon}) => InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: Radii.small,
           onTap: open,
           child: Container(
-            margin: const EdgeInsets.only(top: 4, right: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: BorderRadius.circular(8)),
+            margin: const EdgeInsets.only(top: Space.xs, right: Space.s),
+            padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 2),
+            decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: Radii.small),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[Icon(icon, size: 12, color: cs.onSecondaryContainer), const SizedBox(width: 3)],
-              Text(text, style: TextStyle(fontSize: 11, color: cs.onSecondaryContainer)),
+              if (icon != null) ...[Icon(icon, size: 14, color: cs.onSecondaryContainer), const SizedBox(width: Space.xs)],
+              Text(text, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: cs.onSecondaryContainer)),
             ]),
           ),
         );

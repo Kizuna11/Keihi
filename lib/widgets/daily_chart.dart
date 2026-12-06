@@ -2,6 +2,7 @@
 import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import '../theme/keihi_theme.dart';
 import '../models/month_stats.dart';
 import '../utils/format.dart';
 import 'section_card.dart';
@@ -19,7 +20,7 @@ class DailyChart extends StatelessWidget {
     final month = st.month;
     final highlight = st.isCurrent ? DateTime.now().day : st.topDay;
     final maxY = math.max(10.0, daily.reduce(math.max) * 1.2);
-    final label = TextStyle(fontSize: 10, color: cs.onSurfaceVariant);
+    final label = money(Theme.of(context).textTheme.labelSmall)!.copyWith(color: cs.onSurfaceVariant);
     return SectionCard(
       title: 'Daily spending in ${monthLabel(month)}',
       child: SizedBox(
@@ -59,7 +60,7 @@ class DailyChart extends StatelessWidget {
               getTooltipColor: (_) => cs.inverseSurface,
               getTooltipItem: (g, _, rod, _) => BarTooltipItem(
                   '${g.x} ${shortMonthName(month.month)}\n${formatMoney(rod.toY)}',
-                  TextStyle(color: cs.onInverseSurface, fontSize: 12)),
+                  money(Theme.of(context).textTheme.labelMedium)!.copyWith(color: cs.onInverseSurface)),
             ),
           ),
           barGroups: [
@@ -68,7 +69,7 @@ class DailyChart extends StatelessWidget {
                 BarChartRodData(
                   toY: daily[i],
                   width: 6,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(Space.xs)),
                   color: i + 1 == highlight ? cs.primary : cs.primary.withValues(alpha: 0.45),
                 ),
               ]),

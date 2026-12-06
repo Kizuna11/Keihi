@@ -1,6 +1,7 @@
-// The coloured card with the month's total spent and progress against the monthly budget.
+// The month's total spent and progress against the monthly budget, shown in the Ledger's header (on the brand gradient).
 import 'package:flutter/material.dart';
 import '../models/month_stats.dart';
+import '../theme/keihi_theme.dart';
 import '../utils/format.dart';
 
 class BudgetCard extends StatelessWidget {
@@ -14,69 +15,62 @@ class BudgetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
+    final brand = context.brand;
     final spent = st.total;
     final over = budget > 0 && spent > budget;
-    final onCard = cs.onPrimary;
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Ink(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-                colors: [cs.primary, Color.lerp(cs.primary, cs.tertiary, 0.6)!],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(
-                child: Text(st.isCurrent ? 'Total spent this month' : 'Total spent in ${monthLabel(st.month)}',
-                    style: tt.titleSmall?.copyWith(color: onCard.withValues(alpha: 0.85))),
-              ),
-              Icon(Icons.chevron_right, color: onCard.withValues(alpha: 0.85)),
-            ]),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(formatMoney(spent),
-                  style: tt.displaySmall?.copyWith(color: onCard, fontWeight: FontWeight.bold)),
+    final onHero = brand.onHero;
+    final muted = onHero.withValues(alpha: 0.8);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: Radii.medium,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+              child: Text(st.isCurrent ? 'Total spent this month' : 'Total spent in ${monthLabel(st.month)}',
+                  style: tt.titleSmall?.copyWith(color: muted)),
             ),
-            Text(plural(st.count, 'receipt'),
-                style: tt.bodySmall?.copyWith(color: onCard.withValues(alpha: 0.85))),
-            const SizedBox(height: 16),
-            if (budget > 0) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  minHeight: 10,
-                  value: (spent / budget).clamp(0, 1).toDouble(),
-                  backgroundColor: onCard.withValues(alpha: 0.25),
-                  color: over ? Colors.redAccent : onCard,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(
-                  child: Text(
-                      over ? '${formatMoney(spent - budget)} over budget' : '${formatMoney(budget - spent)} left',
-                      style: tt.bodyMedium?.copyWith(color: onCard, fontWeight: FontWeight.w600)),
-                ),
-                Text('Budget ${formatMoney(budget)}',
-                    style: tt.bodySmall?.copyWith(color: onCard.withValues(alpha: 0.85))),
-              ]),
-            ] else
-              OutlinedButton.icon(
-                onPressed: onSetBudget,
-                style: OutlinedButton.styleFrom(foregroundColor: onCard, side: BorderSide(color: onCard)),
-                icon: const Icon(Icons.savings_outlined),
-                label: const Text('Set a monthly budget'),
-              ),
+            Icon(Icons.chevron_right, color: muted),
           ]),
-        ),
+          const SizedBox(height: Space.xs),
+          // The most important number on the page: large, and it shrinks instead of being cut off at big font sizes.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(formatMoney(spent), style: money(tt.displayMedium)?.copyWith(color: brand.heroNumber)),
+          ),
+          Text(plural(st.count, 'receipt'), style: tt.bodyMedium?.copyWith(color: muted)),
+          const SizedBox(height: Space.m),
+          if (budget > 0) ...[
+            ClipRRect(
+              borderRadius: Radii.small,
+              child: LinearProgressIndicator(
+                minHeight: 10,
+                value: (spent / budget).clamp(0, 1).toDouble(),
+                backgroundColor: onHero.withValues(alpha: 0.18),
+                color: over ? cs.error : brand.heroNumber,
+              ),
+            ),
+            const SizedBox(height: Space.s),
+            Wrap(spacing: Space.m, runSpacing: Space.xs, alignment: WrapAlignment.spaceBetween, children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                if (over) ...[Icon(Icons.warning_amber_rounded, size: 18, color: onHero), const SizedBox(width: Space.xs)],
+                Flexible(
+                  child: Text(over ? '${formatMoney(spent - budget)} over budget' : '${formatMoney(budget - spent)} left',
+                      style: money(tt.bodyMedium)?.copyWith(color: onHero, fontWeight: FontWeight.w700)),
+                ),
+              ]),
+              Text('Budget ${formatMoney(budget)}', style: money(tt.bodyMedium)?.copyWith(color: muted)),
+            ]),
+          ] else
+            OutlinedButton.icon(
+              onPressed: onSetBudget,
+              style: OutlinedButton.styleFrom(foregroundColor: onHero, side: BorderSide(color: onHero)),
+              icon: const Icon(Icons.savings_outlined),
+              label: const Text('Set a monthly budget'),
+            ),
+        ]),
       ),
     );
   }

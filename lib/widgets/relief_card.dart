@@ -1,5 +1,6 @@
 // Tax relief (LHDN) widgets: per-relief progress bar and the dashboard's yearly relief card.
 import 'package:flutter/material.dart';
+import '../theme/keihi_theme.dart';
 import '../models/relief.dart';
 import '../models/txn.dart';
 import '../screens/ledger/relief_page.dart';
@@ -30,18 +31,18 @@ class ReliefBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final full = claimed >= r.limit;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: Space.s),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Icon(reliefIcon(r.key), size: 18, color: cs.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: Space.s),
           Expanded(child: Text(r.key)),
           Text('${formatMoney(claimed)} / ${formatMoney(r.limit)}',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: full ? cs.tertiary : null)),
+              style: money(Theme.of(context).textTheme.labelMedium)?.copyWith(color: full ? cs.tertiary : null)),
         ]),
-        const SizedBox(height: 4),
+        const SizedBox(height: Space.xs),
         ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: Radii.small,
           child: LinearProgressIndicator(
               minHeight: 6, value: (claimed / r.limit).clamp(0, 1).toDouble(), color: full ? cs.tertiary : null),
         ),
@@ -74,7 +75,7 @@ class ReliefCard extends StatelessWidget {
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${formatMoney(total)} in receipts you may be able to claim',
                   style: const TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
+              const SizedBox(height: Space.xs),
               for (final r in reliefsToShow(ReliefRules.current.reliefs, sums.keys))
                 if ((sums[r.key] ?? 0) > 0) ReliefBar(r, sums[r.key]!),
             ]),

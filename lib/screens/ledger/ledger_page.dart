@@ -1,8 +1,10 @@
 // UC02: Financial ledger dashboard: month total, budget, stats, categories, tax relief and recent transactions.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../models/month_stats.dart';
 import '../../models/txn.dart';
 import '../../services/repo.dart';
+import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/budget_card.dart';
 import '../../widgets/category_card.dart';
@@ -29,58 +31,136 @@ class _LedgerPageState extends State<LedgerPage> {
   DateTime _month = monthOf(DateTime.now());
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The header runs under the status bar, so its icons follow the header's brightness.
+      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
         // UC07 (manual entry): add an expense without a receipt.
         floatingActionButton: FloatingActionButton.extended(
             heroTag: 'addExpense',
             onPressed: () => openPage(context, const ReviewPage.manual()),
             icon: const Icon(Icons.add),
             label: const Text('Add expense')),
-        body: SafeArea(
-          child: StreamBuilder<Map<String, dynamic>>(
-            stream: Repo.profile(),
-            builder: (c, p) => StreamBuilder<List<Txn>>(
-              stream: Repo.txns(),
-              builder: (c, s) {
-                if (s.hasError) return Center(child: Text('Failed to load: ${s.error}'));
-                if (!s.hasData) return const Center(child: CircularProgressIndicator());
-                final all = s.data!;
-                final st = MonthStats(all, _month, DateTime.now());
-                final budget = ((p.data?['monthlyBudget']) as num?)?.toDouble() ?? 0;
-                final name = (p.data?['name'] ?? '') as String;
-                void seeAll() =>
-                    openPage(context, TransactionsPage(month: _month));
-                return ListView(padding: const EdgeInsets.only(bottom: 88), children: [
-                  ListTile(
-                    contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    leading: GestureDetector(onTap: widget.onProfile, child: ProfileAvatar(p.data, radius: 22)),
-                    title: Text(name.isEmpty ? 'Hi there' : 'Hi, $name',
-                        style: Theme.of(context).textTheme.titleLarge),
-                  ),
-                  MonthBar(month: _month, onChanged: (m) => setState(() => _month = m!)),
+        body: StreamBuilder<Map<String, dynamic>>(
+          stream: Repo.profile(),
+          builder: (c, p) => StreamBuilder<List<Txn>>(
+            stream: Repo.txns(),
+            builder: (c, s) {
+              if (s.hasError) return SafeArea(child: Center(child: Text('Failed to load: ${s.error}')));
+              if (!s.hasData) return const Center(child: CircularProgressIndicator());
+              final all = s.data!;
+              final st = MonthStats(all, _month, DateTime.now());
+              final budget = ((p.data?['monthlyBudget']) as num?)?.toDouble() ?? 0;
+              final name = (p.data?['name'] ?? '') as String;
+              void seeAll() => openPage(context, TransactionsPage(month: _month));
+              return ListView(padding: EdgeInsets.zero, children: [
+                // Header: who, which month, and the month total first.
+                _Hero(children: [
+                  _Greeting(name: name, profile: p.data, onProfile: widget.onProfile),
+                  MonthBar(
+                      month: _month,
+                      onChanged: (m) => setState(() => _month = m!),
+                      foreground: context.brand.onHero),
                   BudgetCard(st: st, budget: budget, onSetBudget: widget.onProfile, onTap: seeAll),
-                  StatGrid(st),
-                  if (st.total > 0) CategoryCard(st),
-                  ReliefCard(all: all, year: _month.year),
-                  SectionCard(
-                    title: st.isCurrent ? 'Recent transactions' : 'Transactions in ${monthNames[_month.month - 1]}',
-                    trailing: st.count > 0 ? TextButton(onPressed: seeAll, child: const Text('See all')) : null,
-                    child: all.isEmpty
-                        ? _EmptyTxns(onScan: widget.onScan)
-                        : st.txns.isEmpty
-                            ? Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 8),
-                                child: Text('No transactions in ${monthLabel(_month)}.',
-                                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)))
-                            : Column(children: [for (final t in st.txns.take(5)) TransactionTile(t)]),
-                  ),
-                  if (st.total > 0) DailyChart(st),
-                ]);
-              },
-            ),
+                ]),
+                // The rest sits on a rounded sheet that overlaps the header.
+                Transform.translate(
+                  offset: const Offset(0, -Radii.l),
+                  child: _Sheet(children: [
+                    StatGrid(st),
+                    SectionCard(
+                      title: st.isCurrent ? 'Recent transactions' : 'Transactions in ${monthNames[_month.month - 1]}',
+                      trailing: st.count > 0 ? TextButton(onPressed: seeAll, child: const Text('See all')) : null,
+                      child: all.isEmpty
+                          ? _EmptyTxns(onScan: widget.onScan)
+                          : st.txns.isEmpty
+                              ? Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: Space.s),
+                                  child: Text('No transactions in ${monthLabel(_month)}.',
+                                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)))
+                              : Column(children: [for (final t in st.txns.take(5)) TransactionTile(t)]),
+                    ),
+                    if (st.total > 0) DailyChart(st),
+                    if (st.total > 0) CategoryCard(st),
+                    ReliefCard(all: all, year: _month.year),
+                  ]),
+                ),
+              ]);
+            },
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The brand gradient behind the greeting, month picker and month total. It starts under the status bar.
+class _Hero extends StatelessWidget {
+  final List<Widget> children;
+  const _Hero({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = context.brand;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: brand.hero, begin: Alignment.topLeft, end: Alignment.bottomRight),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            Space.s, MediaQuery.paddingOf(context).top + Space.s, Space.s, Space.l + Radii.l),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      ),
+    );
+  }
+}
+
+/// Rounded surface holding the stats, transactions and charts. The bottom padding keeps the last card clear of
+/// the floating button and the navigation.
+class _Sheet extends StatelessWidget {
+  final List<Widget> children;
+  const _Sheet({required this.children});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: Radii.sheetTop),
+        padding: EdgeInsets.only(top: Space.l, bottom: Space.navClearance + MediaQuery.paddingOf(context).bottom),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
       );
+}
+
+/// Profile photo (opens Profile) and "Hi, name".
+class _Greeting extends StatelessWidget {
+  final String name;
+  final Map<String, dynamic>? profile;
+  final VoidCallback onProfile;
+  const _Greeting({required this.name, required this.profile, required this.onProfile});
+
+  @override
+  Widget build(BuildContext context) {
+    final onHero = context.brand.onHero;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.s),
+      child: Row(children: [
+        Semantics(
+          button: true,
+          label: 'Profile',
+          child: InkResponse(
+            onTap: onProfile,
+            radius: 28,
+            child: Padding(padding: const EdgeInsets.all(Space.xs), child: ProfileAvatar(profile, radius: 22)),
+          ),
+        ),
+        const SizedBox(width: Space.s),
+        Expanded(
+          child: Text(name.isEmpty ? 'Hi there' : 'Hi, $name',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(color: onHero)),
+        ),
+      ]),
+    );
+  }
 }
 
 class _EmptyTxns extends StatelessWidget {
@@ -89,13 +169,13 @@ class _EmptyTxns extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: Space.m),
         child: Center(
           child: Column(children: [
             Icon(Icons.receipt_long_outlined, size: 48, color: Theme.of(context).colorScheme.outline),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.s),
             const Text('No transactions yet'),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.s),
             FilledButton.tonalIcon(
                 onPressed: onScan, icon: const Icon(Icons.document_scanner), label: const Text('Scan a receipt')),
           ]),
