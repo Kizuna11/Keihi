@@ -12,10 +12,10 @@ class FloatingNav extends StatelessWidget {
   final ValueChanged<int> onSelected;
   const FloatingNav({super.key, required this.selectedIndex, required this.onSelected});
 
-  static const _pillHeight = 64.0, _scanSize = 64.0;
+  static const _pillHeight = 60.0, _scanSize = 60.0;
 
   /// Every label sits this far above the pill's bottom edge, so all three share one baseline.
-  static const labelBottom = Space.s, labelHeight = 16.0, _labelGap = 2.0;
+  static const labelBottom = 6.0, labelHeight = 16.0, _labelGap = 2.0;
 
   /// How far the Scan circle rises above the pill: it ends just above the labels, so its own label is never
   /// covered.
@@ -39,7 +39,7 @@ class FloatingNav extends StatelessWidget {
               decoration: BoxDecoration(
                 color: dark ? cs.surfaceContainerHigh : cs.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(_pillHeight / 2),
-                boxShadow: Shadows.floating(Theme.of(context).brightness),
+                boxShadow: Shadows.subtle(Theme.of(context).brightness),
                 border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
               ),
               child: Row(children: [
@@ -179,7 +179,7 @@ class _ScanButton extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            boxShadow: Shadows.floating(Theme.of(context).brightness),
+            boxShadow: Shadows.subtle(Theme.of(context).brightness),
             // A ring in the page colour separates the button from the pill; it turns dark when Scan is the open tab.
             border: Border.all(color: selected ? cs.onSurface : cs.surface, width: 3),
           ),

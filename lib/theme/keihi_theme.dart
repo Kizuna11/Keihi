@@ -43,6 +43,11 @@ abstract final class Shadows {
           BoxShadow(color: Color(0x0D3F3D3B), offset: Offset(0, 1), blurRadius: 4),
         ]
       : const [BoxShadow(color: Color(0x66000000), offset: Offset(0, 6), blurRadius: 20)];
+
+  /// A lighter one for the navigation dock: it only needs to lift off the page a little.
+  static List<BoxShadow> subtle(Brightness b) => b == Brightness.light
+      ? const [BoxShadow(color: Color(0x123F3D3B), offset: Offset(0, 2), blurRadius: 12)]
+      : const [BoxShadow(color: Color(0x40000000), offset: Offset(0, 2), blurRadius: 12)];
 }
 
 /// Durations for the few animations (sheets, nav highlight, collapsible areas).
