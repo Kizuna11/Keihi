@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/repo.dart';
 import '../../theme/keihi_theme.dart';
 import '../../widgets/mascot.dart';
+import '../../widgets/motion.dart';
 
 /// Whether the intro has been shown on this account: the optional profile field `onboardingDone`. Missing (older
 /// accounts and new ones) means not shown yet.
@@ -127,13 +128,15 @@ class _IntroPageState extends State<IntroPage> {
                   ),
                 ),
                 const SizedBox(height: Space.l),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                        backgroundColor: brand.fill, foregroundColor: brand.onFill, minimumSize: const Size(48, 56)),
-                    onPressed: _next,
-                    child: Text(_last ? 'Get started' : 'Next'),
+                PressScale(
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: brand.fill, foregroundColor: brand.onFill, minimumSize: const Size(48, 56)),
+                      onPressed: _next,
+                      child: Text(_last ? 'Get started' : 'Next'),
+                    ),
                   ),
                 ),
               ]),

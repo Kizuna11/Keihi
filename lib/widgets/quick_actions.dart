@@ -1,6 +1,7 @@
 // The Ledger's row of quick-action tiles: Scan, Add expense, Tax relief and All transactions (existing screens).
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
+import 'motion.dart';
 
 class QuickAction {
   final IconData icon;
@@ -28,22 +29,24 @@ class QuickActions extends StatelessWidget {
               button: true,
               label: a.label,
               excludeSemantics: true,
-              child: InkWell(
-                onTap: a.onTap,
-                borderRadius: Radii.small,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Space.s, horizontal: Space.xs),
-                    child: Column(children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: Radii.small),
-                        child: SizedBox.square(
-                            dimension: 48, child: Icon(a.icon, color: cs.onPrimaryContainer)),
-                      ),
-                      const SizedBox(height: Space.s),
-                      Text(a.label, textAlign: TextAlign.center, style: tt.labelMedium?.copyWith(color: cs.onSurface)),
-                    ]),
+              child: PressScale(
+                child: InkWell(
+                  onTap: a.onTap,
+                  borderRadius: Radii.small,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Space.s, horizontal: Space.xs),
+                      child: Column(children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: Radii.small),
+                          child: SizedBox.square(
+                              dimension: 48, child: Icon(a.icon, color: cs.onPrimaryContainer)),
+                        ),
+                        const SizedBox(height: Space.s),
+                        Text(a.label, textAlign: TextAlign.center, style: tt.labelMedium?.copyWith(color: cs.onSurface)),
+                      ]),
+                    ),
                   ),
                 ),
               ),

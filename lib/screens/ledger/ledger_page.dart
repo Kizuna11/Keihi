@@ -13,6 +13,7 @@ import '../../widgets/daily_chart.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/month_bar.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/quick_actions.dart';
 import '../../widgets/relief_card.dart';
@@ -108,14 +109,23 @@ class _LedgerPageState extends State<LedgerPage> {
                         SectionCard(
                           title: st.isCurrent ? 'Recent transactions' : 'Transactions in ${monthNames[_month.month - 1]}',
                           trailing: st.count > 0 ? TextButton(onPressed: seeAll, child: const Text('See all')) : null,
-                          child: all.isEmpty
-                              ? _EmptyTxns(onScan: widget.onScan)
-                              : st.txns.isEmpty
-                                  ? Padding(
-                                      padding: const EdgeInsets.symmetric(vertical: Space.s),
-                                      child: Text('No transactions in ${monthLabel(_month)}.',
-                                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)))
-                                  : Column(children: [for (final t in st.txns.take(5)) TransactionTile(t)]),
+                          // Fades between empty, nothing this month and the list; the rows come in one after another.
+                          child: FadeSwitcher(
+                            child: all.isEmpty
+                                ? _EmptyTxns(key: const ValueKey('empty'), onScan: widget.onScan)
+                                : st.txns.isEmpty
+                                    ? Padding(
+                                        key: const ValueKey('none'),
+                                        padding: const EdgeInsets.symmetric(vertical: Space.s),
+                                        child: Text('No transactions in ${monthLabel(_month)}.',
+                                            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)))
+                                    : StaggerScope(
+                                        key: ValueKey(_month),
+                                        child: Column(children: [
+                                          for (final (i, t) in st.txns.take(5).indexed)
+                                            Stagger(index: i, child: TransactionTile(t)),
+                                        ])),
+                          ),
                         ),
                         if (st.total > 0) DailyChart(st),
                         if (st.total > 0) CategoryCard(st),
@@ -208,7 +218,7 @@ class _Greeting extends StatelessWidget {
 
 class _EmptyTxns extends StatelessWidget {
   final VoidCallback onScan;
-  const _EmptyTxns({required this.onScan});
+  const _EmptyTxns({super.key, required this.onScan});
 
   @override
   Widget build(BuildContext context) => Padding(

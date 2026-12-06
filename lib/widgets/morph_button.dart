@@ -1,6 +1,7 @@
 // A full-width main button that shrinks into a round spinner while its action runs and turns into a check when it succeeds.
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
+import 'motion.dart';
 
 enum MorphState { idle, busy, done }
 
@@ -49,23 +50,25 @@ class MorphButton extends StatelessWidget {
           curve: Motion.curve,
           // Only the width animates; the height is 56 dp in every state (more if a large font needs it).
           width: idle ? c.maxWidth : circle,
-          child: FilledButton(
-            onPressed: idle ? onPressed : null,
-            style: FilledButton.styleFrom(
-              // Keep the brand colour while busy and done, so the button visibly changes shape, not colour.
-              disabledBackgroundColor: idle ? null : brand.fill,
-              disabledForegroundColor: idle ? null : brand.onFill,
-              padding: idle ? null : EdgeInsets.zero,
-              minimumSize: const Size(circle, circle),
-            ),
-            child: AnimatedSwitcher(
-              duration: duration,
-              // While the button narrows, the outgoing label shrinks instead of overflowing.
-              layoutBuilder: (current, previous) => Stack(alignment: Alignment.center, children: [
-                for (final p in previous) FittedBox(fit: BoxFit.scaleDown, child: p),
-                ?current,
-              ]),
-              child: child,
+          child: PressScale(
+            child: FilledButton(
+              onPressed: idle ? onPressed : null,
+              style: FilledButton.styleFrom(
+                // Keep the brand colour while busy and done, so the button visibly changes shape, not colour.
+                disabledBackgroundColor: idle ? null : brand.fill,
+                disabledForegroundColor: idle ? null : brand.onFill,
+                padding: idle ? null : EdgeInsets.zero,
+                minimumSize: const Size(circle, circle),
+              ),
+              child: AnimatedSwitcher(
+                duration: duration,
+                // While the button narrows, the outgoing label shrinks instead of overflowing.
+                layoutBuilder: (current, previous) => Stack(alignment: Alignment.center, children: [
+                  for (final p in previous) FittedBox(fit: BoxFit.scaleDown, child: p),
+                  ?current,
+                ]),
+                child: child,
+              ),
             ),
           ),
         ),

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
 import 'coin_pop.dart';
+import 'motion.dart';
 
 /// Same three destinations as the old bottom bar: 0 Ledger, 1 Scan, 2 Profile.
 /// Its height includes the raised Scan button, so a Scaffold with `extendBody: true` gives pages the right bottom
@@ -153,24 +154,27 @@ class _ScanButton extends StatelessWidget {
       selected: selected,
       label: 'Scan',
       excludeSemantics: true,
-      child: AnimatedContainer(
-        duration: Motion.medium,
-        curve: Motion.curve,
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: Shadows.floating(Theme.of(context).brightness),
-          // A ring in the page colour separates the button from the pill; it turns dark when Scan is the open tab.
-          border: Border.all(color: selected ? cs.onSurface : cs.surface, width: 3),
-        ),
-        child: Material(
-          color: brand.fill,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Icon(Icons.document_scanner, color: brand.onFill, size: 28),
+      child: PressScale(
+        scale: 0.92,
+        child: AnimatedContainer(
+          duration: Motion.medium,
+          curve: Motion.curve,
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: Shadows.floating(Theme.of(context).brightness),
+            // A ring in the page colour separates the button from the pill; it turns dark when Scan is the open tab.
+            border: Border.all(color: selected ? cs.onSurface : cs.surface, width: 3),
+          ),
+          child: Material(
+            color: brand.fill,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Icon(Icons.document_scanner, color: brand.onFill, size: 28),
+            ),
           ),
         ),
       ),

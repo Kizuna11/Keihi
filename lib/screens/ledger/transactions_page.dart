@@ -10,6 +10,7 @@ import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/month_bar.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/transaction_tile.dart';
 
 /// Transactions filtered by month (or all time) and category, with the total for the filter at the top.
@@ -35,7 +36,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
       body: StreamBuilder<List<Txn>>(
         stream: Repo.txns(),
         builder: (c, s) {
-          if (!s.hasData) return const Center(child: CircularProgressIndicator());
+          // Loading fades into the list (both are FadeSwitchers here, with different keys).
+          if (!s.hasData) {
+            return const FadeSwitcher(child: Center(key: ValueKey('loading'), child: CircularProgressIndicator()));
+          }
           final m = _month;
           final inPeriod = m == null ? s.data! : s.data!.where((t) => isInMonth(t, m)).toList();
           final categories = {for (final t in inPeriod) t.category}.toList()..sort();
@@ -45,51 +49,66 @@ class _TransactionsPageState extends State<TransactionsPage> {
           // The total card below adds up exactly this list, so its totals follow every filter.
           final list = _reliefOnly ? withRelief(reviewed) : reviewed;
           final anyRelief = inPeriod.any(hasRelief);
-          return ListView(padding: EdgeInsets.only(bottom: Space.l + MediaQuery.paddingOf(context).bottom), children: [
-            MonthBar(
-                month: m,
-                allowAll: true,
-                onChanged: (v) => setState(() {
-                      _month = v;
-                      _category = null;
-                    })),
-            _TotalCard(list: list, category: _category),
-            if (toReview.isNotEmpty || _reviewOnly || anyRelief || _reliefOnly)
-              _ExtraFilters(chips: [
-                if (toReview.isNotEmpty || _reviewOnly)
-                  FilterChip(
-                    avatar: const Icon(Icons.flag_outlined, size: 18),
-                    label: Text('Needs review (${toReview.length})'),
-                    selected: _reviewOnly,
-                    onSelected: (v) => setState(() => _reviewOnly = v),
-                  ),
-                if (anyRelief || _reliefOnly)
-                  FilterChip(
-                    avatar: const Icon(Icons.volunteer_activism_outlined, size: 18),
-                    label: const Text('Tax relief'),
-                    selected: _reliefOnly,
-                    onSelected: (v) => setState(() => _reliefOnly = v),
-                  ),
-              ]),
-            if (categories.length > 1)
-              _CategoryFilter(
-                  categories: categories, selected: _category, onSelected: (k) => setState(() => _category = k)),
-            if (list.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(Space.xl),
-                child: Column(children: [
-                  const Mascot(size: 80, expression: MascotExpression.sleepy),
-                  const SizedBox(height: Space.m),
-                  Text('No transactions in ${m == null ? 'your ledger' : monthLabel(m)}.',
-                      textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
-                ]),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                child: Column(children: [for (final t in list) TransactionTile(t)]),
-              ),
-          ]);
+          return FadeSwitcher(
+            child: ListView(
+              key: const ValueKey('content'),
+              padding: EdgeInsets.only(bottom: Space.l + MediaQuery.paddingOf(context).bottom),
+              children: [
+                MonthBar(
+                    month: m,
+                    allowAll: true,
+                    onChanged: (v) => setState(() {
+                          _month = v;
+                          _category = null;
+                        })),
+                _TotalCard(list: list, category: _category),
+                if (toReview.isNotEmpty || _reviewOnly || anyRelief || _reliefOnly)
+                  _ExtraFilters(chips: [
+                    if (toReview.isNotEmpty || _reviewOnly)
+                      FilterChip(
+                        avatar: const Icon(Icons.flag_outlined, size: 18),
+                        label: Text('Needs review (${toReview.length})'),
+                        selected: _reviewOnly,
+                        onSelected: (v) => setState(() => _reviewOnly = v),
+                      ),
+                    if (anyRelief || _reliefOnly)
+                      FilterChip(
+                        avatar: const Icon(Icons.volunteer_activism_outlined, size: 18),
+                        label: const Text('Tax relief'),
+                        selected: _reliefOnly,
+                        onSelected: (v) => setState(() => _reliefOnly = v),
+                      ),
+                  ]),
+                if (categories.length > 1)
+                  _CategoryFilter(
+                      categories: categories, selected: _category, onSelected: (k) => setState(() => _category = k)),
+                FadeSwitcher(
+                  child: list.isEmpty
+                      ? Padding(
+                          key: const ValueKey('empty'),
+                          padding: const EdgeInsets.all(Space.xl),
+                          child: Column(children: [
+                            const Mascot(size: 80, expression: MascotExpression.sleepy),
+                            const SizedBox(height: Space.m),
+                            Text('No transactions in ${m == null ? 'your ledger' : monthLabel(m)}.',
+                                textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
+                          ]),
+                        )
+                      : Padding(
+                          key: const ValueKey('list'),
+                          padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                          // The first rows come in one after another, again for each month.
+                          child: StaggerScope(
+                            key: ValueKey(m),
+                            child: Column(children: [
+                              for (final (i, t) in list.indexed) Stagger(index: i, child: TransactionTile(t)),
+                            ]),
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          );
         },
       ),
     );

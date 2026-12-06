@@ -6,6 +6,7 @@ import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/motion.dart';
 
 /// Everything the app remembers per store, with a way to forget a store or everything.
 class LearnedStoresPage extends StatelessWidget {
@@ -35,23 +36,28 @@ class LearnedStoresPage extends StatelessWidget {
                 child: const Text('Forget all'),
               ),
           ]),
-          body: !s.hasData
-              ? const Center(child: CircularProgressIndicator())
-              : ListView(padding: const EdgeInsets.all(Space.m), children: [
-                  Text(
-                    'When you save a receipt, Keihi remembers your choices for that store and fills them in next time. '
-                    'This stays in your account and is not used to train the AI.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+          body: FadeSwitcher(
+            child: !s.hasData
+                ? const Center(key: ValueKey('loading'), child: CircularProgressIndicator())
+                : StaggerScope(
+                    key: const ValueKey('content'),
+                    child: ListView(padding: const EdgeInsets.all(Space.m), children: [
+                      Text(
+                        'When you save a receipt, Keihi remembers your choices for that store and fills them in next time. '
+                        'This stays in your account and is not used to train the AI.',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: Space.m),
+                      if (list.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(Space.l),
+                          child: Text('Nothing learned yet. Scan and save a receipt to start.',
+                              textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
+                        ),
+                      for (final (i, m) in list.indexed) Stagger(index: i, child: _StoreCard(m)),
+                    ]),
                   ),
-                  const SizedBox(height: Space.m),
-                  if (list.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(Space.l),
-                      child: Text('Nothing learned yet. Scan and save a receipt to start.',
-                          textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
-                    ),
-                  for (final m in list) _StoreCard(m),
-                ]),
+          ),
         );
       },
     );

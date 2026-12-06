@@ -9,14 +9,15 @@ import '../../services/repo.dart';
 import '../../theme/keihi_theme.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/privacy_notice.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/profile_stats.dart';
 import '../../widgets/quick_actions.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/settings_row.dart';
-import '../ledger/relief_page.dart';
 import '../auth/change_password_page.dart';
+import '../ledger/relief_page.dart';
 import '../onboarding/intro_page.dart';
 import 'learned_stores_page.dart';
 
@@ -289,40 +290,42 @@ class ThemeModeCard extends StatelessWidget {
       selected: selected,
       label: mode == ThemeMode.system ? '$label, use device settings' : label,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: Radii.small,
-        child: AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.short,
-          padding: const EdgeInsets.all(Space.s),
-          decoration: BoxDecoration(
-            borderRadius: Radii.small,
-            border: Border.all(color: selected ? cs.primary : cs.outlineVariant, width: selected ? 2 : 1),
-          ),
-          child: Column(children: [
-            AspectRatio(
-              aspectRatio: 0.8,
-              child: ClipRRect(
-                borderRadius: const BorderRadius.all(Radius.circular(8)),
-                child: mode == ThemeMode.system
-                    // Half light, half dark: the same picture, with the dark one over its right half.
-                    ? Stack(fit: StackFit.expand, children: [
-                        _Preview(accent, Brightness.light),
-                        ClipRect(clipper: const _RightHalf(), child: _Preview(accent, Brightness.dark)),
-                      ])
-                    : _Preview(accent, mode == ThemeMode.dark ? Brightness.dark : Brightness.light),
-              ),
+      child: PressScale(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: Radii.small,
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.short,
+            padding: const EdgeInsets.all(Space.s),
+            decoration: BoxDecoration(
+              borderRadius: Radii.small,
+              border: Border.all(color: selected ? cs.primary : cs.outlineVariant, width: selected ? 2 : 1),
             ),
-            const SizedBox(height: Space.s),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (selected) ...[Icon(Icons.check_circle, size: 18, color: cs.primary), const SizedBox(width: Space.xs)],
-              Flexible(
-                child: Text(label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+            child: Column(children: [
+              AspectRatio(
+                aspectRatio: 0.8,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+                  child: mode == ThemeMode.system
+                      // Half light, half dark: the same picture, with the dark one over its right half.
+                      ? Stack(fit: StackFit.expand, children: [
+                          _Preview(accent, Brightness.light),
+                          ClipRect(clipper: const _RightHalf(), child: _Preview(accent, Brightness.dark)),
+                        ])
+                      : _Preview(accent, mode == ThemeMode.dark ? Brightness.dark : Brightness.light),
+                ),
               ),
+              const SizedBox(height: Space.s),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (selected) ...[Icon(Icons.check_circle, size: 18, color: cs.primary), const SizedBox(width: Space.xs)],
+                Flexible(
+                  child: Text(label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+                ),
+              ]),
             ]),
-          ]),
+          ),
         ),
       ),
     );

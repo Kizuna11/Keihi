@@ -16,6 +16,7 @@ import '../../services/scan_quality.dart';
 import '../../theme/keihi_theme.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/mascot.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/privacy_notice.dart';
 import '../../widgets/sheet.dart';
 import 'review_page.dart';
@@ -306,30 +307,33 @@ class _OptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final fg = cs.onSurface;
-    return Material(
-      color: cs.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
+    return PressScale(
+      scale: 0.98,
+      child: Material(
+        color: cs.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: cs.primaryContainer,
-              child: Icon(icon, color: cs.onPrimaryContainer),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
-                Text(subtitle, style: TextStyle(color: fg.withValues(alpha: 0.8))),
-              ]),
-            ),
-            Icon(Icons.chevron_right, color: fg),
-          ]),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: cs.primaryContainer,
+                child: Icon(icon, color: cs.onPrimaryContainer),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: TextStyle(color: fg.withValues(alpha: 0.8))),
+                ]),
+              ),
+              Icon(Icons.chevron_right, color: fg),
+            ]),
+          ),
         ),
       ),
     );
@@ -379,46 +383,48 @@ class BigScanButtonState extends State<BigScanButton> with SingleTickerProviderS
       label: widget.title,
       hint: widget.subtitle,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: widget.onTap,
-        borderRadius: Radii.large,
-        child: Padding(
-          padding: const EdgeInsets.all(Space.s),
-          child: Column(children: [
-            SizedBox.square(
-              dimension: _size + Space.xl,
-              child: Stack(alignment: Alignment.center, children: [
-                RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _halo,
-                    builder: (_, _) => Opacity(
-                      opacity: (1 - _halo.value) * 0.35,
-                      child: Container(
-                        width: _size * (1 + 0.2 * _halo.value),
-                        height: _size * (1 + 0.2 * _halo.value),
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: brand.fill),
+      child: PressScale(
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: Radii.large,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s),
+            child: Column(children: [
+              SizedBox.square(
+                dimension: _size + Space.xl,
+                child: Stack(alignment: Alignment.center, children: [
+                  RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _halo,
+                      builder: (_, _) => Opacity(
+                        opacity: (1 - _halo.value) * 0.35,
+                        child: Container(
+                          width: _size * (1 + 0.2 * _halo.value),
+                          height: _size * (1 + 0.2 * _halo.value),
+                          decoration: BoxDecoration(shape: BoxShape.circle, color: brand.fill),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Container(
-                  width: _size,
-                  height: _size,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    // The brand fill, like the Scan button in the navigation (yellow in light and dark).
-                    color: brand.fill,
-                    boxShadow: Shadows.floating(Theme.of(context).brightness),
+                  Container(
+                    width: _size,
+                    height: _size,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      // The brand fill, like the Scan button in the navigation (yellow in light and dark).
+                      color: brand.fill,
+                      boxShadow: Shadows.floating(Theme.of(context).brightness),
+                    ),
+                    child: Icon(Icons.document_scanner, size: 60, color: brand.onFill),
                   ),
-                  child: Icon(Icons.document_scanner, size: 60, color: brand.onFill),
-                ),
-              ]),
-            ),
-            const SizedBox(height: Space.s),
-            Text(widget.title, textAlign: TextAlign.center, style: tt.titleLarge),
-            const SizedBox(height: Space.xs),
-            Text(widget.subtitle, textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
-          ]),
+                ]),
+              ),
+              const SizedBox(height: Space.s),
+              Text(widget.title, textAlign: TextAlign.center, style: tt.titleLarge),
+              const SizedBox(height: Space.xs),
+              Text(widget.subtitle, textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
+            ]),
+          ),
         ),
       ),
     );
