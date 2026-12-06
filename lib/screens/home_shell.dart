@@ -1,9 +1,10 @@
-// The logged-in app: bottom navigation between Ledger, Scan and Profile.
+// The logged-in app: floating navigation between Ledger, Scan and Profile.
 import 'package:flutter/material.dart';
 import '../models/relief.dart';
 import '../services/repo.dart';
 import '../services/shortcuts.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/floating_nav.dart';
 import 'ledger/ledger_page.dart';
 import 'profile/profile_page.dart';
 import 'scan/review_page.dart';
@@ -54,19 +55,16 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+        // The pages scroll behind the floating navigation; it sets their bottom padding (MediaQuery.padding).
+        extendBody: true,
         body: IndexedStack(index: _tabIndex, children: [
           LedgerPage(onScan: () => setState(() => _tabIndex = 1), onProfile: () => setState(() => _tabIndex = 2)),
           const ScanPage(),
           const ProfilePage(),
         ]),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: FloatingNav(
           selectedIndex: _tabIndex,
-          onDestinationSelected: (i) => setState(() => _tabIndex = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Ledger'),
-            NavigationDestination(icon: Icon(Icons.document_scanner), label: 'Scan'),
-            NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
-          ],
+          onSelected: (i) => setState(() => _tabIndex = i),
         ),
       );
 }

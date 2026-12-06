@@ -236,7 +236,7 @@ class _ScanPageState extends State<ScanPage> {
 
   Widget _idle(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return ListView(padding: const EdgeInsets.all(20), children: [
+    return ListView(padding: _pagePadding(context), children: [
       const SizedBox(height: 8),
       Center(
         child: CircleAvatar(
@@ -273,7 +273,7 @@ class _ScanPageState extends State<ScanPage> {
     ]);
   }
 
-  Widget _busy(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
+  Widget _busy(BuildContext context) => ListView(padding: _pagePadding(context), children: [
         if (_image != null)
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
@@ -286,6 +286,10 @@ class _ScanPageState extends State<ScanPage> {
         _StepRow('Understanding the receipt with AI', done: false, active: _step == 2),
       ]);
 }
+
+/// 20 around the page, plus room at the bottom for the floating navigation (MediaQuery.padding.bottom).
+EdgeInsets _pagePadding(BuildContext context) =>
+    EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom);
 
 class _OptionCard extends StatelessWidget {
   final IconData icon;

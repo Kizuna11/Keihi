@@ -118,7 +118,7 @@ class _Hero extends StatelessWidget {
 }
 
 /// Rounded surface holding the stats, transactions and charts. The bottom padding keeps the last card clear of
-/// the floating button and the navigation.
+/// the floating navigation (MediaQuery.padding.bottom) and the Add expense button above it (navClearance).
 class _Sheet extends StatelessWidget {
   final List<Widget> children;
   const _Sheet({required this.children});

@@ -103,7 +103,10 @@ class _ProfilePageState extends State<ProfilePage> {
           stream: Repo.profile(),
           builder: (c, s) {
             final p = s.data ?? {};
-            return ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
+            // Bottom: room for the floating navigation (MediaQuery.padding.bottom).
+            return ListView(
+                padding: EdgeInsets.only(top: 16, bottom: 16 + MediaQuery.paddingOf(context).bottom),
+                children: [
               PhotoHeader(profile: p, onTap: () => _photoMenu(photoOf(p) != null)),
               const SizedBox(height: 24),
               DetailsSection(name: _name, budget: _budget, onSave: _save),
