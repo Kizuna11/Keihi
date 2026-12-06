@@ -65,4 +65,10 @@ void main() {
     expect(const TxnItem(name: 'Milo', price: 5).toMap().containsKey('discount'), isFalse);
     expect(i.withRelief('Lifestyle', 'manual').discount, 4.95);
   });
+
+  test('the receipt text is never written to Firestore', () {
+    final t = Txn(store: 'FamilyMart', amount: 4.95, date: DateTime(2026, 12, 2), category: 'Food',
+        rawText: 'Staff: SITI\nMember Account 210458360');
+    expect(t.toMap().containsKey('rawText'), isFalse);
+  });
 }

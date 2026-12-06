@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 
 /// Shows a short message at the bottom of the screen, with an optional action such as Undo.
-void showSnack(BuildContext context, String message, {String? actionLabel, VoidCallback? onAction}) =>
+/// Returns the controller, so a caller can see how the snack bar closed (e.g. whether Undo was pressed).
+ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnack(BuildContext context, String message,
+        {String? actionLabel, VoidCallback? onAction}) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
       action: actionLabel == null ? null : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),

@@ -13,6 +13,7 @@ import '../../services/relief_tagging.dart';
 import '../../services/repo.dart';
 import '../../services/scan_quality.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/privacy_notice.dart';
 import 'review_page.dart';
 import 'scan_tips_card.dart';
 
@@ -26,8 +27,21 @@ class _ScanPageState extends State<ScanPage> {
   int _step = 0; // 0 idle, 1 reading text, 2 asking Gemini
   File? _image;
 
+  /// Before the first scan, shows the privacy notice (the photo goes to Gemini). True when the user may go on;
+  /// remembered in the profile (`privacyNoticeSeen`), so it is shown once per account.
+  Future<bool> _privacyNoticeAccepted() async {
+    try {
+      if ((await Repo.profile().first)['privacyNoticeSeen'] == true) return true;
+    } catch (_) {}
+    if (!mounted) return false;
+    final ok = await showPrivacyNotice(context, askToContinue: true);
+    if (ok) Repo.saveProfile({'privacyNoticeSeen': true}); // not awaited: works offline too
+    return ok;
+  }
+
   /// Main camera option: the document scanner. If it can't run on this phone, use the plain camera instead.
   Future<void> _scanReceipt() async {
+    if (!await _privacyNoticeAccepted()) return;
     File? scanned;
     try {
       scanned = await scanReceiptDocument();
@@ -38,7 +52,23 @@ class _ScanPageState extends State<ScanPage> {
     if (scanned != null) await _process(scanned, retake: _scanReceipt);
   }
 
+  /// Gallery option: the document scanner with its gallery button, so the photo is cropped and straightened
+  /// like a live scan. If the scanner can't run on this phone, the plain gallery picker is used instead.
+  Future<void> _scanFromGallery() async {
+    if (!await _privacyNoticeAccepted()) return;
+    File? scanned;
+    try {
+      scanned = await scanReceiptDocument(galleryImport: true);
+    } catch (_) {
+      if (mounted) showSnack(context, "The document scanner isn't available, so the plain gallery is used instead.");
+      return _pick(ImageSource.gallery);
+    }
+    if (scanned != null) await _process(scanned, retake: _scanFromGallery);
+  }
+
+  /// Plain camera or gallery picker, used when the document scanner can't run.
   Future<void> _pick(ImageSource src) async {
+    if (!await _privacyNoticeAccepted()) return;
     XFile? x;
     try {
       // 2048 px keeps small print readable for OCR while keeping the upload to Gemini small.
@@ -137,9 +167,7 @@ class _ScanPageState extends State<ScanPage> {
       ),
     );
     if (next == ImageSource.camera && mounted) return _scanReceipt();
-    if (next != null && mounted) {
-      _pick(next);
-    }
+    if (next == ImageSource.gallery && mounted) return _scanFromGallery();
   }
 
   @override
@@ -174,8 +202,8 @@ class _ScanPageState extends State<ScanPage> {
       _OptionCard(
           icon: Icons.photo_library,
           title: 'Choose from gallery',
-          subtitle: 'Pick a receipt photo you already took',
-          onTap: () => _pick(ImageSource.gallery)),
+          subtitle: 'Tap the gallery icon in the scanner, then crop and straighten the photo',
+          onTap: _scanFromGallery),
       const SizedBox(height: 24),
       const ScanTipsCard(),
     ]);

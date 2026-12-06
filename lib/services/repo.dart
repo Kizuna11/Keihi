@@ -1,10 +1,12 @@
 // All Firestore and Firebase Auth account access: transactions, profile, categories and learned stores.
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../memory/store_memory.dart';
 import '../models/constants.dart';
 import '../models/relief.dart';
 import '../models/txn.dart';
+import 'receipt_photos.dart';
 
 /// UC08 + UC09: Firestore at users/{uid} and users/{uid}/transactions/{id}.
 class Repo {
@@ -16,9 +18,18 @@ class Repo {
   static Stream<List<Txn>> txns() =>
       _txns.orderBy('date', descending: true).snapshots().map((s) => s.docs.map(Txn.fromDoc).toList());
 
-  static Future<void> add(Txn t) => _txns.add({...t.toMap(), 'createdAt': FieldValue.serverTimestamp()});
-  // 'tax' (SST) is no longer recorded; remove it from older transactions when they are edited.
-  static Future<void> update(Txn t) => _txns.doc(t.id).update({...t.toMap(), 'tax': FieldValue.delete()});
+  /// Saves a new transaction and returns its id at once (the write itself syncs in the background, also
+  /// offline). A [Txn] that already has an id (Undo after a swipe) is put back under the same id, so its kept
+  /// photo still matches.
+  static String add(Txn t) {
+    final ref = t.id == null ? _txns.doc() : _txns.doc(t.id);
+    unawaited(ref.set({...t.toMap(), 'createdAt': FieldValue.serverTimestamp()}));
+    return ref.id;
+  }
+  // 'tax' (SST) and 'rawText' (the receipt's OCR text, dropped for privacy) are no longer recorded; remove them
+  // from older transactions when they are edited.
+  static Future<void> update(Txn t) =>
+      _txns.doc(t.id).update({...t.toMap(), 'tax': FieldValue.delete(), 'rawText': FieldValue.delete()});
   static Future<void> remove(String id) => _txns.doc(id).delete();
 
   /// Built-in categories followed by the user's own (profile `customCategories`).
@@ -129,6 +140,7 @@ class Repo {
     }
     batch.delete(_profile);
     await batch.commit();
+    await ReceiptPhotos.instance.deleteAll(uid); // the photos kept on this phone
     await FirebaseAuth.instance.currentUser!.delete();
   }
 
@@ -156,4 +168,21 @@ class Repo {
 
   static Stream<Map<String, dynamic>> profile() => _profile.snapshots().map((d) => d.data() ?? {});
   static Future<void> saveProfile(Map<String, dynamic> m) => _profile.set(m, SetOptions(merge: true));
+
+  /// Privacy: removes the receipt OCR text that older versions saved on each transaction. Runs once per account
+  /// (profile `rawTextCleared`); errors are ignored, so it is simply tried again next time.
+  static Future<void> clearOldReceiptText() async {
+    try {
+      if ((await _profile.get()).data()?['rawTextCleared'] == true) return;
+      final old = (await _txns.get()).docs.where((d) => d.data().containsKey('rawText')).toList();
+      for (var i = 0; i < old.length; i += 400) {
+        final batch = _db.batch(); // a batch holds at most 500 writes
+        for (final d in old.skip(i).take(400)) {
+          batch.update(d.reference, {'rawText': FieldValue.delete()});
+        }
+        await batch.commit();
+      }
+      await saveProfile({'rawTextCleared': true});
+    } catch (_) {}
+  }
 }

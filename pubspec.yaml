@@ -16,7 +16,9 @@ dependencies:
     sdk: flutter
   google_mlkit_document_scanner: ^0.7.2
   google_mlkit_text_recognition: ^0.17.1
+  image: ^4.13.1
   image_picker: ^1.2.4
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:

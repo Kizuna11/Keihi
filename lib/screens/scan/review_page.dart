@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/constants.dart';
 import '../../models/parsed_receipt.dart';
 import '../../models/txn.dart';
+import '../../services/receipt_photos.dart';
 import '../../services/receipt_validator.dart';
 import '../../services/repo.dart';
 import '../../utils/format.dart';
@@ -49,12 +50,20 @@ class _ReviewPageState extends State<ReviewPage> {
   List<String> _categories = kCategories; // replaced with the user's list once loaded
   late final Set<String> _extra = {_category}; // AI suggestion or new categories not in the list yet
 
+  /// The scanned photo, or for a saved transaction the photo kept on this phone (null if there is none).
+  late File? _photo = widget.image;
+
   @override
   void initState() {
     super.initState();
     Repo.categories().then((c) {
       if (mounted) setState(() => _categories = c);
     });
+    if (_existing?.id case final id?) {
+      ReceiptPhotos.instance.photoFor(Repo.uid, id).then((f) {
+        if (mounted && f != null) setState(() => _photo = f);
+      });
+    }
   }
 
   // showDatePicker asserts initialDate is within [firstDate, lastDate]; OCR can misread years.
@@ -93,7 +102,10 @@ class _ReviewPageState extends State<ReviewPage> {
 
   Future<void> _save() async {
     final amount = double.tryParse(_amount.text.trim());
-    if (amount == null || amount <= 0) return showSnack(context, 'Enter a valid amount');
+    if (amount == null || amount <= 0) {
+      showSnack(context, 'Enter a valid amount');
+      return;
+    }
     final existing = _existing;
     final t = Txn(
       id: existing?.id,
@@ -123,13 +135,20 @@ class _ReviewPageState extends State<ReviewPage> {
     // Learn from what was saved, so the next receipt from this store is filled in the same way.
     if (t.store.isNotEmpty) Repo.remember(t, detected: _parsed?.store ?? '');
     // Not awaited: Firestore's local cache updates at once and syncs when online (UC08 exception flow).
-    _editing ? Repo.update(t) : Repo.add(t);
+    if (_editing) {
+      Repo.update(t);
+    } else {
+      final id = Repo.add(t);
+      // Keep a copy of the photo on this phone only, as proof for tax relief claims. Not awaited.
+      if (widget.image != null) ReceiptPhotos.instance.save(Repo.uid, id, widget.image!);
+    }
     if (mounted) Navigator.pop(context);
   }
 
   Future<void> _delete() async {
     if (!await confirmDialog(context, title: 'Delete transaction?', confirmLabel: 'Delete')) return;
     Repo.remove(_existing!.id!);
+    ReceiptPhotos.instance.delete(Repo.uid, _existing.id!);
     if (mounted) Navigator.pop(context);
   }
 
@@ -168,7 +187,7 @@ class _ReviewPageState extends State<ReviewPage> {
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        if (widget.image != null) ...[ReceiptPhoto(widget.image!), const SizedBox(height: 12)],
+        if (_photo case final photo?) ...[ReceiptPhoto(photo), const SizedBox(height: 12)],
         if (parsed != null) ...[
           AiBanner(fromAi: parsed.fromAi, source: parsed.source, aiBusy: parsed.aiBusy, aiError: parsed.aiError),
           const SizedBox(height: 20),

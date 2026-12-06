@@ -4,15 +4,17 @@ import 'package:flutter/services.dart';
 import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
 
 /// Opens the document scanner for one page and returns the scanned JPEG, or null if the user cancelled.
+/// With [galleryImport] the scanner shows its gallery button, so a photo already on the phone gets the same
+/// crop, straightening and clean-up as a live scan (ML Kit can't be handed a photo directly).
 /// Throws when the scanner can't run (no Google Play services, module not available, plugin error),
-/// so the caller can fall back to the plain camera.
-Future<File?> scanReceiptDocument() async {
+/// so the caller can fall back to the plain camera or gallery picker.
+Future<File?> scanReceiptDocument({bool galleryImport = false}) async {
   final scanner = DocumentScanner(
     options: DocumentScannerOptions(
       documentFormats: const {DocumentFormat.jpeg},
       mode: ScannerMode.full, // edge detection, crop, perspective correction and image clean-up filters
       pageLimit: 1,
-      isGalleryImport: false, // the gallery stays on its own button (image_picker)
+      isGalleryImport: galleryImport,
     ),
   );
   try {

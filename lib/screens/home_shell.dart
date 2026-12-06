@@ -19,6 +19,8 @@ class _HomeShellState extends State<HomeShell> {
     // Signed in now, so the read-only relief rules can be read. Not awaited: the built-in list is used until
     // they arrive, and if they can't be read.
     Repo.loadReliefs(kReliefYear);
+    // Privacy: older versions saved each receipt's OCR text; remove it once. Not awaited.
+    Repo.clearOldReceiptText();
   }
 
   int _tabIndex = 0;

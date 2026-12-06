@@ -71,6 +71,8 @@ class Txn {
   final double amount;
   final DateTime date;
   final String category;
+  /// The OCR text of the receipt. Kept only while the receipt is being reviewed and saved (to check the
+  /// numbers and learn the total row), never written to Firestore: it can hold names, member and card numbers.
   final String rawText;
   final String payment; // one of kPayments, or ''
   final String receiptNo;
@@ -84,7 +86,7 @@ class Txn {
     required this.amount,
     required this.date,
     required this.category,
-    required this.rawText,
+    this.rawText = '',
     this.payment = '',
     this.receiptNo = '',
     this.serviceCharge,
@@ -96,12 +98,12 @@ class Txn {
   double get reliefTotal => items.where((i) => i.relief.isNotEmpty).fold(0, (a, i) => a + i.price);
 
   /// Fields saved to Firestore. `createdAt` is only added for new documents (see Repo.add).
+  /// [rawText] is left out on purpose (privacy).
   Map<String, dynamic> toMap() => {
         'store': store,
         'amount': amount,
         'date': Timestamp.fromDate(date),
         'category': category,
-        'rawText': rawText,
         'payment': payment,
         'receiptNo': receiptNo,
         'serviceCharge': serviceCharge,
@@ -117,7 +119,6 @@ class Txn {
       amount: (m['amount'] as num).toDouble(),
       date: (m['date'] as Timestamp).toDate(),
       category: (m['category'] ?? 'Others') as String,
-      rawText: (m['rawText'] ?? '') as String,
       payment: (m['payment'] ?? '') as String,
       receiptNo: (m['receiptNo'] ?? '') as String,
       serviceCharge: _num(m['serviceCharge']),

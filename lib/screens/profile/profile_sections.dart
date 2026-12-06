@@ -6,6 +6,7 @@ import '../../models/constants.dart';
 import '../../services/repo.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/privacy_notice.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/section_card.dart';
 import '../auth/change_password_page.dart';
@@ -176,7 +177,7 @@ class AppearanceSection extends StatelessWidget {
   }
 }
 
-/// Change password, log out and delete account.
+/// Privacy notice, change password, log out and delete account.
 class AccountSection extends StatelessWidget {
   final VoidCallback onDeleteAccount;
   const AccountSection({super.key, required this.onDeleteAccount});
@@ -185,6 +186,13 @@ class AccountSection extends StatelessWidget {
   Widget build(BuildContext context) => SectionCard(
         title: 'Account',
         child: Column(children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const Text('Privacy'),
+            subtitle: const Text('What happens to your receipt photos and details'),
+            onTap: () => showPrivacyNotice(context),
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.password),

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../models/txn.dart';
 import '../screens/scan/review_page.dart';
+import '../services/receipt_photos.dart';
 import '../services/repo.dart';
 import '../utils/format.dart';
 import 'category_style.dart';
@@ -23,8 +24,13 @@ class TransactionTile extends StatelessWidget {
         ),
         onDismissed: (_) {
           Repo.remove(t.id!);
+          final uid = Repo.uid;
           showSnack(context, 'Deleted ${t.store.isEmpty ? 'transaction' : t.store}',
-              actionLabel: 'Undo', onAction: () => Repo.add(t));
+                  actionLabel: 'Undo', onAction: () => Repo.add(t)) // same id, so the kept photo still matches
+              .closed
+              .then((how) {
+            if (how != SnackBarClosedReason.action) ReceiptPhotos.instance.delete(uid, t.id!);
+          });
         },
         child: ListTile(
           contentPadding: EdgeInsets.zero,
