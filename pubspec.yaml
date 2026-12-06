@@ -19,6 +19,7 @@ dependencies:
   image: ^4.13.1
   image_picker: ^1.2.4
   path_provider: ^2.1.6
+  quick_actions: ^1.1.1
 
 dev_dependencies:
   flutter_test:

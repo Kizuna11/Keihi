@@ -7,10 +7,13 @@ import 'models/constants.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home_shell.dart';
 import 'services/repo.dart';
+import 'services/shortcuts.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // Home-screen shortcuts. Not awaited; a shortcut picked while logged out waits until after login.
+  setUpShortcuts();
   runApp(const KeihiApp());
 }
 
