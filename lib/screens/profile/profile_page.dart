@@ -1,6 +1,7 @@
 // UC09: Profile screen: name, budget, photo, categories, appearance and account actions.
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../services/repo.dart';
@@ -120,7 +121,9 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: Space.s),
               DetailsSection(name: _name, budget: _budget, onSave: _save),
               CategoriesSection(profile: p),
-              const AiFeedbackSection(),
+              // Debug builds only: the AI model names and their thumbs counts are for testing and the report. The
+              // thumbs themselves are given on the scan review screen and saved with each receipt (aiFeedback).
+              if (kDebugMode) const AiFeedbackSection(),
               AppearanceSection(profile: p),
               AccountSection(onDeleteAccount: _deleteAccount),
             ]);

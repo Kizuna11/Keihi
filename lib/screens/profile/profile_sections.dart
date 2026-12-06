@@ -155,7 +155,8 @@ class CategoriesSection extends StatelessWidget {
       );
 }
 
-/// UC06 (AI feedback): how many thumbs up and down each AI source got. Counts only, for the report.
+/// UC06 (AI feedback): how many thumbs up and down each AI source got. Counts only, for the report; Profile shows it
+/// in debug builds only.
 class AiFeedbackSection extends StatelessWidget {
   const AiFeedbackSection({super.key});
 
