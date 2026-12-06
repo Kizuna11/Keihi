@@ -19,10 +19,6 @@ abstract final class KeihiColors {
 /// 8-point spacing grid. [xs] (4) is the only half step, for icon-to-text gaps and tight labels.
 abstract final class Space {
   static const double xs = 4, s = 8, m = 16, l = 24, xl = 32, xxl = 48;
-
-  /// Room the floating navigation pill takes at the bottom of a scrolling page, so the last item is never
-  /// hidden behind it (pill height 64 + gap 16 + 16 spare). The system inset is added on top.
-  static const double navClearance = 96;
 }
 
 /// One corner radius scale: small (inputs, chips, tiles), medium (cards), large (sheets, hero, nav pill).

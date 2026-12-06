@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../services/repo.dart';
 import '../../theme/keihi_theme.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/floating_nav.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/sheet.dart';
 import 'profile_sections.dart';
@@ -105,9 +106,9 @@ class _ProfilePageState extends State<ProfilePage> {
           stream: Repo.profile(),
           builder: (c, s) {
             final p = s.data ?? {};
-            // Bottom: room for the floating navigation (MediaQuery.padding.bottom).
+            // Bottom: room for the floating navigation (navBottomInset).
             return ListView(
-                padding: EdgeInsets.only(top: 16, bottom: 16 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.only(top: Space.m, bottom: navBottomInset(context)),
                 children: [
               PhotoHeader(profile: p, onTap: () => _photoMenu(photoOf(p) != null)),
               const SizedBox(height: Space.l),

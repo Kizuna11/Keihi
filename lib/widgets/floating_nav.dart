@@ -1,12 +1,24 @@
-// Floating rounded navigation pill (Ledger, Profile) with a larger raised Scan button in the centre.
+// Floating rounded navigation pill (Ledger, Profile) with a larger raised Scan button in the centre, and the
+// bottom inset that scrolling tab pages leave for it (navBottomInset).
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
 import 'coin_pop.dart';
 import 'motion.dart';
 
+/// Room a scrolling tab page leaves at its bottom, so its last item can always scroll clear of the floating
+/// navigation: the navigation's height, the system inset under it and a small gap. Use it for every scrolling
+/// page of the three tabs instead of a number of its own.
+///
+/// Inside the shell, `padding.bottom` already is the navigation's height with the system inset (the shell's
+/// Scaffold takes the inset off its body and puts the navigation's height in its place, so adding the two would
+/// count the navigation twice). Elsewhere the navigation's height is worked out from the system inset.
+double navBottomInset(BuildContext context) =>
+    math.max(MediaQuery.paddingOf(context).bottom, FloatingNav.heightFor(MediaQuery.viewPaddingOf(context).bottom)) +
+    FloatingNav.gap;
+
 /// Same three destinations as the old bottom bar: 0 Ledger, 1 Scan, 2 Profile.
-/// Its height includes the raised Scan button, so a Scaffold with `extendBody: true` gives pages the right bottom
-/// padding (MediaQuery.padding.bottom) to scroll their last item clear of it.
+/// Pages scroll behind it (the shell uses `extendBody: true`) and pad their bottom with [navBottomInset].
 class FloatingNav extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -21,13 +33,26 @@ class FloatingNav extends StatelessWidget {
   /// covered.
   static const _raise = _scanSize - (_pillHeight - labelBottom - labelHeight - _labelGap);
 
+  /// The least room under the pill, when the phone has no system inset (no gesture bar).
+  static const _bottomMargin = Space.m;
+
+  /// The gap between a page's last item and the top of the navigation.
+  static const gap = Space.m;
+
+  /// Height of the whole navigation (pill, raised Scan button and the room under it) above a system inset of
+  /// [systemBottom].
+  static double heightFor(double systemBottom) => _pillHeight + _raise + math.max(systemBottom, _bottomMargin);
+
+  /// [navBottomInset] for a system inset of [systemBottom].
+  static double bottomInsetFor(double systemBottom) => heightFor(systemBottom) + gap;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.only(bottom: Space.m),
+      minimum: const EdgeInsets.only(bottom: _bottomMargin),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.l),
         child: SizedBox(

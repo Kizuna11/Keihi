@@ -16,6 +16,7 @@ import '../../services/repo.dart';
 import '../../services/scan_quality.dart';
 import '../../theme/keihi_theme.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/floating_nav.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/privacy_notice.dart';
@@ -295,9 +296,8 @@ class _ScanPageState extends State<ScanPage> {
       ]);
 }
 
-/// 20 around the page, plus room at the bottom for the floating navigation (MediaQuery.padding.bottom).
-EdgeInsets _pagePadding(BuildContext context) =>
-    EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom);
+/// 20 around the page; at the bottom, room for the floating navigation (navBottomInset).
+EdgeInsets _pagePadding(BuildContext context) => EdgeInsets.fromLTRB(20, 20, 20, navBottomInset(context));
 
 class _OptionCard extends StatelessWidget {
   final IconData icon;

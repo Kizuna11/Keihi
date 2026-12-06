@@ -11,6 +11,7 @@ import '../../widgets/category_card.dart';
 import '../../widgets/coin_pop.dart';
 import '../../widgets/daily_chart.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/floating_nav.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/month_bar.dart';
 import '../../widgets/motion.dart';
@@ -162,7 +163,7 @@ class _Hero extends StatelessWidget {
 }
 
 /// Rounded surface holding the stats, transactions and charts. The bottom padding keeps the last card clear of
-/// the floating navigation (MediaQuery.padding.bottom) and the Add expense button above it (navClearance).
+/// the floating navigation (navBottomInset).
 class _Sheet extends StatelessWidget {
   final List<Widget> children;
   const _Sheet({required this.children});
@@ -170,7 +171,7 @@ class _Sheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: Radii.sheetTop),
-        padding: EdgeInsets.only(top: Space.l, bottom: Space.navClearance + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.only(top: Space.l, bottom: navBottomInset(context)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
       );
 }

@@ -66,4 +66,39 @@ void main() {
       expect(picked, [1]);
     }
   });
+
+  test('navBottomInset: nav height, the system inset (at least the 16 dp margin) and a 16 dp gap', () {
+    expect(FloatingNav.bottomInsetFor(0), 84 + 16 + 16); // no gesture bar: the nav keeps a 16 dp margin
+    expect(FloatingNav.bottomInsetFor(48), 84 + 48 + 16);
+    expect(FloatingNav.bottomInsetFor(48) - FloatingNav.heightFor(48), FloatingNav.gap);
+  });
+
+  testWidgets('a long tab page padded with navBottomInset scrolls its last item clear of the nav', (t) async {
+    const system = EdgeInsets.only(bottom: 48); // a gesture bar
+    await t.pumpWidget(MaterialApp(
+      theme: keihiTheme(KeihiColors.yellow, Brightness.light),
+      home: MediaQuery(
+        data: const MediaQueryData(size: Size(360, 800), padding: system, viewPadding: system),
+        child: Scaffold(
+          extendBody: true,
+          // Like the tabs: a page with its own Scaffold and app bar inside the shell.
+          body: Scaffold(
+            appBar: AppBar(title: const Text('Page')),
+            body: Builder(
+              builder: (c) => ListView(padding: EdgeInsets.only(bottom: navBottomInset(c)), children: [
+                for (var i = 0; i < 30; i++) SizedBox(height: 60, child: Text('Row $i')),
+              ]),
+            ),
+          ),
+          bottomNavigationBar: FloatingNav(selectedIndex: 0, onSelected: (_) {}),
+        ),
+      ),
+    ));
+    await t.drag(find.byType(ListView), const Offset(0, -5000));
+    await t.pumpAndSettle();
+    final last = t.getRect(find.ancestor(of: find.text('Row 29'), matching: find.byType(SizedBox)).first);
+    final nav = t.getRect(find.byType(FloatingNav));
+    expect(nav.height, FloatingNav.heightFor(48));
+    expect(last.bottom, lessThanOrEqualTo(nav.top - FloatingNav.gap)); // ends a gap above the nav, raised button included
+  });
 }
