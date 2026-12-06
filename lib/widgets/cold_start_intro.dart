@@ -119,71 +119,76 @@ class _ColdStartIntroState extends State<ColdStartIntro> with TickerProviderStat
     super.dispose();
   }
 
+  // The same shape with or without the cover, so [child] is never rebuilt from scratch when the intro leaves:
+  // that would drop its state and listen to its streams again (Firebase's auth stream stops for good once its
+  // only listener goes, so the app never heard about the login). The Directionality also serves the widgets
+  // the app puts above MaterialApp.
   @override
-  Widget build(BuildContext context) {
-    if (!_visible) return widget.child;
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(fit: StackFit.expand, children: [
+          widget.child,
+          if (_visible) _cover(context),
+        ]),
+      );
+
+  Widget _cover(BuildContext context) {
     const words = TextStyle(fontFamily: 'Figtree', color: KeihiColors.charcoal, decoration: TextDecoration.none);
     final textScaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6);
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Stack(fit: StackFit.expand, children: [
-        widget.child,
-        FadeTransition(
-          opacity: ReverseAnimation(_out),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _leave,
-            child: Semantics(
-              label: 'Keihi is starting',
-              child: ColoredBox(
-                color: KeihiColors.yellow,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Space.xl),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    FadeTransition(
-                      opacity: _fadeIn,
-                      child: ScaleTransition(
-                        scale: _pop.drive(Tween(begin: 0.6, end: 1.0)),
-                        child: ExcludeSemantics(
-                          child: RepaintBoundary(
-                            child: CustomPaint(
-                              size: const Size.square(120),
-                              painter: MascotPainter(
-                                from: MascotPose.of(MascotExpression.idle),
-                                to: MascotPose.of(MascotExpression.wink),
-                                morph: _wink,
-                                blink: _blink,
-                              ),
-                            ),
+    return FadeTransition(
+      opacity: ReverseAnimation(_out),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _leave,
+        child: Semantics(
+          label: 'Keihi is starting',
+          child: ColoredBox(
+            color: KeihiColors.yellow,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                FadeTransition(
+                  opacity: _fadeIn,
+                  child: ScaleTransition(
+                    scale: _pop.drive(Tween(begin: 0.6, end: 1.0)),
+                    child: ExcludeSemantics(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          size: const Size.square(120),
+                          painter: MascotPainter(
+                            from: MascotPose.of(MascotExpression.idle),
+                            to: MascotPose.of(MascotExpression.wink),
+                            morph: _wink,
+                            blink: _blink,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: Space.l),
-                    FadeTransition(
-                      opacity: _words,
-                      child: ExcludeSemantics(
-                        child: Column(children: [
-                          Text('Keihi',
-                              textScaler: textScaler,
-                              style: words.copyWith(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-                          const SizedBox(height: Space.xs),
-                          Text('Track your spending from receipts',
-                              textAlign: TextAlign.center,
-                              textScaler: textScaler,
-                              style: words.copyWith(fontSize: 16, fontWeight: FontWeight.w500)),
-                        ]),
-                      ),
-                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.l),
+                FadeTransition(
+                  opacity: _words,
+                  child: ExcludeSemantics(
+                    child: Column(children: [
+                      Text('Keihi',
+                          textScaler: textScaler,
+                          style: words.copyWith(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                      const SizedBox(height: Space.xs),
+                      Text('Track your spending from receipts',
+                          textAlign: TextAlign.center,
+                          textScaler: textScaler,
+                          style: words.copyWith(fontSize: 16, fontWeight: FontWeight.w500)),
                     ]),
                   ),
                 ),
+                ]),
               ),
             ),
           ),
         ),
-      ]),
+      ),
     );
   }
 }

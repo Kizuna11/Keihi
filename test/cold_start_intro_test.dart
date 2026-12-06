@@ -1,4 +1,5 @@
 // Widget tests for the cold-start intro: shown once, leaves when the app is ready (never past 1.5 s), tap skips, still with reduced motion.
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keihi/widgets/cold_start_intro.dart';
@@ -80,5 +81,29 @@ void main() {
     expect(t.takeException(), isNull);
     await t.pump(ColdStartIntro.maximum);
     await t.pumpAndSettle();
+  });
+
+  testWidgets('leaving keeps the app underneath as it is: its state and stream subscriptions survive', (t) async {
+    final auth = StreamController<bool>.broadcast();
+    await t.pumpWidget(MediaQuery(
+      data: const MediaQueryData(size: Size(360, 740)),
+      child: ColdStartIntro(
+        child: StreamBuilder<bool>(
+          stream: auth.stream,
+          builder: (c, s) => MaterialApp(home: Text(s.data == true ? 'Ledger' : 'Login')),
+        ),
+      ),
+    ));
+    final before = t.state(find.byType(StreamBuilder<bool>));
+    ColdStartIntro.markReady();
+    await t.pump(ColdStartIntro.maximum);
+    await t.pumpAndSettle();
+    expect(_intro, findsNothing);
+    expect(t.state(find.byType(StreamBuilder<bool>)), same(before), reason: 'not rebuilt from scratch');
+    auth.add(true);
+    await t.pump(); // the event arrives
+    await t.pump(); // the app rebuilds
+    expect(find.text('Ledger'), findsOneWidget);
+    await auth.close();
   });
 }
