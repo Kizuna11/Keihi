@@ -9,6 +9,7 @@ import '../../widgets/settings_group.dart';
 const kPrivacyGroups = <(String, List<(IconData, int)>)>[
   ('Reading a receipt', [(Icons.auto_awesome_outlined, 0)]),
   ('What is kept', [(Icons.phone_android_outlined, 1), (Icons.cloud_outlined, 2), (Icons.notes_outlined, 3)]),
+  ('Ask Keihi and insights', [(Icons.auto_awesome_outlined, 5)]),
   ('Your choice', [(Icons.delete_outline, 4)]),
 ];
 

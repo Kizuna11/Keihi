@@ -9,15 +9,24 @@ class LargeTitlePage extends StatefulWidget {
   /// Pinned under the list, e.g. Appearance's changes bar. It sits above the system navigation inset.
   final Widget? bottomBar;
   final List<Widget>? actions;
+
+  /// Optional, e.g. to scroll a chat to its newest message. The page makes its own otherwise.
+  final ScrollController? controller;
   const LargeTitlePage(
-      {super.key, required this.title, required this.subtitle, required this.children, this.bottomBar, this.actions});
+      {super.key,
+      required this.title,
+      required this.subtitle,
+      required this.children,
+      this.bottomBar,
+      this.actions,
+      this.controller});
 
   @override
   State<LargeTitlePage> createState() => _LargeTitlePageState();
 }
 
 class _LargeTitlePageState extends State<LargeTitlePage> {
-  final _scroll = ScrollController();
+  late final _scroll = widget.controller ?? ScrollController();
   final _header = GlobalKey();
   final _collapsed = ValueNotifier(false);
 
@@ -36,7 +45,8 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _scroll.removeListener(_update);
+    if (widget.controller == null) _scroll.dispose();
     _collapsed.dispose();
     super.dispose();
   }

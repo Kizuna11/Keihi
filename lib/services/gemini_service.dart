@@ -217,6 +217,29 @@ TOTAL MYR 14.00" -> store "Pantai Selamat", total 14.00, payment "ShopeePay", it
         backupCall: useGroq ? callGroqModel : null);
   }
 
+  static final _textModels = <String, GenerativeModel>{};
+
+  /// A text-only request (Ask Keihi, monthly insights) through the same model chain as scanning, so it shares the
+  /// quota cooldowns and the last model that worked. No photo is sent; [prompt] holds only the compact data the
+  /// caller built. The reply is a JSON object of [schema]. [call] replaces the real model in tests.
+  static Future<ChainResult> askJson(
+      {required String feature,
+      required String instructions,
+      required String prompt,
+      required Schema schema,
+      ModelCall? call}) {
+    GenerativeModel model(String name) => _textModels.putIfAbsent(
+        '$feature/$name',
+        () => FirebaseAI.googleAI().generativeModel(
+              model: name,
+              systemInstruction: Content.system(instructions),
+              generationConfig: GenerationConfig(temperature: 0.2, responseMimeType: 'application/json', responseSchema: schema),
+            ));
+    Future<String?> real(String name) async =>
+        (await model(name).generateContent([Content.text(prompt)]).timeout(const Duration(seconds: 30))).text;
+    return chain.run(call ?? real);
+  }
+
   /// The optional Groq step has its own chain, so it keeps its own 429 cooldown and never jumps ahead of Gemini.
   static final groqChain = ModelChain(const [kGroqSource]);
 

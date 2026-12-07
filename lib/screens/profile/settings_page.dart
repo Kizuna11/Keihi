@@ -19,6 +19,7 @@ import '../../widgets/settings_group.dart';
 import '../../widgets/settings_row.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/sun_moon_toggle.dart';
+import '../ask/ask_keihi_page.dart';
 import '../auth/change_password_page.dart';
 import '../ledger/relief_page.dart';
 import '../onboarding/intro_page.dart';
@@ -135,6 +136,12 @@ class SettingsView extends StatelessWidget {
           )),
         ]),
         SettingsGroup(label: 'AI and scanning', children: [
+          row(SettingsRow(
+            icon: Icons.auto_awesome_outlined,
+            title: 'Ask Keihi',
+            subtitle: 'Questions about your spending',
+            onTap: () => openPage(context, const AskKeihiPage()),
+          )),
           row(SettingsRow(
             icon: Icons.thumbs_up_down_outlined,
             title: 'Scan feedback',

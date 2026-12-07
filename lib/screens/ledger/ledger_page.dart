@@ -5,6 +5,7 @@ import '../../models/txn.dart';
 import '../../services/repo.dart';
 import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
+import '../../widgets/ask_keihi_bar.dart';
 import '../../widgets/budget_card.dart';
 import '../../widgets/category_card.dart';
 import '../../widgets/coin_pop.dart';
@@ -23,6 +24,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/system_bars.dart';
 import '../../widgets/transaction_tile.dart';
+import '../ask/ask_keihi_page.dart';
 import '../profile/edit_details_sheet.dart';
 import '../scan/review_page.dart';
 import 'relief_page.dart';
@@ -99,6 +101,7 @@ class _LedgerPageState extends State<LedgerPage> {
                     Transform.translate(
                       offset: Offset(0, -Radii.l),
                       child: _Sheet(children: [
+                        AskKeihiBar(onTap: () => openPage(context, const AskKeihiPage())),
                         // At most one smart card (budget alert first); nothing when there is none.
                         SmartCardSlot(profile: p.data, all: all),
                         // Shortcuts to four different existing places (Scan is in the navigation already).

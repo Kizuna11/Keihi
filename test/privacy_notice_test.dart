@@ -43,7 +43,8 @@ void main() {
     for (final p in kPrivacyPoints) {
       await t.scrollUntilVisible(find.text(p), 150, scrollable: find.byType(Scrollable).first);
     }
-    expect(kPrivacyPoints.last, contains('Settings > Delete account'));
+    expect(kPrivacyPoints.where((p) => p.contains('Settings > Delete account')), hasLength(1));
+    expect(kPrivacyPoints.last, contains('only when you use Ask Keihi or monthly insights'));
   });
 
   testWidgets('Privacy screen at the largest text, dark: no overflow', (t) async {

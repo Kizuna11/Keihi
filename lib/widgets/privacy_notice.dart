@@ -14,6 +14,8 @@ const kPrivacyPoints = [
   'The full text of the receipt is not saved, so staff names, member numbers and card digits printed on it '
       'are not kept.',
   'You can delete your account and all its data at any time: Settings > Delete account.',
+  'A short summary of your receipts (dates, stores, categories, amounts and tax tags; no photos and no email) is sent '
+      "to Google's AI only when you use Ask Keihi or monthly insights.",
 ];
 
 /// Shows the notice. With [askToContinue], it has Cancel and Continue and returns true only for Continue;
