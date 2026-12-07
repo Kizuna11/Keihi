@@ -170,7 +170,7 @@ class ReliefCardPage extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final small = tt.bodyMedium!.copyWith(color: cs.onSurfaceVariant);
-    final p = ReliefProgress(items.fold(0, (a, e) => a + e.$2.price), relief.limit);
+    final p = ReliefProgress(items.fold(0, (a, e) => a + e.$1.rmOf(e.$2)), relief.limit);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ListView(padding: const EdgeInsets.all(Space.m), children: [
@@ -202,7 +202,7 @@ class ReliefCardPage extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text('${storeLabel(t.store)} • ${formatDay(t.date)}'),
-            trailing: Text(formatMoney(i.price), style: money(tt.titleSmall)),
+            trailing: Text(formatMoney(t.rmOf(i)), style: money(tt.titleSmall)),
             onTap: () => openPage(context, ReviewPage.edit(t)),
           ),
       ]),
@@ -303,14 +303,14 @@ class _ReliefSection extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(relief.covers, style: small),
         if (relief.note.isNotEmpty) Text(relief.note, style: small.copyWith(fontStyle: FontStyle.italic)),
-        ReliefBar(relief, items.fold(0, (a, p) => a + p.$2.price)),
+        ReliefBar(relief, items.fold(0, (a, p) => a + p.$1.rmOf(p.$2))),
         for (final (t, i) in items)
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text('${storeLabel(t.store)} • ${formatDay(t.date)}'),
-            trailing: Text(formatMoney(i.price), style: money(Theme.of(context).textTheme.titleSmall)),
+            trailing: Text(formatMoney(t.rmOf(i)), style: money(Theme.of(context).textTheme.titleSmall)),
             onTap: () => openPage(context, ReviewPage.edit(t)),
           ),
       ]),

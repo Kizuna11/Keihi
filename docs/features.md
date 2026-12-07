@@ -125,7 +125,24 @@ suggestion, the monthly insight (`smart_card_slot.dart`).
   sign-in and cleared on logout, like warranty reminders.
 - Delete account now also removes `insights` and `recurringDismissed`.
 
+### 9. Receipts in other currencies
+- **Fields (transaction, all optional):** `currency` (ISO code; missing = `"MYR"`), `originalAmount` (in that
+  currency) and `fxRate` (RM for 1 unit). `amount` stays the RM figure, so every total, budget, chart and insight is
+  unchanged; these fields are written only for another currency and removed on edit when it is changed back to RM.
+- **AI:** the receipt schema has an optional `currency` (ISO 4217); the prompt asks for the amounts as printed,
+  never converted. Anything unusable, "RM" or a missing code reads as MYR (`models/currency.dart`, `currencyOf`).
+- **Review screen:** for a foreign receipt, a Currency card under the Total: the amount on the receipt, an
+  editable rate ("1 USD in RM") and "Original: USD 12.00, rate 4.45, RM 53.40". The Total (RM) is worked out from
+  them. Until the user changes the rate or taps "Rate is right", a note says the rate is a guess. The starting rate is
+  the last rate used for that currency on this phone (`DeviceStore` key `fxRate:<code>`), else a rough built-in
+  guess; nothing is fetched from the internet. An RM receipt has a "Paid in another currency?" button instead; "Change"
+  picks the currency, MYR goes back to ringgit. The number checks compare the receipt's own currency.
+- **Lists:** the row shows the original amount in a smaller line under the RM amount.
+- **Tax relief:** item prices stay in the receipt's currency, so relief sums use `Txn.rmOf(item)` (converted at the
+  saved rate): the relief page, year summary, PDF and Ask Keihi count RM.
+- **Export:** the year summary PDF's receipt table has a "Paid in" column ("USD 12.00 at 4.45", or "RM").
+
 ## Device-only storage
 `services/device_store.dart` keeps a small JSON file in the app's private folder for state that belongs to the
-phone, not the account: which budget alerts were already notified, whether the app lock is on, and the monthly
-bill reminders.
+phone, not the account: which budget alerts were already notified, whether the app lock is on, the monthly bill
+reminders and the last exchange rate per currency.

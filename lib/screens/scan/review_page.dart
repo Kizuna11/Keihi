@@ -2,9 +2,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../models/constants.dart';
+import '../../models/currency.dart';
 import '../../models/parsed_receipt.dart';
 import '../../models/txn.dart';
 import '../../services/budget_notify.dart';
+import '../../services/device_store.dart';
 import '../../services/manual_entry.dart';
 import '../../services/receipt_photos.dart';
 import '../../services/receipt_validator.dart';
@@ -17,6 +19,7 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/amount_hero.dart';
 import '../../widgets/coin_pop.dart';
 import '../../widgets/mascot.dart';
+import 'currency_fields.dart';
 import 'item_dialog.dart';
 import 'receipt_checks_card.dart';
 import 'saved_receipt_card.dart';
@@ -90,8 +93,64 @@ class _ReviewPageState extends State<ReviewPage> {
 
   late final _store =
       TextEditingController(text: _existing?.store ?? widget.storeAlias ?? _parsed?.store ?? widget.prefill?.store ?? '');
-  late final _amount =
-      TextEditingController(text: formatAmountInput(_existing?.amount ?? _parsed?.total ?? widget.prefill?.amount));
+  late final _amount = TextEditingController(
+      text: formatAmountInput(_existing?.amount ??
+          (_foreign && _parsed?.total != null ? _ringgit : _parsed?.total) ??
+          widget.prefill?.amount));
+
+  // Another currency: the receipt's currency, its amount and the rate; the Total (RM) is worked out from them.
+  late String _currency = _existing?.currency ?? _parsed?.currency ?? kHomeCurrency;
+  bool get _foreign => isForeign(_currency);
+  late final _original = TextEditingController(
+      text: formatAmountInput(_existing?.originalAmount ?? (_foreign ? _parsed?.total : null)));
+  late final _rate = TextEditingController(
+      text: _existing?.fxRate != null
+          ? formatRate(_existing!.fxRate!)
+          : (_foreign ? formatRate(startingRate(_currency, null)) : ''));
+  late bool _rateConfirmed = _existing?.fxRate != null; // a saved rate was accepted when it was saved
+  bool _rateEdited = false;
+  double? get _ringgit {
+    final o = double.tryParse(_original.text.trim()), r = double.tryParse(_rate.text.trim());
+    return o == null || r == null || r <= 0 ? null : toRinggit(o, r);
+  }
+
+  static String _rateKey(String code) => 'fxRate:$code';
+
+  /// The last rate used for [_currency] on this phone, unless the user already typed one.
+  Future<void> _loadLastRate() async {
+    final code = _currency;
+    final last = await DeviceStore.instance.get<num>(_rateKey(code));
+    if (!mounted || last == null || _rateEdited || code != _currency || _rateConfirmed) return;
+    setState(() {
+      _rate.text = formatRate(last.toDouble());
+      _recompute();
+    });
+  }
+
+  void _recompute() {
+    if (_ringgit case final rm?) _amount.text = formatAmountInput(rm);
+  }
+
+  Future<void> _changeCurrency() async {
+    final code = await pickCurrency(context, _currency);
+    if (code == null || code == _currency || !mounted) return;
+    setState(() {
+      if (!isForeign(code)) {
+        // Back to RM: the amount on the receipt is the RM amount.
+        if (_original.text.trim().isNotEmpty) _amount.text = _original.text.trim();
+        _original.clear();
+        _rate.clear();
+      } else {
+        if (_original.text.trim().isEmpty) _original.text = _amount.text.trim();
+        _rate.text = formatRate(startingRate(code, null));
+        _rateConfirmed = false;
+        _rateEdited = false;
+      }
+      _currency = code;
+      _recompute();
+    });
+    if (isForeign(code)) _loadLastRate();
+  }
   late final _note = TextEditingController(text: _existing?.note ?? '');
   late DateTime _date = _clampDate(_existing?.date ?? _parsed?.date ?? widget.prefill?.date);
   late String _category = _existing?.category ?? _parsed?.category ?? widget.prefill?.category ?? 'Others';
@@ -115,6 +174,7 @@ class _ReviewPageState extends State<ReviewPage> {
     Repo.categories().then((c) {
       if (mounted) setState(() => _categories = c);
     });
+    if (_foreign && !_rateConfirmed) _loadLastRate();
     if (_existing?.id case final id?) {
       ReceiptPhotos.instance.fileFor(Repo.uid, id).then((saved) {
         if (!mounted || saved == null) return;
@@ -150,7 +210,8 @@ class _ReviewPageState extends State<ReviewPage> {
   List<ReceiptWarning> get _warnings {
     final parsed = _parsed, existing = _existing;
     final current = ParsedReceipt(
-      total: double.tryParse(_amount.text.trim()),
+      // In another currency the receipt's numbers are in that currency.
+      total: double.tryParse((_foreign ? _original : _amount).text.trim()),
       items: _items,
       serviceCharge: existing != null ? existing.serviceCharge : parsed?.serviceCharge,
       discount: existing != null ? existing.discount : parsed?.discount,
@@ -185,7 +246,11 @@ class _ReviewPageState extends State<ReviewPage> {
         return;
       }
     }
-    final amount = double.tryParse(_amount.text.trim());
+    if (_foreign && _ringgit == null) {
+      showSnack(context, 'Enter the amount on the receipt and the rate');
+      return;
+    }
+    final amount = _foreign ? _ringgit : double.tryParse(_amount.text.trim());
     if (amount == null || amount <= 0) {
       showSnack(context, 'Enter a valid amount');
       return;
@@ -210,7 +275,12 @@ class _ReviewPageState extends State<ReviewPage> {
       aiFeedback: existing?.aiFeedback ?? _aiFeedback,
       aiSource: existing?.aiSource ?? _parsed?.source ?? '',
       warrantyUntil: _warrantyUntil,
+      currency: _foreign ? _currency : kHomeCurrency,
+      originalAmount: _foreign ? double.tryParse(_original.text.trim()) : null,
+      fxRate: _foreign ? double.tryParse(_rate.text.trim()) : null,
     );
+    // The last rate per currency is remembered on this phone (no rates are fetched from the internet).
+    if (t.isForeign && t.fxRate != null) DeviceStore.instance.set(_rateKey(t.currency), t.fxRate);
     // A manual expense has no receipt, so it skips the duplicate check.
     if (!_editing && !_manual && await Repo.isDuplicate(t)) {
       if (!mounted) return;
@@ -310,8 +380,15 @@ class _ReviewPageState extends State<ReviewPage> {
       if (warnings.isNotEmpty)
         ReceiptChecksCard(
           warnings: warnings,
-          currentTotal: double.tryParse(_amount.text.trim()),
-          onPickTotal: (v) => setState(() => _amount.text = formatAmountInput(v)),
+          currentTotal: double.tryParse((_foreign ? _original : _amount).text.trim()),
+          onPickTotal: (v) => setState(() {
+            if (_foreign) {
+              _original.text = formatAmountInput(v);
+              _recompute();
+            } else {
+              _amount.text = formatAmountInput(v);
+            }
+          }),
         ),
     ];
     return Scaffold(
@@ -329,6 +406,23 @@ class _ReviewPageState extends State<ReviewPage> {
         if (_photo case final photo?) ...[ReceiptPhoto(photo), const SizedBox(height: Space.m)],
         if (_saved case (final file, final kind)) SavedReceiptCard(file: file, kind: kind),
         _amountField(context),
+        if (_foreign) ...[
+          const SizedBox(height: Space.m),
+          CurrencyPanel(
+            code: _currency,
+            original: _original,
+            rate: _rate,
+            rateConfirmed: _rateConfirmed,
+            onChangeCurrency: _changeCurrency,
+            onConfirmRate: () => setState(() => _rateConfirmed = true),
+            onChanged: () => setState(_recompute),
+            onRateChanged: () => setState(() {
+              _rateEdited = _rateConfirmed = true;
+              _recompute();
+            }),
+          ),
+        ] else
+          OtherCurrencyButton(onPressed: _changeCurrency),
         const SizedBox(height: Space.m),
         if (checks.isNotEmpty)
           ChecksPanel(
@@ -402,6 +496,8 @@ class _ReviewPageState extends State<ReviewPage> {
       amount: _existing?.amount ?? 0,
       child: TextField(
         controller: _amount,
+        // In another currency it is worked out from the amount on the receipt and the rate.
+        readOnly: _foreign,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onChanged: (_) => setState(() {}), // re-run the number checks
         style: money(tt.displaySmall),
@@ -410,7 +506,7 @@ class _ReviewPageState extends State<ReviewPage> {
           labelStyle: tt.titleMedium?.copyWith(color: cs.onSurfaceVariant),
           prefixText: 'RM ',
           prefixStyle: money(tt.headlineSmall)?.copyWith(color: cs.onSurfaceVariant),
-          helperText: _totalHint,
+          helperText: _foreign ? 'In RM, from the amount on the receipt and the rate below' : _totalHint,
           helperMaxLines: 3,
           filled: false,
           contentPadding: const EdgeInsets.symmetric(vertical: Space.s),

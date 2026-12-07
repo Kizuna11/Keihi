@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../models/currency.dart';
 import '../models/relief.dart';
 import '../models/txn.dart';
 import '../utils/format.dart';
@@ -18,7 +19,7 @@ class ReliefLine {
   final List<(Txn, TxnItem)> items; // newest first
   const ReliefLine(this.relief, this.items);
 
-  double get claimed => items.fold(0, (a, p) => a + p.$2.price);
+  double get claimed => items.fold(0, (a, p) => a + p.$1.rmOf(p.$2));
   double get cap => relief.limit;
 
   /// What counts towards the relief: the claimed amount, up to the cap.
@@ -57,6 +58,10 @@ class ReliefYearSummary {
 }
 
 /// The summary as a PDF: the note, a table of reliefs, then the receipts behind each relief.
+/// The PDF's "Paid in" cell: "RM", or "USD 12.00 at 4.45" (currency, original amount and rate).
+String paidInText(Txn t, TxnItem i) =>
+    t.isForeign && t.fxRate != null ? '${formatOriginal(t.currency, i.price)} at ${formatRate(t.fxRate!)}' : 'RM';
+
 Future<Uint8List> reliefSummaryPdf(ReliefYearSummary s, {String source = ''}) async {
   pw.Font? regular, bold;
   try {
@@ -99,11 +104,13 @@ Future<Uint8List> reliefSummaryPdf(ReliefYearSummary s, {String source = ''}) as
           pw.Text('${l.relief.key} (${plural(l.items.length, 'item')})', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 4),
           pw.TableHelper.fromTextArray(
-            headers: ['Date', 'Merchant', 'Item', 'Amount'],
+            // Paid in another currency: the item's amount in it and the rate (the RM amount is what counts).
+            headers: ['Date', 'Merchant', 'Item', 'Amount', 'Paid in'],
             headerStyle: head,
             cellAlignments: {3: pw.Alignment.centerRight},
             data: [
-              for (final (t, i) in l.items) [formatDay(t.date), storeLabel(t.store), i.name, formatMoney(i.price)],
+              for (final (t, i) in l.items)
+                [formatDay(t.date), storeLabel(t.store), i.name, formatMoney(t.rmOf(i)), paidInText(t, i)],
             ],
           ),
         ],

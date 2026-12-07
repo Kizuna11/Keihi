@@ -1,4 +1,5 @@
 // What a scan produced (from Gemini or the offline fallback), before the user reviews and saves it.
+import 'currency.dart';
 import 'txn.dart';
 
 class ParsedReceipt {
@@ -21,6 +22,9 @@ class ParsedReceipt {
   /// Fields filled from the user's past receipts at this store (see applyMemory): 'category', 'payment',
   /// 'total', 'relief'.
   final Set<String> remembered;
+  /// The currency printed on the receipt (the AI's optional ISO code); 'MYR' when none. In another currency,
+  /// [total] and the item prices are in that currency.
+  final String currency;
   const ParsedReceipt({
     this.isReceipt = true,
     this.notReceiptReason = '',
@@ -40,6 +44,7 @@ class ParsedReceipt {
     this.aiBusy = false,
     this.aiError = '',
     this.remembered = const {},
+    this.currency = kHomeCurrency,
   });
 
   ParsedReceipt copyWith({
@@ -70,5 +75,6 @@ class ParsedReceipt {
         aiBusy: aiBusy,
         aiError: aiError,
         remembered: remembered ?? this.remembered,
+        currency: currency,
       );
 }

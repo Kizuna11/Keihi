@@ -60,7 +60,7 @@ class ReliefCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final items = reliefItemsByKey(all, year);
-    final sums = {for (final e in items.entries) e.key: e.value.fold<double>(0, (a, p) => a + p.$2.price)};
+    final sums = {for (final e in items.entries) e.key: e.value.fold<double>(0, (a, p) => a + p.$1.rmOf(p.$2))};
     final total = sums.values.fold<double>(0, (a, v) => a + v);
     return SectionCard(
       title: 'Tax relief $year',

@@ -1,6 +1,7 @@
 // One transaction row in a list: tap to edit, long press to fix the store name, swipe left to delete (with Undo).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/currency.dart';
 import '../theme/keihi_theme.dart';
 import '../models/txn.dart';
 import '../screens/ledger/relief_page.dart';
@@ -64,11 +65,21 @@ class TransactionTile extends StatelessWidget {
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             if (hasRelief(t)) _ReliefChips(t),
           ]),
-          // Flies into the Total field when the details open.
-          trailing: AmountHero(
-              id: t.id,
-              amount: t.amount,
-              child: Text(formatMoney(t.amount), style: money(Theme.of(context).textTheme.titleSmall))),
+          // Flies into the Total field when the details open. Another currency: its amount, smaller, below.
+          trailing: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                AmountHero(
+                    id: t.id,
+                    amount: t.amount,
+                    child: Text(formatMoney(t.amount), style: money(Theme.of(context).textTheme.titleSmall))),
+                if (t.isForeign)
+                  Text(formatOriginal(t.currency, t.originalAmount!),
+                      style: money(Theme.of(context).textTheme.labelSmall)
+                          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              ]),
         ),
       );
 }

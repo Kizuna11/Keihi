@@ -127,7 +127,7 @@ class _BudgetsViewState extends State<BudgetsView> {
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.payments_outlined),
             title: Text('Ringgit Malaysia (RM)'),
-            subtitle: Text('Budgets and totals are in RM.'),
+            subtitle: Text('Budgets and totals are in RM. A receipt in another currency counts at the rate you saved it with.'),
           ),
         ]),
       ],

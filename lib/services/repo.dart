@@ -34,6 +34,12 @@ class Repo {
         'rawText': FieldValue.delete(),
         // A cleared warranty date is removed, not left behind.
         if (t.warrantyUntil == null) 'warrantyUntil': FieldValue.delete(),
+        // Changed back to RM: the original amount and rate go too.
+        if (!t.isForeign) ...{
+          'currency': FieldValue.delete(),
+          'originalAmount': FieldValue.delete(),
+          'fxRate': FieldValue.delete(),
+        },
       });
   static Future<void> remove(String id) => _txns.doc(id).delete();
   /// UC07 (needs review): "Mark as checked" sets it to false.

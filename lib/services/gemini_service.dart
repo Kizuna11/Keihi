@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:firebase_ai/firebase_ai.dart';
 import '../models/constants.dart';
+import '../models/currency.dart';
 import '../models/parsed_receipt.dart';
 import '../models/relief.dart';
 import '../models/txn.dart';
@@ -43,7 +44,7 @@ These are the user's own corrections, so when this receipt is from one of those 
 (use their store name spelling, their category, their total row, and their relief choice for the same items).
 For other stores, use the list as examples of what this user prefers.
 
-total: the most important field. It is the final amount the customer paid, in MYR.
+total: the most important field. It is the final amount the customer paid, as printed. Never convert currencies.
 1. Use the amount on the row labelled with the final total, usually after the items and tax lines:
    "GRAND TOTAL", "TOTAL", "NETT TOTAL", "NET TOTAL", "TOTAL (RM)", "TOTAL INCL. SST", "TOTAL PAYABLE", "AMOUNT DUE",
    "TOTAL DUE", "JUMLAH", "JUMLAH BESAR", "JUMLAH BAYARAN", "ROUNDED TOTAL".
@@ -57,6 +58,9 @@ total: the most important field. It is the final amount the customer paid, in MY
 5. Read the digits carefully: OCR often confuses 1 and 7, 5, 6 and 8, 0 and 8, and loses or adds the decimal point.
    Amounts have exactly 2 decimals. "1,234.50" is 1234.50. Null only if no total is visible at all.
 totalLabel: the label and amount exactly as printed on the row you used, e.g. "GRAND TOTAL RM 23.40".
+currency: the ISO 4217 code of the amounts when the receipt shows one other than ringgit (e.g. "USD" for "\$" or
+"US\$", "SGD" for "S\$", "EUR" for "€", "GBP" for "£", "JPY" for "¥" on a Japanese receipt, "THB" for "฿").
+Use "MYR" for RM / ringgit receipts and when no currency is shown.
 
 store: the brand or trading name a customer would recognise, usually the large text or logo at the top.
 - Prefer the brand over the legal company name: "99 Speedmart", not "99 SPEED MART SDN BHD (519537-X)".
@@ -146,15 +150,18 @@ TOTAL MYR 14.00" -> store "Pantai Selamat", total 14.00, payment "ShopeePay", it
         // isReceipt comes first so the model decides that before extracting anything.
         propertyOrdering: const [
           'isReceipt', 'notReceiptReason', 'store', 'date', 'totalLabel', 'total', 'category', 'payment', 'receiptNo',
-          'serviceCharge', 'discount', 'items'
+          'serviceCharge', 'discount', 'items', 'currency'
         ],
+        // Optional: older answers without it are read as MYR.
+        optionalProperties: const ['currency'],
         properties: {
           'isReceipt': Schema.boolean(description: 'false if the image is not a receipt, bill or invoice'),
           'notReceiptReason': Schema.string(description: 'One short sentence; empty when isReceipt is true'),
           'store': Schema.string(),
           'date': Schema.string(description: 'YYYY-MM-DD', nullable: true),
           'totalLabel': Schema.string(description: 'The printed row the total was read from', nullable: true),
-          'total': Schema.number(description: 'Final amount paid in MYR', nullable: true),
+          'total': Schema.number(description: "Final amount paid, in the receipt's currency (MYR for most)", nullable: true),
+          'currency': Schema.string(description: 'ISO 4217 code of the amounts, e.g. MYR, USD, SGD', nullable: true),
           'category': Schema.string(description: "One of the user's categories, or a new 1-2 word category"),
           'payment': Schema.enumString(enumValues: [...kPayments, 'Unknown']),
           'receiptNo': Schema.string(nullable: true),
@@ -166,8 +173,8 @@ TOTAL MYR 14.00" -> store "Pantai Selamat", total 14.00, payment "ShopeePay", it
               properties: {
                 'name': Schema.string(),
                 'qty': Schema.number(),
-                'price': Schema.number(description: 'Line total paid in MYR, after the item discount'),
-                'discount': Schema.number(description: 'Discount on this item in MYR, positive, 0 if none'),
+                'price': Schema.number(description: "Line total paid in the receipt's currency, after the item discount"),
+                'discount': Schema.number(description: 'Discount on this item, positive, 0 if none'),
                 // A key from the 'Tax relief keys' list in the message, or ''. Not an enum, because the keys come
                 // from the reliefs/{year} document; the app checks every value (relief_tagging.dart).
                 'relief': Schema.string(description: 'A tax relief key from the list, or an empty string'),
@@ -289,6 +296,7 @@ TOTAL MYR 14.00" -> store "Pantai Selamat", total 14.00, payment "ShopeePay", it
       ],
       fromAi: true,
       source: model,
+      currency: currencyOf(m['currency']),
     );
   }
 

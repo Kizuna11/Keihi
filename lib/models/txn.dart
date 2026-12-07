@@ -1,5 +1,6 @@
 // A saved transaction (one receipt) and its line items, as stored in Firestore.
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'currency.dart';
 import 'relief.dart';
 
 double? _num(Object? v) => (v as num?)?.toDouble();
@@ -94,6 +95,10 @@ class Txn {
   final String aiFeedback, aiSource;
   /// Optional: the warranty or return period ends on this day. Missing = none.
   final DateTime? warrantyUntil;
+  /// Paid in another currency: its ISO code, the amount in it and the rate used ([amount] is always the RM
+  /// figure, so totals never change). Missing = 'MYR' with no original amount.
+  final String currency;
+  final double? originalAmount, fxRate;
 
   const Txn({
     this.id,
@@ -113,7 +118,13 @@ class Txn {
     this.aiFeedback = '',
     this.aiSource = '',
     this.warrantyUntil,
+    this.currency = kHomeCurrency,
+    this.originalAmount,
+    this.fxRate,
   });
+
+  /// True when it was paid in another currency and the original amount is known.
+  bool get isForeign => currency != kHomeCurrency && originalAmount != null;
 
   /// Typed in, not read from a receipt: Add expense, also when started from a monthly bill suggestion.
   bool get isManual => source == 'manual' || source == 'recurring';
@@ -137,10 +148,16 @@ class Txn {
         aiFeedback: aiFeedback,
         aiSource: aiSource,
         warrantyUntil: warrantyUntil,
+        currency: currency,
+        originalAmount: originalAmount,
+        fxRate: fxRate,
       );
 
-  /// Sum of the line items tagged with a tax relief.
-  double get reliefTotal => items.where((i) => i.relief.isNotEmpty).fold(0, (a, i) => a + i.price);
+  /// An item's price in RM: item prices are in the receipt's currency, so another currency is converted at [fxRate].
+  double rmOf(TxnItem i) => isForeign && fxRate != null ? toRinggit(i.price, fxRate!) : i.price;
+
+  /// Sum of the line items tagged with a tax relief, in RM.
+  double get reliefTotal => items.where((i) => i.relief.isNotEmpty).fold(0, (a, i) => a + rmOf(i));
 
   /// Fields saved to Firestore. `createdAt` is only added for new documents (see Repo.add).
   /// [rawText] is left out on purpose (privacy).
@@ -161,6 +178,8 @@ class Txn {
         if (aiSource.isNotEmpty) 'aiSource': aiSource,
         // Only written when set, so a receipt without one looks exactly as before (Repo.update removes it when cleared).
         if (warrantyUntil != null) 'warrantyUntil': Timestamp.fromDate(warrantyUntil!),
+        // Only for another currency, so an RM receipt looks exactly as before (Repo.update removes them).
+        if (isForeign) ...{'currency': currency, 'originalAmount': originalAmount, 'fxRate': ?fxRate},
       };
 
   /// True while the warranty or return period has not ended (it ends at the end of that day).
@@ -199,6 +218,9 @@ class Txn {
       aiFeedback: switch (m['aiFeedback']) { 'good' => 'good', 'bad' => 'bad', _ => '' },
       aiSource: (m['aiSource'] ?? '').toString(),
       warrantyUntil: m['warrantyUntil'] is Timestamp ? (m['warrantyUntil'] as Timestamp).toDate() : null,
+      currency: currencyOf(m['currency']),
+      originalAmount: _num(m['originalAmount']),
+      fxRate: _num(m['fxRate']),
     );
   }
 }

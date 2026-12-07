@@ -92,12 +92,12 @@ String askKeihiData(List<Txn> all, DateTime now, {int limit = kAskDataLimit}) {
     ];
     if (rows.isEmpty) continue;
     final byRelief = <String, double>{};
-    for (final (_, i) in rows) {
-      byRelief[i.relief] = (byRelief[i.relief] ?? 0) + i.price;
+    for (final (t, i) in rows) {
+      byRelief[i.relief] = (byRelief[i.relief] ?? 0) + t.rmOf(i);
     }
     b.writeln('\nTax relief tagged in $y: ${byRelief.entries.map((e) => '${e.key} ${_rm(e.value)}').join('; ')}');
     for (final (t, i) in rows.take(40)) {
-      b.writeln('  ${_d(t.date)} | ${storeLabel(t.store)} | ${i.name} | ${_rm(i.price)} | ${i.relief}');
+      b.writeln('  ${_d(t.date)} | ${storeLabel(t.store)} | ${i.name} | ${_rm(t.rmOf(i))} | ${i.relief}');
     }
   }
   final biggest = [...all]..sort((a, c) => c.amount.compareTo(a.amount));
