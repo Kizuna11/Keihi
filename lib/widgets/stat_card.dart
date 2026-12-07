@@ -15,8 +15,8 @@ class StatGrid extends StatelessWidget {
     // Today and the last 7 days only make sense for the current month; past months show their busiest day.
     final first = st.isCurrent
         ? [
-            StatCard(icon: Icons.today_outlined, label: 'Today', value: formatMoney(st.today)),
-            StatCard(icon: Icons.date_range, label: 'Last 7 days', value: formatMoney(st.week)),
+            StatCard(icon: Icons.wb_sunny_outlined, label: 'Today', value: formatMoney(st.today)),
+            StatCard(icon: Icons.date_range_outlined, label: 'Last 7 days', value: formatMoney(st.week)),
           ]
         : [
             StatCard(
