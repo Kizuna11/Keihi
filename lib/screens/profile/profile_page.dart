@@ -1,5 +1,4 @@
 // UC09: Profile screen: name, budget, photo, categories, appearance and account actions.
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import '../../services/repo.dart';
@@ -9,6 +8,7 @@ import '../../widgets/floating_nav.dart';
 import '../../widgets/system_bars.dart';
 import 'edit_details_sheet.dart';
 import 'profile_sections.dart';
+import 'settings_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -17,28 +17,15 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  Future<void> _deleteAccount() async {
-    final ok = await confirmDialog(context,
-        title: 'Delete account?',
-        body: 'This permanently deletes your account and all saved transactions.',
-        confirmLabel: 'Delete',
-        destructive: true);
-    if (!ok) return;
-    try {
-      await Repo.deleteAccount();
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      showSnack(context,
-          e.code == 'requires-recent-login'
-              ? 'Please log out and log in again, then retry.'
-              : e.message ?? 'Delete failed');
-    }
-  }
-
   @override
   Widget build(BuildContext context) => SystemBars(
           child: Scaffold(
-        appBar: AppBar(title: const Text('Profile')),
+        appBar: AppBar(title: const Text('Profile'), actions: [
+          IconButton(
+              tooltip: 'Settings',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => openPage(context, const SettingsPage())),
+        ]),
         body: StreamBuilder<Map<String, dynamic>>(
           stream: Repo.profile(),
           builder: (c, s) {
@@ -58,7 +45,7 @@ class _ProfilePageState extends State<ProfilePage> {
               // thumbs themselves are given on the scan review screen and saved with each receipt (aiFeedback).
               if (kDebugMode) const AiFeedbackSection(),
               AppearanceSection(profile: p),
-              AccountSection(onDeleteAccount: _deleteAccount),
+              AccountSection(onDeleteAccount: () => confirmDeleteAccount(context)),
             ]);
           },
         ),

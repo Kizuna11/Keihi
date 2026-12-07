@@ -1,6 +1,7 @@
 // A grouped settings row: an icon on a tinted rounded tile, a title, an optional subtitle and a chevron.
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
+import 'motion.dart';
 
 class SettingsRow extends StatelessWidget {
   final IconData icon;
@@ -17,7 +18,10 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final fg = destructive ? cs.error : cs.onSurface;
-    return ListTile(
+    // Shrinks a touch while pressed (PressScale); at least 56 dp tall.
+    return PressScale(
+      scale: 0.98,
+      child: ListTile(
       contentPadding: EdgeInsets.zero,
       minTileHeight: 56,
       leading: DecoratedBox(
@@ -30,6 +34,7 @@ class SettingsRow extends StatelessWidget {
       subtitle: subtitle == null ? null : Text(subtitle!),
       trailing: destructive ? null : Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
       onTap: onTap,
+    ),
     );
   }
 }

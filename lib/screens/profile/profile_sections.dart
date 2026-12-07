@@ -97,32 +97,61 @@ class CategoriesSection extends StatelessWidget {
   const CategoriesSection({super.key, required this.profile});
 
   @override
-  Widget build(BuildContext context) => SectionCard(
-        title: 'Categories',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Built-in categories stay. Remove your own anytime; saved transactions keep their category.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          const SizedBox(height: Space.m),
-          Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-            for (final k in Repo.categoriesOf(profile))
-              kCategories.contains(k)
-                  ? Chip(avatar: CategoryIcon(k), label: Text(k))
-                  : InputChip(
-                      avatar: CategoryIcon(k),
-                      label: Text(k),
-                      onDeleted: () => Repo.removeCategory(k),
-                    ),
-            ActionChip(
-              avatar: const Icon(Icons.add, size: 18),
-              label: const Text('Add'),
-              onPressed: () async {
-                final c = await askCategory(context, Repo.categoriesOf(profile));
-                if (c != null && !kCategories.contains(c)) Repo.addCategory(c);
-              },
-            ),
-          ]),
+  Widget build(BuildContext context) => SectionCard(title: 'Categories', child: CategoryChips(profile: profile));
+}
+
+/// The categories explanation and chips (in the Categories sheet from Settings).
+class CategoryChips extends StatelessWidget {
+  final Map<String, dynamic> profile;
+  const CategoryChips({super.key, required this.profile});
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Built-in categories stay. Remove your own anytime; saved transactions keep their category.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: Space.m),
+        Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+          for (final k in Repo.categoriesOf(profile))
+            kCategories.contains(k)
+                ? Chip(avatar: CategoryIcon(k), label: Text(k))
+                : InputChip(
+                    avatar: CategoryIcon(k),
+                    label: Text(k),
+                    onDeleted: () => Repo.removeCategory(k),
+                  ),
+          ActionChip(
+            avatar: const Icon(Icons.add, size: 18),
+            label: const Text('Add'),
+            onPressed: () async {
+              final c = await askCategory(context, Repo.categoriesOf(profile));
+              if (c != null && !kCategories.contains(c)) Repo.addCategory(c);
+            },
+          ),
         ]),
-      );
+      ]);
+}
+
+/// UC06 (AI feedback) per AI source: the model names and their thumbs. Debug builds only.
+class AiFeedbackList extends StatelessWidget {
+  final Map<String, FeedbackCount> counts;
+  const AiFeedbackList(this.counts, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        for (final e in counts.entries)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            leading: const Icon(Icons.auto_awesome_outlined),
+            title: Text(e.key),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.thumb_up_outlined, size: 16),
+              Text(' ${e.value.good}    '),
+              const Icon(Icons.thumb_down_outlined, size: 16),
+              Text(' ${e.value.bad}'),
+            ]),
+          ),
+      ]);
 }
 
 /// UC06 (AI feedback): how many thumbs up and down each AI source got. Counts only, for the report; Profile shows it
