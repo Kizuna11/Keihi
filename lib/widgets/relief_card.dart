@@ -6,7 +6,6 @@ import '../models/txn.dart';
 import '../screens/ledger/relief_page.dart';
 import '../utils/format.dart';
 import 'category_style.dart';
-import 'dialogs.dart';
 import 'section_card.dart';
 
 /// Tagged items for [year], grouped by relief: relief key → (transaction, item) pairs.
@@ -64,9 +63,7 @@ class ReliefCard extends StatelessWidget {
     final total = sums.values.fold<double>(0, (a, v) => a + v);
     return SectionCard(
       title: 'Tax relief $year',
-      trailing: TextButton(
-          onPressed: () => openPage(context, ReliefPage(year: year)),
-          child: const Text('Details')),
+      // Display only: the Tax relief quick tile on the same screen opens the details.
       child: total == 0
           ? Text(
               'No tax relief items yet. Books, gadgets, sports gear, medical bills and similar items are '
