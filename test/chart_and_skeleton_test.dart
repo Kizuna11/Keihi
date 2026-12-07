@@ -64,8 +64,12 @@ void main() {
     expect(categoryColor('Groceries'), categoryColor('Groceries'));
     for (final name in ['Food', 'Transport', 'Shopping', 'Entertainment', 'Others', 'Groceries', 'Bills', 'Pets',
         'Health', 'Travel', 'Coffee', 'Gifts', 'Kids', 'Phone', 'Parking']) {
-      for (final bg in const [Color(0xFFFDFDFB), Color(0xFFF8F7F3), Color(0xFF1C1B1A), Color(0xFF232221)]) {
+      // Each mode has its own variant (theme/category_style.dart).
+      for (final bg in const [Color(0xFFFDFDFB), Color(0xFFF8F7F3)]) {
         expect(_contrast(categoryColor(name), bg), greaterThanOrEqualTo(3), reason: '$name on $bg');
+      }
+      for (final bg in const [Color(0xFF1C1B1A), Color(0xFF232221)]) {
+        expect(_contrast(categoryColor(name, Brightness.dark), bg), greaterThanOrEqualTo(3), reason: '$name on $bg');
       }
     }
   });

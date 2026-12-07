@@ -22,7 +22,7 @@ class CategoryCard extends StatelessWidget {
           height: 120,
           child: PieChart(PieChartData(sectionsSpace: 2, centerSpaceRadius: 32, sections: [
             for (final e in cats)
-              PieChartSectionData(value: e.value, color: categoryColor(e.key), radius: 24, showTitle: false),
+              PieChartSectionData(value: e.value, color: categoryColorOf(context, e.key), radius: 24, showTitle: false),
           ])),
         ),
         const SizedBox(width: Space.m),

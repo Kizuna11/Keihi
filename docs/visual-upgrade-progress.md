@@ -7,7 +7,7 @@ If a session is interrupted, read this file first and continue with the next unt
 
 Phase 1: colour and systems
 - [x] 1 Three-colour system
-- [ ] 2 Category colour system
+- [x] 2 Category colour system
 - [ ] 3 Smarter budget ring
 - [ ] 4 Trend on the total
 - [ ] 5 Day grouping
@@ -50,6 +50,13 @@ Phase 3
   state indicator).
 - Item 1: the chip border and `BrandColors` now have value equality. Before, every rebuild of `keihiTheme` for a
   non-yellow accent made a "different" theme, so MaterialApp animated a theme change each time; now it doesn't.
+
+- Item 2: colours and icons live in `lib/theme/category_style.dart`; `lib/widgets/category_style.dart` keeps the
+  widgets (`CategoryIcon`, `CategoryAvatar`) and payment/relief icons and re-exports the theme file, so existing
+  imports still work. New palette: muted terracotta, slate blue, plum, rose and warm grey (the old orange Food
+  sat too close to the amber/yellow accent, and the old violet Shopping was one of the stray purples).
+- Item 2: Ask Keihi answers are plain text with no category drawing, so there was nothing to colour there.
+- Item 2: category budget bars keep a status colour for the bar (item 3); the category is shown by its icon.
 
 ## Hard-coded colours not replaced
 

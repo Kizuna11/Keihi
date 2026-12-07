@@ -226,7 +226,7 @@ class CategoryPicker extends StatelessWidget {
         for (final k in categories)
           ChoiceChip(
             avatar: Icon(k == aiCategory ? Icons.auto_awesome : categoryIcon(k),
-                size: 18, color: selected == k ? null : categoryColor(k)),
+                size: 18, color: selected == k ? null : categoryColorOf(context, k)),
             label: Text(k),
             selected: selected == k,
             onSelected: (_) => onSelected(k),

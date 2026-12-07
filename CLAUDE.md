@@ -34,7 +34,7 @@ Keihi: an Android app that scans printed Malaysian receipts, tracks spending and
 
 ## Design rules
 - Palette: surface (off-white #FDFDFB / dark #1C1B1A), ink (charcoal #3F3D3B), accent (yellow #FDC93A, amber text in light mode). Tokens in `theme/keihi_theme.dart` (`KeihiColors`, `Space`, `Radii`, `Shadows`, `Motion`); see `docs/design.md`.
-- Category colours and icons: `categoryColor`, `categoryIcon`, `CategoryAvatar` in `widgets/category_style.dart`.
+- Category colours and icons: `theme/category_style.dart` (`categoryColorOf`, `categoryIcon`, light and dark variants); widgets `CategoryIcon`, `CategoryAvatar` in `widgets/category_style.dart`.
 - Bottom inset: `navBottomInset(context)` in `widgets/floating_nav.dart` on every tab page.
 - Motion: `Motion.short/medium`, `Springs.snappy`, `Stagger`, `PressScale`, `FadeSwitcher` in `widgets/motion.dart`.
 - Reduce animations: check `MediaQuery.disableAnimationsOf(context)` and show the final state at once.
