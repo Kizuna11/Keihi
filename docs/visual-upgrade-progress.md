@@ -20,7 +20,7 @@ Phase 2: screens and flows
 - [x] 10 Empty and loading states
 - [x] 11 Scan viewfinder
 - [x] 12 Sign-in and sign-up animation
-- [ ] 13 Greetings
+- [x] 13 Greetings
 - [ ] 14 Collapsing home header and swipe actions
 
 Phase 3
@@ -130,6 +130,15 @@ Phase 3
   On register the name typed in the form is used, then the existing first-run intro follows. On an error (wrong
   password, no network) the overlay goes and the form comes back with the shake and the error, as before.
   The labels stay "Log in" and "Register" (existing tests and wording).
+- Item 13: every greeting string is at the top of `lib/models/greetings.dart`. "Close to budget" is 80% or more
+  of the monthly budget (the brief's number, separate from the ring's 60/85% colours). A streak is consecutive days
+  with a receipt ending today, or ending yesterday when nothing is saved yet today, shown from 2 days. "No
+  receipts today yet. Tap Scan" shows in the day (new users too); at night (22:00 to 04:59) the neutral line is
+  "Rest well. Your receipts will wait", so the app doesn't nudge to scan at midnight. The mascot: worried when over
+  budget, sleepy at night, happy with receipts today or a streak, otherwise idle (calm); the existing "sleepy"
+  expression was reused. The entrance plays once per app run (a static flag), and the part of the day is checked
+  again when the app resumes. `HomeGreeting` replaces the Ledger's "Hi, name" row; the photo and the coin-landing
+  happy moment are kept.
 
 ## Hard-coded colours not replaced
 

@@ -9,14 +9,12 @@ import '../../utils/format.dart';
 import '../../widgets/ask_keihi_bar.dart';
 import '../../widgets/budget_card.dart';
 import '../../widgets/category_card.dart';
-import '../../widgets/coin_pop.dart';
 import '../../widgets/daily_chart.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/floating_nav.dart';
-import '../../widgets/mascot.dart';
+import '../../widgets/home_greeting.dart';
 import '../../widgets/month_bar.dart';
 import '../../widgets/motion.dart';
-import '../../widgets/profile_avatar.dart';
 import '../../widgets/quick_actions.dart';
 import '../../widgets/relief_card.dart';
 import '../../widgets/section_card.dart';
@@ -80,12 +78,16 @@ class _LedgerPageState extends State<LedgerPage> {
                   // The sparkline ends today, or on the last day of a past month.
                   final sparkEnd = st.isCurrent ? now : DateTime(_month.year, _month.month + 1, 0);
                   final budget = ((p.data?['monthlyBudget']) as num?)?.toDouble() ?? 0;
-                  final name = (p.data?['name'] ?? '') as String;
                   void seeAll() => openPage(context, TransactionsPage(month: _month));
                   return ListView(padding: EdgeInsets.zero, children: [
                     // Header: who, which month, and the month total first.
                     _Hero(children: [
-                      _Greeting(name: name, profile: p.data),
+                      HomeGreeting(
+                          profile: p.data,
+                          all: all,
+                          budget: budget,
+                          foreground: context.brand.onHero,
+                          mutedForeground: context.brand.onHeroMuted),
                       MonthBar(
                           month: _month,
                           onChanged: (m) => setState(() => _month = m!),
@@ -186,37 +188,6 @@ class _Sheet extends StatelessWidget {
         padding: EdgeInsets.only(top: Space.l, bottom: navBottomInset(context)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
       );
-}
-
-/// Profile photo and "Hi, name". The photo is only a picture: Profile is a tab in the navigation.
-class _Greeting extends StatelessWidget {
-  final String name;
-  final Map<String, dynamic>? profile;
-  const _Greeting({required this.name, required this.profile});
-
-  @override
-  Widget build(BuildContext context) {
-    final onHero = context.brand.onHero;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.s),
-      child: Row(children: [
-        ExcludeSemantics(
-          child: Padding(padding: const EdgeInsets.all(Space.xs), child: ProfileAvatar(profile, radius: 22)),
-        ),
-        const SizedBox(width: Space.s),
-        Expanded(
-          child: Text(name.isEmpty ? 'Hi there' : 'Hi, $name',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(color: onHero)),
-        ),
-        // Keihi's mascot says hi too (decoration only, no tap), and is happy for a moment when a save's coin lands.
-        ValueListenableBuilder<bool>(
-          valueListenable: CoinPop.celebrating,
-          builder: (_, happy, _) =>
-              Mascot(size: 40, expression: happy ? MascotExpression.happy : MascotExpression.idle),
-        ),
-      ]),
-    );
-  }
 }
 
 class _EmptyTxns extends StatelessWidget {
