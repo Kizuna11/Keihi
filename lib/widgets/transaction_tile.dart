@@ -6,6 +6,7 @@ import '../models/txn.dart';
 import '../screens/ledger/relief_page.dart';
 import '../screens/scan/review_page.dart';
 import '../services/receipt_photos.dart';
+import '../services/reminders.dart';
 import '../services/repo.dart';
 import '../services/txn_filters.dart';
 import '../utils/format.dart';
@@ -30,11 +31,13 @@ class TransactionTile extends StatelessWidget {
         onDismissed: (_) {
           HapticFeedback.lightImpact();
           Repo.remove(t.id!);
+          Reminders.instance.cancelWarranty(t.id!);
           final uid = Repo.uid;
           showSnack(context, 'Deleted ${t.store.isEmpty ? 'transaction' : t.store}',
                   actionLabel: 'Undo', onAction: () {
                     HapticFeedback.lightImpact();
                     Repo.add(t); // same id, so the kept photo still matches
+                    Reminders.instance.warranty(t); // and its reminder comes back
                   })
               .closed
               // The receipt copy stays while Undo is offered, and is deleted once it isn't.
@@ -54,6 +57,7 @@ class TransactionTile extends StatelessWidget {
             Flexible(child: Text(storeLabel(t.store), maxLines: 1, overflow: TextOverflow.ellipsis)),
             if (t.isManual) const TxnTag('Manual'),
             if (t.needsReview) TxnTag('Check', color: Theme.of(context).colorScheme.tertiary),
+            if (t.warrantyDaysLeft(DateTime.now()) case final days?) WarrantyTag(days),
           ]),
           subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('${t.category} • ${formatDay(t.date)}${t.payment.isEmpty ? '' : ' • ${t.payment}'}',
@@ -66,6 +70,22 @@ class TransactionTile extends StatelessWidget {
               amount: t.amount,
               child: Text(formatMoney(t.amount), style: money(Theme.of(context).textTheme.titleSmall))),
         ),
+      );
+}
+
+/// "Warranty" while one is active, "Warranty: 12 days" in the accent colour when it ends within 30 days.
+class WarrantyTag extends StatelessWidget {
+  final int daysLeft;
+  const WarrantyTag(this.daysLeft, {super.key});
+
+  static String textOf(int days) =>
+      days > 30 ? 'Warranty' : (days == 0 ? 'Warranty ends today' : 'Warranty: ${days == 1 ? '1 day' : '$days days'}');
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: daysLeft > 30 ? 'Warranty active' : 'Warranty ends in ${daysLeft == 1 ? '1 day' : '$daysLeft days'}',
+        excludeSemantics: true,
+        child: TxnTag(textOf(daysLeft), color: daysLeft <= 30 ? Theme.of(context).colorScheme.primary : null),
       );
 }
 

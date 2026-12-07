@@ -28,8 +28,13 @@ class Repo {
   }
   // 'tax' (SST) and 'rawText' (the receipt's OCR text, dropped for privacy) are no longer recorded; remove them
   // from older transactions when they are edited.
-  static Future<void> update(Txn t) =>
-      _txns.doc(t.id).update({...t.toMap(), 'tax': FieldValue.delete(), 'rawText': FieldValue.delete()});
+  static Future<void> update(Txn t) => _txns.doc(t.id).update({
+        ...t.toMap(),
+        'tax': FieldValue.delete(),
+        'rawText': FieldValue.delete(),
+        // A cleared warranty date is removed, not left behind.
+        if (t.warrantyUntil == null) 'warrantyUntil': FieldValue.delete(),
+      });
   static Future<void> remove(String id) => _txns.doc(id).delete();
   /// UC07 (needs review): "Mark as checked" sets it to false.
   static Future<void> setNeedsReview(String id, bool value) => _txns.doc(id).update({'needsReview': value});

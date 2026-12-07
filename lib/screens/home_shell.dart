@@ -1,6 +1,7 @@
 // The logged-in app: floating navigation between Ledger, Scan and Profile.
 import 'package:flutter/material.dart';
 import '../models/relief.dart';
+import '../services/reminders.dart';
 import '../services/repo.dart';
 import '../services/shortcuts.dart';
 import '../widgets/floating_nav.dart';
@@ -26,6 +27,8 @@ class _HomeShellState extends State<HomeShell> {
     Repo.loadReliefs(kReliefYear);
     // Privacy: older versions saved each receipt's OCR text; remove it once. Not awaited.
     Repo.clearOldReceiptText();
+    // Warranty reminders: this account's only (another account's are removed). Not awaited.
+    Repo.txns().first.then(Reminders.instance.syncWarranties, onError: (_) {});
     // Home-screen shortcuts: one picked before login (or before this screen existed) is handled now.
     pendingShortcut.addListener(_openShortcut);
     WidgetsBinding.instance.addPostFrameCallback((_) => _openShortcut());

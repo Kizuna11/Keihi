@@ -442,3 +442,63 @@ class NoticeBanner extends StatelessWidget {
     );
   }
 }
+
+/// "Warranty or return until": quick chips counted from the receipt date, or a custom date, and Clear.
+class WarrantyPicker extends StatelessWidget {
+  final DateTime purchased;
+  final DateTime? until;
+  final ValueChanged<DateTime?> onChanged;
+  const WarrantyPicker({super.key, required this.purchased, required this.until, required this.onChanged});
+
+  /// The quick choices: label and the end date they give for [from].
+  static List<(String, DateTime)> choicesFor(DateTime from) => [
+        ('7 days', DateTime(from.year, from.month, from.day + 7)),
+        ('30 days', DateTime(from.year, from.month, from.day + 30)),
+        ('1 year', DateTime(from.year + 1, from.month, from.day)),
+        ('2 years', DateTime(from.year + 2, from.month, from.day)),
+      ];
+
+  Future<void> _custom(BuildContext context) async {
+    final first = DateTime(purchased.year, purchased.month, purchased.day);
+    final d = await showDatePicker(
+        context: context,
+        initialDate: until != null && !until!.isBefore(first) ? until! : DateTime(first.year + 1, first.month, first.day),
+        firstDate: first,
+        lastDate: DateTime(first.year + 10, 12, 31),
+        helpText: 'Warranty or return until');
+    if (d != null) onChanged(d);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final choices = choicesFor(purchased);
+    bool same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+    final quick = until != null && choices.any((c) => same(c.$2, until!));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(
+          until == null
+              ? 'Optional. Keihi reminds you 7 days before it ends.'
+              : 'Until ${formatDay(until!)}. Keihi reminds you 7 days before.',
+          style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+      const SizedBox(height: Space.s),
+      Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+        for (final (label, date) in choices)
+          ChoiceChip(
+            label: Text(label),
+            selected: until != null && same(until!, date),
+            onSelected: (_) => onChanged(date),
+          ),
+        ChoiceChip(
+          avatar: const Icon(Icons.event_outlined, size: 18),
+          label: Text(until != null && !quick ? formatDay(until!) : 'Custom'),
+          selected: until != null && !quick,
+          onSelected: (_) => _custom(context),
+        ),
+        if (until != null)
+          ActionChip(avatar: const Icon(Icons.close, size: 18), label: const Text('Clear'), onPressed: () => onChanged(null)),
+      ]),
+    ]);
+  }
+}

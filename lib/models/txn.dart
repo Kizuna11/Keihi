@@ -88,6 +88,8 @@ class Txn {
   /// UC06 (AI feedback): the user's answer to "Is this result correct?" ('good' or 'bad', '' if not given),
   /// and the AI source that read the receipt (the model name or 'fallback', '' for manual and older entries).
   final String aiFeedback, aiSource;
+  /// Optional: the warranty or return period ends on this day. Missing = none.
+  final DateTime? warrantyUntil;
 
   const Txn({
     this.id,
@@ -106,9 +108,31 @@ class Txn {
     this.needsReview = false,
     this.aiFeedback = '',
     this.aiSource = '',
+    this.warrantyUntil,
   });
 
   bool get isManual => source == 'manual';
+
+  /// The same transaction under [newId] (after Repo.add gave it one).
+  Txn withId(String newId) => Txn(
+        id: newId,
+        store: store,
+        amount: amount,
+        date: date,
+        category: category,
+        rawText: rawText,
+        payment: payment,
+        receiptNo: receiptNo,
+        serviceCharge: serviceCharge,
+        discount: discount,
+        items: items,
+        source: source,
+        note: note,
+        needsReview: needsReview,
+        aiFeedback: aiFeedback,
+        aiSource: aiSource,
+        warrantyUntil: warrantyUntil,
+      );
 
   /// Sum of the line items tagged with a tax relief.
   double get reliefTotal => items.where((i) => i.relief.isNotEmpty).fold(0, (a, i) => a + i.price);
@@ -130,7 +154,21 @@ class Txn {
         'needsReview': needsReview,
         if (aiFeedback.isNotEmpty) 'aiFeedback': aiFeedback,
         if (aiSource.isNotEmpty) 'aiSource': aiSource,
+        // Only written when set, so a receipt without one looks exactly as before (Repo.update removes it when cleared).
+        if (warrantyUntil != null) 'warrantyUntil': Timestamp.fromDate(warrantyUntil!),
       };
+
+  /// True while the warranty or return period has not ended (it ends at the end of that day).
+  bool warrantyActive(DateTime now) =>
+      warrantyUntil != null && !DateTime(warrantyUntil!.year, warrantyUntil!.month, warrantyUntil!.day + 1).isBefore(now);
+
+  /// Days left until the warranty ends (0 on the last day), or null without an active one.
+  int? warrantyDaysLeft(DateTime now) {
+    if (!warrantyActive(now)) return null;
+    final today = DateTime(now.year, now.month, now.day);
+    final end = DateTime(warrantyUntil!.year, warrantyUntil!.month, warrantyUntil!.day);
+    return end.difference(today).inDays;
+  }
 
   factory Txn.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) => Txn.fromMap(d.id, d.data()!);
 
@@ -155,6 +193,7 @@ class Txn {
       needsReview: m['needsReview'] == true,
       aiFeedback: switch (m['aiFeedback']) { 'good' => 'good', 'bad' => 'bad', _ => '' },
       aiSource: (m['aiSource'] ?? '').toString(),
+      warrantyUntil: m['warrantyUntil'] is Timestamp ? (m['warrantyUntil'] as Timestamp).toDate() : null,
     );
   }
 }

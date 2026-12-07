@@ -28,6 +28,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   String? _category; // null = all categories
   bool _reviewOnly = false; // UC07 (needs review): only transactions saved with "Save and check later"
   bool _reliefOnly = false; // only transactions with at least one tax relief item
+  bool _warrantyOnly = false; // only transactions with an active warranty or return period
 
   @override
   Widget build(BuildContext context) {
@@ -48,8 +49,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
           final byCategory = _category == null ? inPeriod : inPeriod.where((t) => t.category == _category).toList();
           final reviewed = _reviewOnly ? needingReview(byCategory) : byCategory;
           // The total card below adds up exactly this list, so its totals follow every filter.
-          final list = _reliefOnly ? withRelief(reviewed) : reviewed;
+          final withTags = _reliefOnly ? withRelief(reviewed) : reviewed;
+          final now = DateTime.now();
+          final list = _warrantyOnly ? withWarranty(withTags, now) : withTags;
           final anyRelief = inPeriod.any(hasRelief);
+          final anyWarranty = inPeriod.any((t) => t.warrantyActive(now));
           return FadeSwitcher(
             child: ListView(
               key: const ValueKey('content'),
@@ -65,7 +69,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 _TotalCard(list: list, category: _category),
                 // The month view's insight (Dart stats, and the AI's words when available).
                 if (m != null && inPeriod.isNotEmpty) InsightSection(all: s.data!, month: m),
-                if (toReview.isNotEmpty || _reviewOnly || anyRelief || _reliefOnly)
+                if (toReview.isNotEmpty || _reviewOnly || anyRelief || _reliefOnly || anyWarranty || _warrantyOnly)
                   _ExtraFilters(chips: [
                     if (toReview.isNotEmpty || _reviewOnly)
                       FilterChip(
@@ -80,6 +84,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         label: const Text('Tax relief'),
                         selected: _reliefOnly,
                         onSelected: (v) => setState(() => _reliefOnly = v),
+                      ),
+                    if (anyWarranty || _warrantyOnly)
+                      FilterChip(
+                        avatar: const Icon(Icons.verified_user_outlined, size: 18),
+                        label: const Text('Warranty'),
+                        selected: _warrantyOnly,
+                        onSelected: (v) => setState(() => _warrantyOnly = v),
                       ),
                   ]),
                 if (categories.length > 1)

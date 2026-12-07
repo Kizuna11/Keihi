@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/budgets.dart';
 import '../../models/month_stats.dart';
 import '../../models/txn.dart';
+import '../../services/reminders.dart';
 import '../../services/repo.dart';
 import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
@@ -31,7 +32,14 @@ class _BudgetsPageState extends State<BudgetsPage> {
           stream: _txns,
           builder: (c, t) => !p.hasData
               ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-              : BudgetsView(profile: p.data!, txns: t.data ?? const [], save: Repo.saveBudgets),
+              : BudgetsView(
+                  profile: p.data!,
+                  txns: t.data ?? const [],
+                  save: (monthly, byCategory) {
+                    // Alerts can come as notifications: Android 13+ asks once.
+                    if (byCategory.isNotEmpty) Reminders.instance.askPermission();
+                    return Repo.saveBudgets(monthly, byCategory);
+                  }),
         ),
       );
 }

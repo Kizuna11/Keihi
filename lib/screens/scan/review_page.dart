@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import '../../models/constants.dart';
 import '../../models/parsed_receipt.dart';
 import '../../models/txn.dart';
+import '../../services/budget_notify.dart';
 import '../../services/manual_entry.dart';
 import '../../services/receipt_photos.dart';
 import '../../services/receipt_validator.dart';
+import '../../services/reminders.dart';
 import '../../services/repo.dart';
 import '../../services/review_flags.dart';
 import '../../theme/keihi_theme.dart';
@@ -85,6 +87,7 @@ class _ReviewPageState extends State<ReviewPage> {
   late String _category = _existing?.category ?? _parsed?.category ?? 'Others';
   late String _payment = _existing?.payment ?? _parsed?.payment ?? '';
   late bool _needsReview = _existing?.needsReview ?? false;
+  late DateTime? _warrantyUntil = _existing?.warrantyUntil; // optional; reminders 7 days before
   String _aiFeedback = ''; // UC06 (AI feedback): 'good', 'bad' or '' (not answered); new scans only
   late final List<TxnItem> _items = List.of(_existing?.items ?? _parsed?.items ?? const <TxnItem>[]);
 
@@ -196,6 +199,7 @@ class _ReviewPageState extends State<ReviewPage> {
       needsReview: _editing ? _needsReview : checkLater,
       aiFeedback: existing?.aiFeedback ?? _aiFeedback,
       aiSource: existing?.aiSource ?? _parsed?.source ?? '',
+      warrantyUntil: _warrantyUntil,
     );
     // A manual expense has no receipt, so it skips the duplicate check.
     if (!_editing && !_manual && await Repo.isDuplicate(t)) {
@@ -215,9 +219,12 @@ class _ReviewPageState extends State<ReviewPage> {
     // Not awaited: Firestore's local cache updates at once and syncs when online (UC08 exception flow).
     if (_editing) {
       Repo.update(t);
+      // Not awaited: a reminder never holds up saving.
+      if (t.warrantyUntil != null || existing!.warrantyUntil != null) Reminders.instance.warranty(t);
     } else {
       // The id is known as soon as the transaction is in Firestore's local cache (it syncs later, also offline).
       final id = Repo.add(t);
+      if (t.warrantyUntil != null) Reminders.instance.warranty(t.withId(id));
       // Keep a copy of the receipt on this phone only, as proof for tax relief claims: a smaller copy of the
       // photo, or the imported PDF itself. Not awaited, and a failed copy never fails the save.
       if (widget.image case final photo?) {
@@ -226,6 +233,8 @@ class _ReviewPageState extends State<ReviewPage> {
         ReceiptPhotos.instance.savePdf(Repo.uid, id, pdf);
       }
     }
+    // Budget alerts as notifications, after the save and never in its way.
+    checkBudgetAlertsAfterSave();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     // The save has started: the coin flies to the month total on top of everything while this page closes.
@@ -244,6 +253,7 @@ class _ReviewPageState extends State<ReviewPage> {
     if (!await confirmDialog(context, title: 'Delete transaction?', confirmLabel: 'Delete', destructive: true)) return;
     Repo.remove(_existing!.id!);
     ReceiptPhotos.instance.delete(Repo.uid, _existing.id!);
+    Reminders.instance.cancelWarranty(_existing.id!);
     if (mounted) Navigator.pop(context);
   }
 
@@ -351,6 +361,16 @@ class _ReviewPageState extends State<ReviewPage> {
           ReviewGroup(
               title: 'Tax relief',
               children: [ReliefSummary(items: _items, reliefRemembered: _remembered('relief'))]),
+        ReviewGroup(title: 'Warranty or return until', children: [
+          WarrantyPicker(
+            purchased: _date,
+            until: _warrantyUntil,
+            onChanged: (d) {
+              setState(() => _warrantyUntil = d);
+              if (d != null) Reminders.instance.askPermission(); // Android 13+ asks once
+            },
+          ),
+        ]),
       ]),
       // One full-width Save, always in reach; the other choices under it.
       bottomNavigationBar: _SaveBar(

@@ -18,3 +18,6 @@ List<Txn> withRelief(Iterable<Txn> txns) => [for (final t in txns) if (hasRelief
   final keys = reliefKeys(t);
   return keys.length <= max ? (shown: keys, more: 0) : (shown: keys.sublist(0, max), more: keys.length - max);
 }
+
+/// Transactions with a warranty or return period that has not ended (the "Warranty" filter chip).
+List<Txn> withWarranty(Iterable<Txn> txns, DateTime now) => [for (final t in txns) if (t.warrantyActive(now)) t];
