@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import '../models/currency.dart';
+import '../utils/format.dart';
 import 'device_store.dart';
 
 /// A rate: RM per 1 unit of the currency, the day it applies to (the nearest published day on or before the one
@@ -34,6 +35,15 @@ class FxRate {
   @override
   String toString() => 'FxRate($rate, ${isoDay(date)}, $source)';
 }
+
+/// Where a saved or fetched rate came from, for people: "BNM, 7 Dec 2026", "Market rate, 7 Dec 2026", "Rate you
+/// entered", or "Saved rate" (saved before rates were fetched).
+String rateSourceLabel(String source, DateTime? date) => switch (source) {
+      FxService.bnm || FxService.blended =>
+        '${source == FxService.bnm ? 'BNM' : 'Market rate'}${date != null ? ', ${formatDay(date)}' : ''}',
+      FxService.typed => 'Rate you entered',
+      _ => 'Saved rate',
+    };
 
 /// One GET: the status code and the body. Swapped for a fake in tests.
 typedef FxFetch = Future<(int, String)> Function(Uri uri);

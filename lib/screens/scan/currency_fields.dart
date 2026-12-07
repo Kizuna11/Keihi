@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../models/currency.dart';
 import '../../services/fx_service.dart';
 import '../../theme/keihi_theme.dart';
-import '../../utils/format.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sheet.dart';
@@ -74,13 +73,7 @@ class CurrencyPanel extends StatelessWidget {
   static const marginNote = 'Card and e-wallet charges add the bank\'s margin. For tax claims, enter the RM amount '
       'that was actually charged.';
 
-  /// "BNM, 7 Dec 2026", "Market rate, 7 Dec 2026", "Rate you entered", "Saved rate".
-  static String sourceLabel(String source, DateTime? date) => switch (source) {
-        FxService.bnm || FxService.blended =>
-          '${source == FxService.bnm ? 'BNM' : 'Market rate'}${date != null ? ', ${formatDay(date)}' : ''}',
-        FxService.typed => 'Rate you entered',
-        _ => 'Saved rate',
-      };
+  static String sourceLabel(String source, DateTime? date) => rateSourceLabel(source, date);
 
   @override
   Widget build(BuildContext context) {

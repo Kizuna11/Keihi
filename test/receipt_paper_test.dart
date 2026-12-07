@@ -64,6 +64,21 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a fetched rate shows its source and date', (t) async {
+    final txn = Txn(
+        store: 'Amazon',
+        amount: 53.04,
+        date: DateTime(2026, 12, 7),
+        category: 'Shopping',
+        currency: 'USD',
+        originalAmount: 12,
+        fxRate: 4.42,
+        fxRateDate: DateTime(2026, 12, 7),
+        fxRateSource: 'BNM');
+    await t.pumpWidget(_app(ReceiptPaper(txn)));
+    expect(find.text('Paid USD 12.00 at 4.42 (BNM, 7 Dec 2026)'), findsOneWidget);
+  });
+
   test('the barcode is the same for the same id and differs for another', () {
     expect(Barcode.widths('abc123'), Barcode.widths('abc123'));
     expect(Barcode.widths('abc123'), isNot(Barcode.widths('xyz789')));

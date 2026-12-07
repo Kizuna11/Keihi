@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../models/currency.dart';
 import '../models/txn.dart';
+import '../services/fx_service.dart';
 import '../theme/keihi_theme.dart';
 import '../utils/format.dart';
 import 'amount_text.dart';
@@ -71,7 +72,8 @@ class ReceiptPaper extends StatelessWidget {
           if (t.isForeign)
             Text(
                 'Paid ${formatOriginal(t.currency, t.originalAmount!)}'
-                '${t.fxRate != null ? ' at ${formatRate(t.fxRate!)}' : ''}',
+                '${t.fxRate != null ? ' at ${formatRate(t.fxRate!)}' : ''}'
+                '${t.fxRate != null && t.fxRateSource.isNotEmpty ? ' (${rateSourceLabel(t.fxRateSource, t.fxRateDate)})' : ''}',
                 textAlign: TextAlign.end,
                 style: money(muted)),
           if (t.reliefTotal > 0)

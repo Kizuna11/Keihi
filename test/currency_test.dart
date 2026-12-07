@@ -91,6 +91,37 @@ void main() {
     });
     expect(rm.reliefTotal, 30);
     expect(paidInText(rm, rm.items.single), 'RM');
+    final fetched = Txn(
+        store: 'Amazon',
+        amount: 53.04,
+        date: DateTime(2026, 12, 7),
+        category: 'Shopping',
+        currency: 'USD',
+        originalAmount: 12,
+        fxRate: 4.42,
+        fxRateDate: DateTime(2026, 12, 7),
+        fxRateSource: 'BNM',
+        items: const [TxnItem(name: 'E-book', price: 12, relief: 'Lifestyle')]);
+    expect(paidInText(fetched, fetched.items.single), 'USD 12.00 at 4.42 (BNM, 7 Dec 2026)');
+  });
+
+  test('a USD receipt adds only its RM amount to the month, the categories and tax relief, next to old receipts', () {
+    final old = Txn.fromMap('a', _old(10, 2));
+    final usd = Txn(
+        store: 'Amazon',
+        amount: 53.04,
+        date: DateTime(2026, 12, 7),
+        category: 'Groceries',
+        currency: 'USD',
+        originalAmount: 12,
+        fxRate: 4.42,
+        fxRateDate: DateTime(2026, 12, 7),
+        fxRateSource: 'BNM',
+        items: const [TxnItem(name: 'Book', price: 12, relief: 'Lifestyle')]);
+    final st = MonthStats([old, usd], DateTime(2026, 12), DateTime(2026, 12, 8));
+    expect(st.total, 63.04);
+    expect(st.byCat['Groceries'], 63.04);
+    expect(usd.reliefTotal, 53.04, reason: 'not 12');
   });
 
   Widget panel(

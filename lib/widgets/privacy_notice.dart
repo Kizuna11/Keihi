@@ -9,6 +9,9 @@ const kPrivacyPoints = [
   "We send your receipt photo to Google's AI (Gemini) so it can read the store, total, items and how you paid. "
       'The words Keihi reads from the photo go with it, and so does a short list of stores you saved before, so it '
       'files them the way you like. An imported PDF is sent the same way.',
+  // When you scan: another currency
+  'For foreign receipts, Keihi asks a public exchange-rate service for the rate. Only the currency and the date are '
+      'sent.',
   // Stays on your phone
   'A small copy of your receipt photo or PDF is saved on this phone only, as proof for tax relief. It is never '
       'uploaded. It is deleted when you delete the receipt or uninstall Keihi.',

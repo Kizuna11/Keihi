@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../models/currency.dart';
+import 'fx_service.dart';
 import '../models/relief.dart';
 import '../models/txn.dart';
 import '../utils/format.dart';
@@ -58,9 +59,14 @@ class ReliefYearSummary {
 }
 
 /// The summary as a PDF: the note, a table of reliefs, then the receipts behind each relief.
-/// The PDF's "Paid in" cell: "RM", or "USD 12.00 at 4.45" (currency, original amount and rate).
-String paidInText(Txn t, TxnItem i) =>
-    t.isForeign && t.fxRate != null ? '${formatOriginal(t.currency, i.price)} at ${formatRate(t.fxRate!)}' : 'RM';
+/// The PDF's "Paid in" cell: "RM", or "USD 12.00 at 4.45" (currency, original amount and rate), with the rate's
+/// date and source when known: "USD 12.00 at 4.42 (BNM, 7 Dec 2026)".
+String paidInText(Txn t, TxnItem i) {
+  if (!t.isForeign || t.fxRate == null) return 'RM';
+  final known = t.fxRateDate != null || t.fxRateSource.isNotEmpty;
+  return '${formatOriginal(t.currency, i.price)} at ${formatRate(t.fxRate!)}'
+      '${known ? ' (${rateSourceLabel(t.fxRateSource, t.fxRateDate)})' : ''}';
+}
 
 Future<Uint8List> reliefSummaryPdf(ReliefYearSummary s, {String source = ''}) async {
   pw.Font? regular, bold;
