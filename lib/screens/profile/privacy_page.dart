@@ -5,12 +5,15 @@ import '../../widgets/large_title.dart';
 import '../../widgets/privacy_notice.dart';
 import '../../widgets/settings_group.dart';
 
-/// Each point of [kPrivacyPoints], word for word, grouped by what it is about. Every point appears once.
+/// Each point of [kPrivacyPoints], word for word, under its own short heading (shown in capitals), with the same
+/// icons as before. Every point appears once.
 const kPrivacyGroups = <(String, List<(IconData, int)>)>[
-  ('Reading a receipt', [(Icons.auto_awesome_outlined, 0)]),
-  ('What is kept', [(Icons.phone_android_outlined, 1), (Icons.cloud_outlined, 2), (Icons.notes_outlined, 3)]),
-  ('Ask Keihi and insights', [(Icons.auto_awesome_outlined, 5)]),
-  ('Your choice', [(Icons.delete_outline, 4)]),
+  ('When you scan', [(Icons.auto_awesome_outlined, 0)]),
+  ('Stays on your phone', [(Icons.phone_android_outlined, 1)]),
+  ('Saved online', [(Icons.cloud_outlined, 2)]),
+  ("We don't keep", [(Icons.notes_outlined, 3)]),
+  ('When you ask Keihi', [(Icons.auto_awesome_outlined, 4)]),
+  ('Your choice', [(Icons.delete_outline, 5)]),
 ];
 
 class PrivacyPage extends StatelessWidget {
