@@ -59,7 +59,8 @@ two together.
 
 ## Corner radii: one scale
 `Radii.s 12` (inputs, chips, tiles) · `Radii.m 20` (cards) · `Radii.l 28` (sheets, header sheet, navigation
-pill, dialogs). Buttons are pills (fully rounded), with a minimum height of 48 dp.
+pill, dialogs). Buttons are pills (fully rounded), with a minimum height of 48 dp. These are the values of the
+default UI style, Rounded; the user's UI style can change them (see Profile and Settings).
 
 ## Shadows and motion
 - `Shadows.floating`: an offset and a soft blur (never a hard edge), only on things that float (sheets).
@@ -157,3 +158,45 @@ optional `onboardingDone` field on the user's profile (missing means the intro h
 
 Behaviour, data, validation, OCR and AI are unchanged.
 
+## Profile and Settings (branch design/profile-settings)
+
+Profile is now about the person: who they are, this month and what Keihi has learned. Everything you set lives in a
+separate Settings screen behind the gear. Each place has exactly one way in.
+
+| Screen | Before | After | Why |
+|---|---|---|---|
+| Profile | Photo header, stats tiles, quick row, Details form, Categories, Appearance cards, Account rows (and the AI feedback counts in debug builds) | Back arrow (to the Ledger), centred title, gear. A large avatar (photo, initial, or the mascot) inside a thin arc of this month's budget used (the Ledger ring's numbers), the name in bold, "@handle · Keihi user". One soft stats card: receipts this month, tax relief items this year, total tracked this month. **What Keihi has learned**: chips for learned stores (store → category), top categories this year and tax relief found, at most 8 per group with "+N more", "See all" to Learned stores, and the sleepy mascot when there is nothing yet | The page tells you something about yourself instead of being a settings list |
+| Edit details | The Details card on Profile | A sheet from the avatar or name (also Settings > Budget and currency, and the Ledger's Budget tile and "Set a monthly budget", with the cursor in the budget): photo, Name and Monthly budget in the soft filled fields, RM always in front. Same saving: the name trimmed, the budget as a number or no budget | One thumb-reachable form where you look for it |
+| Settings (new) | – | Large title "Settings" and "Make Keihi feel like yours.", collapsing into a small centred title. A Light / Dark row with a sun-and-moon toggle. **Personalization**: Appearance (e.g. "Indigo · Default text · Rounded"), Budget and currency, Categories. **Data and privacy**: Learned stores, Tax relief, Privacy, Show intro again. **AI and scanning**: Scan feedback (debug builds also show the counts per model, and an AI model row). **Account**: Change password, Log out (as before, no question), Delete account (same confirmation). No Alerts section (Keihi has no reminders), no Export, Language or Security rows (there is no export, translation or app lock) | Grouped by what people come to change; each row shows its current value |
+| Appearance (new) | Three mode cards and colour swatches on Profile | Large title and "Every change previews instantly.", a live preview (month total and a receipt row), dark mode toggle and Match phone, **Theme color** (the swatch has a check ring; its name in the accent colour), **Text size** (Small, Default, Large, Extra large), **UI style** (Rounded, Soft, Crisp). Changes preview app-wide at once; a bar shows "N changes", Discard and Review; Review lists each change ("Theme color: Indigo to Pink") and Apply saves it. Leaving with unsaved changes asks "Discard changes?" | You see the result before you keep it, and nothing is saved by accident |
+| Privacy | A sheet | A screen with a large title and the same five points, word for word, in three groups (Reading a receipt, What is kept, Your choice). The sheet before the first scan is unchanged | Easier to read; the same promise |
+
+### Text size and UI style
+- **Text size** (`textScale`: `small` 0.9, `normal` 1.0, `large` 1.15, `extraLarge` 1.3) multiplies the phone's own
+  font size (`KeihiTextScaler`), so a phone set to large text stays large. Missing means Default.
+- **UI style** (`uiStyle`) sets the shared tokens, so no widget has its own rule:
+
+| Style | `Radii.s / m / l` | Cards | Buttons | `Shadows` |
+|---|---|---|---|---|
+| Rounded (default) | 12 / 20 / 28 | Tone and a hairline border | Pills | As above |
+| Soft | 16 / 26 / 34 | No border, lifted by a soft shadow (elevation 2) | Pills | Larger, softer blur |
+| Crisp | 6 / 10 / 16 | A firmer hairline border | Corners of `Radii.s` | Small and close |
+
+  `Radii` reads `Radii.style`, which the app sets from the saved (or previewed) settings before it builds the theme.
+- The Appearance screen keeps a draft (`AppearanceEditor`) and publishes it through `appearancePreview`; the app shows
+  the preview instead of the saved settings until it is discarded, applied, or the screen closes.
+
+### Motion
+| What | Duration | With "reduce animations" on |
+|---|---|---|
+| Sun / moon toggle | A spring (`Springs.snappy`: stiffness 500, damping 26) with a small overshoot; the sun turns into the moon halfway | Jumps |
+| Settings rows | Staggered entrance (first 8) and press-scale, as elsewhere | Rows show at once; no scale |
+| Small title in the app bar | Fades in once the large title has mostly scrolled away (150 ms) | Instant |
+| Appearance changes bar | Slides and fades in and out (250 ms) | Instant |
+| Profile budget arc | Fills over 600 ms, like the Ledger ring | Final value at once |
+
+### Data
+The only data additions are two optional profile fields, `textScale` and `uiStyle`. A profile without them looks
+exactly as before (Default text, Rounded). `themeMode` and `themeColor` are read and saved as before. Everything on
+Profile and Settings comes from the signed-in user's own profile, transactions and learned stores; logging out
+resets the look to the defaults on the login screen.
