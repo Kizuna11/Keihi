@@ -5,11 +5,12 @@ import '../theme/keihi_theme.dart';
 class SettingsGroup extends StatelessWidget {
   final String? label; // shown in capitals; null for a card without a label
   final List<Widget> children;
+  final Widget? trailing; // beside the label, e.g. a "See all" button
 
   /// Inner padding of the card. Rows bring their own height, so they only need it at the sides.
   final EdgeInsetsGeometry padding;
   const SettingsGroup(
-      {super.key, this.label, required this.children, this.padding = const EdgeInsets.symmetric(horizontal: Space.m)});
+      {super.key, this.label, required this.children, this.trailing, this.padding = const EdgeInsets.symmetric(horizontal: Space.m)});
 
   @override
   Widget build(BuildContext context) {
@@ -19,15 +20,20 @@ class SettingsGroup extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (label != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.s, 0, Space.s, Space.s),
-            child: Semantics(
-              header: true,
-              child: Text(label!.toUpperCase(),
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelMedium
-                      ?.copyWith(color: cs.onSurfaceVariant, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
-            ),
+            padding: EdgeInsets.fromLTRB(Space.s, 0, trailing == null ? Space.s : 0, trailing == null ? Space.s : 0),
+            child: Row(children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(label!.toUpperCase(),
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelMedium
+                          ?.copyWith(color: cs.onSurfaceVariant, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+                ),
+              ),
+              ?trailing,
+            ]),
           ),
         Card(
           clipBehavior: Clip.antiAlias,

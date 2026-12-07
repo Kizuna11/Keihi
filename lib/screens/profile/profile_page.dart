@@ -1,52 +1,121 @@
-// UC09: Profile screen: name, budget, photo, categories, appearance and account actions.
-import 'package:flutter/foundation.dart' show kDebugMode;
+// UC09: Profile screen: avatar with this month's budget arc, name, stats, and what Keihi has learned. The gear opens Settings.
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../memory/store_memory.dart';
+import '../../models/month_stats.dart';
+import '../../models/txn.dart';
 import '../../services/repo.dart';
 import '../../theme/keihi_theme.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/floating_nav.dart';
+import '../../widgets/learned_chips.dart';
+import '../../widgets/mascot.dart';
+import '../../widgets/profile_stats.dart';
+import '../../widgets/settings_group.dart';
 import '../../widgets/system_bars.dart';
 import 'edit_details_sheet.dart';
+import 'learned_stores_page.dart';
 import 'profile_sections.dart';
 import 'settings_page.dart';
 
+/// The Profile tab. Everything comes from the signed-in user's own profile, transactions and learned stores.
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  /// The back arrow: goes to the Ledger tab.
+  final VoidCallback? onBack;
+  const ProfilePage({super.key, this.onBack});
+
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  // One subscription each for the page's life.
+  final _profile = Repo.profile();
+  final _txns = Repo.txns();
+  final _stores = Repo.storeMemoriesStream();
+
   @override
   Widget build(BuildContext context) => SystemBars(
-          child: Scaffold(
-        appBar: AppBar(title: const Text('Profile'), actions: [
-          IconButton(
-              tooltip: 'Settings',
-              icon: const Icon(Icons.settings_outlined),
-              onPressed: () => openPage(context, const SettingsPage())),
-        ]),
-        body: StreamBuilder<Map<String, dynamic>>(
-          stream: Repo.profile(),
-          builder: (c, s) {
-            final p = s.data ?? {};
-            // Bottom: room for the floating navigation (navBottomInset).
-            return ListView(
-                padding: EdgeInsets.only(top: Space.m, bottom: navBottomInset(context)),
-                children: [
-              PhotoHeader(profile: p, onTap: () => showEditDetails(context)),
-              const SizedBox(height: Space.l),
-              const StatsSection(),
-              const SizedBox(height: Space.m),
-              const ProfileQuickTiles(),
-              const SizedBox(height: Space.s),
-              CategoriesSection(profile: p),
-              // Debug builds only: the AI model names and their thumbs counts are for testing and the report. The
-              // thumbs themselves are given on the scan review screen and saved with each receipt (aiFeedback).
-              if (kDebugMode) const AiFeedbackSection(),
-              AccountSection(onDeleteAccount: () => confirmDeleteAccount(context)),
-            ]);
-          },
+        child: Scaffold(
+          appBar: AppBar(
+            centerTitle: true,
+            leading: widget.onBack == null
+                ? null
+                : IconButton(tooltip: 'Back to Ledger', icon: const BackButtonIcon(), onPressed: widget.onBack),
+            title: const Text('Profile'),
+            actions: [
+              IconButton(
+                  tooltip: 'Settings',
+                  icon: const Icon(Icons.settings_outlined),
+                  onPressed: () => openPage(context, const SettingsPage())),
+            ],
+          ),
+          body: StreamBuilder<Map<String, dynamic>>(
+            stream: _profile,
+            builder: (c, p) => StreamBuilder<List<Txn>>(
+              stream: _txns,
+              builder: (c, t) => StreamBuilder<List<StoreMemory>>(
+                stream: _stores,
+                builder: (c, m) => ProfileView(
+                  profile: p.data ?? const {},
+                  txns: t.data ?? const [],
+                  stores: m.data ?? const [],
+                  email: FirebaseAuth.instance.currentUser?.email,
+                  onEdit: () => showEditDetails(context),
+                ),
+              ),
+            ),
+          ),
         ),
-      ));
+      );
+}
+
+/// The Profile tab's content for this data: header, stats and what Keihi has learned.
+class ProfileView extends StatelessWidget {
+  final Map<String, dynamic> profile;
+  final List<Txn> txns;
+  final List<StoreMemory> stores;
+  final String? email;
+  final VoidCallback onEdit;
+  const ProfileView(
+      {super.key, required this.profile, required this.txns, required this.stores, this.email, required this.onEdit});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final month = MonthStats(txns, monthOf(now), now);
+    final budget = ((profile['monthlyBudget'] as num?) ?? 0).toDouble();
+    final cs = Theme.of(context).colorScheme;
+    // Bottom: room for the floating navigation (navBottomInset).
+    return ListView(padding: EdgeInsets.only(top: Space.s, bottom: navBottomInset(context)), children: [
+      ProfileHeader(profile: profile, email: email, spent: month.total, budget: budget, onEdit: onEdit),
+      const SizedBox(height: Space.m),
+      ProfileStatsRow(ProfileStats.of(txns, now)),
+      const SizedBox(height: Space.l),
+      SettingsGroup(
+        label: 'What Keihi has learned',
+        trailing: TextButton(onPressed: () => openPage(context, const LearnedStoresPage()), child: const Text('See all')),
+        padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0),
+        children: [
+          LearnedChips(
+            LearnedSummary.of(stores, txns, now),
+            empty: Padding(
+              padding: const EdgeInsets.only(bottom: Space.m),
+              child: Row(children: [
+                const Mascot(size: 56, expression: MascotExpression.sleepy),
+                const SizedBox(width: Space.m),
+                Expanded(
+                  child: Text(
+                    'Nothing learned yet. Save a receipt and Keihi starts remembering your stores, categories '
+                    'and tax relief.',
+                    style: TextStyle(color: cs.onSurfaceVariant),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ],
+      ),
+    ]);
+  }
 }

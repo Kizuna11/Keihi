@@ -65,7 +65,7 @@ class _HomeShellState extends State<HomeShell> {
         body: IndexedStack(index: _tabIndex, children: [
           LedgerPage(onScan: () => setState(() => _tabIndex = 1), onProfile: () => setState(() => _tabIndex = 2)),
           const ScanPage(),
-          const ProfilePage(),
+          ProfilePage(onBack: () => setState(() => _tabIndex = 0)),
         ]),
         bottomNavigationBar: FloatingNav(
           selectedIndex: _tabIndex,

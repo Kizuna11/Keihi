@@ -59,7 +59,7 @@ void main() {
     await t.pumpWidget(_wrap(ProfileStatsRow(ProfileStats.of(_txns, _now))));
     expect(find.bySemanticsLabel('Receipts this month: 2'), findsOneWidget);
     expect(find.bySemanticsLabel('Tax relief items this year: 3'), findsOneWidget);
-    expect(find.bySemanticsLabel('Tracked this month: RM 130.50'), findsOneWidget);
+    expect(find.bySemanticsLabel('Total tracked this month: RM 130.50'), findsOneWidget);
     handle.dispose();
   });
 

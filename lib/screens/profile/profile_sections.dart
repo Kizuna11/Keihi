@@ -1,102 +1,104 @@
-// The sections of the Profile page (UC09): photo header with name, stats, quick tiles, details form, categories,
-// AI feedback counts, appearance and account actions. Each place has one way in from Profile.
-import 'package:firebase_auth/firebase_auth.dart';
+// The parts of the Profile page (UC09): the header with the budget arc, and pieces Settings reuses (category chips, AI feedback list).
 import 'package:flutter/material.dart';
 import '../../models/constants.dart';
-import '../../models/txn.dart';
 import '../../services/ai_feedback.dart';
 import '../../services/repo.dart';
 import '../../theme/keihi_theme.dart';
+import '../../widgets/budget_card.dart';
 import '../../widgets/category_style.dart';
+import '../../widgets/count_up.dart';
 import '../../widgets/dialogs.dart';
-import '../../widgets/privacy_notice.dart';
+import '../../widgets/mascot.dart';
 import '../../widgets/profile_avatar.dart';
-import '../../widgets/profile_stats.dart';
-import '../../widgets/quick_actions.dart';
-import '../../widgets/section_card.dart';
-import '../../widgets/settings_row.dart';
-import '../auth/change_password_page.dart';
-import '../ledger/relief_page.dart';
-import '../onboarding/intro_page.dart';
-import 'learned_stores_page.dart';
 
-/// Large avatar with a camera badge, and the name and account email under it.
-class PhotoHeader extends StatelessWidget {
+/// A large round avatar (photo, else the name's initial, else the mascot) inside a thin arc that shows how much
+/// of this month's budget is used (the Ledger ring's numbers), then the name and "@handle · Keihi user". Tapping
+/// the avatar or the name opens Edit details.
+class ProfileHeader extends StatelessWidget {
   final Map<String, dynamic> profile;
-  final VoidCallback onTap;
-  const PhotoHeader({super.key, required this.profile, required this.onTap});
+  final String? email;
+  final double spent, budget; // this month, the same numbers as the Ledger's ring
+  final VoidCallback onEdit;
+  const ProfileHeader(
+      {super.key, required this.profile, this.email, required this.spent, required this.budget, required this.onEdit});
+
+  static const avatarRadius = 48.0, ring = 112.0;
+
+  String get name => ((profile['name'] ?? '') as String).trim();
+
+  /// "@aina" from "aina@example.com"; '' without an email.
+  static String handleOf(String? email) => email == null || email.isEmpty ? '' : '@${email.split('@').first}';
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Column(children: [
-      Center(
-        child: Semantics(
-          button: true,
-          label: 'Edit details',
-          child: GestureDetector(
-            onTap: onTap,
-            child: Stack(children: [
-              ProfileAvatar(profile, radius: 52),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: CircleAvatar(
-                    radius: 18,
-                    backgroundColor: cs.primary,
-                    child: Icon(Icons.camera_alt, size: 18, color: cs.onPrimary)),
-              ),
-            ]),
-          ),
+    final tt = Theme.of(context).textTheme;
+    final pct = BudgetRing.percent(spent, budget);
+    final over = budget > 0 && spent > budget;
+    final handle = handleOf(email);
+    return Semantics(
+      button: true,
+      label: [
+        'Edit details',
+        if (name.isNotEmpty) name,
+        if (budget > 0) "$pct% of this month's budget used",
+      ].join('. '),
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onEdit,
+        borderRadius: Radii.medium,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+          child: Column(children: [
+            SizedBox.square(
+              dimension: ring,
+              child: Stack(fit: StackFit.expand, children: [
+                if (budget > 0)
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: (spent / budget).clamp(0, 1).toDouble()),
+                    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : CountUpMoney.duration,
+                    curve: Motion.curve,
+                    builder: (c, v, _) => CircularProgressIndicator(
+                      value: v,
+                      strokeWidth: 3,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: cs.outlineVariant.withValues(alpha: 0.6),
+                      color: over ? cs.error : cs.primary,
+                    ),
+                  ),
+                Center(child: _Avatar(profile: profile, name: name)),
+              ]),
+            ),
+            const SizedBox(height: Space.m),
+            if (name.isNotEmpty)
+              Text(name, textAlign: TextAlign.center, style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: Space.xs),
+            Text(handle.isEmpty ? 'Keihi user' : '$handle · Keihi user',
+                textAlign: TextAlign.center, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+          ]),
         ),
       ),
-      const SizedBox(height: Space.s),
-      if (_name.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.m),
-          child: Text(_name, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-        ),
-      Center(
-          child: Text(FirebaseAuth.instance.currentUser?.email ?? '', style: TextStyle(color: cs.onSurfaceVariant))),
-    ]);
+    );
   }
-
-  String get _name => ((profile['name'] ?? FirebaseAuth.instance.currentUser?.displayName ?? '') as String).trim();
 }
 
-/// The stats row, from the saved transactions (the same stream as the Ledger).
-class StatsSection extends StatelessWidget {
-  const StatsSection({super.key});
-
-  @override
-  Widget build(BuildContext context) => StreamBuilder<List<Txn>>(
-        stream: Repo.txns(),
-        builder: (c, s) => ProfileStatsRow(ProfileStats.of(s.data ?? const [], DateTime.now())),
-      );
-}
-
-/// The two pages Profile links to: Learned stores and Tax relief. (Privacy and the intro are rows under Account,
-/// so each has one way in.)
-class ProfileQuickTiles extends StatelessWidget {
-  const ProfileQuickTiles({super.key});
-
-  static const labels = ['Learned stores', 'Tax relief'];
-
-  @override
-  Widget build(BuildContext context) => QuickActions([
-        QuickAction(Icons.history, labels[0], () => openPage(context, const LearnedStoresPage())),
-        QuickAction(
-            Icons.savings_outlined, labels[1], () => openPage(context, ReliefPage(year: DateTime.now().year))),
-      ]);
-}
-
-/// Built-in categories (fixed) and the user's own (removable), with an Add chip.
-class CategoriesSection extends StatelessWidget {
+class _Avatar extends StatelessWidget {
   final Map<String, dynamic> profile;
-  const CategoriesSection({super.key, required this.profile});
+  final String name;
+  const _Avatar({required this.profile, required this.name});
 
   @override
-  Widget build(BuildContext context) => SectionCard(title: 'Categories', child: CategoryChips(profile: profile));
+  Widget build(BuildContext context) {
+    if (photoOf(profile) != null || name.isNotEmpty) {
+      return ProfileAvatar(profile, radius: ProfileHeader.avatarRadius);
+    }
+    // No photo and no name yet: the mascot instead of a "?".
+    return CircleAvatar(
+      radius: ProfileHeader.avatarRadius,
+      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+      child: const Mascot(size: 64, expression: MascotExpression.idle),
+    );
+  }
 }
 
 /// The categories explanation and chips (in the Categories sheet from Settings).
@@ -130,7 +132,7 @@ class CategoryChips extends StatelessWidget {
       ]);
 }
 
-/// UC06 (AI feedback) per AI source: the model names and their thumbs. Debug builds only.
+/// UC06 (AI feedback) per AI source: the model names and their thumbs. Debug builds only (Settings > Scan feedback).
 class AiFeedbackList extends StatelessWidget {
   final Map<String, FeedbackCount> counts;
   const AiFeedbackList(this.counts, {super.key});
@@ -151,84 +153,4 @@ class AiFeedbackList extends StatelessWidget {
             ]),
           ),
       ]);
-}
-
-/// UC06 (AI feedback): how many thumbs up and down each AI source got. Counts only, for the report; Profile shows it
-/// in debug builds only.
-class AiFeedbackSection extends StatelessWidget {
-  const AiFeedbackSection({super.key});
-
-  @override
-  Widget build(BuildContext context) => SectionCard(
-        title: 'AI feedback',
-        child: StreamBuilder<List<Txn>>(
-          stream: Repo.txns(),
-          builder: (c, s) {
-            final counts = countFeedback(s.data ?? const []);
-            final muted = TextStyle(color: Theme.of(c).colorScheme.onSurfaceVariant);
-            if (counts.isEmpty) {
-              return Text('No feedback yet. Answer "Is this result correct?" when you review a scan.', style: muted);
-            }
-            return Column(children: [
-              for (final e in counts.entries)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  leading: const Icon(Icons.auto_awesome_outlined),
-                  title: Text(e.key),
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.thumb_up_outlined, size: 16),
-                    Text(' ${e.value.good}    '),
-                    const Icon(Icons.thumb_down_outlined, size: 16),
-                    Text(' ${e.value.bad}'),
-                  ]),
-                ),
-            ]);
-          },
-        ),
-      );
-}
-
-/// Privacy notice, change password, log out and delete account.
-class AccountSection extends StatelessWidget {
-  final VoidCallback onDeleteAccount;
-  const AccountSection({super.key, required this.onDeleteAccount});
-
-  @override
-  Widget build(BuildContext context) => SectionCard(
-        title: 'Account',
-        child: Column(children: [
-          SettingsRow(
-            icon: Icons.waving_hand_outlined,
-            title: 'Show intro again',
-            subtitle: 'The three-page tour of Keihi',
-            onTap: () => showIntro(context),
-          ),
-          SettingsRow(
-            icon: Icons.privacy_tip_outlined,
-            title: 'Privacy',
-            subtitle: 'What happens to your receipt photos and details',
-            onTap: () => showPrivacyNotice(context),
-          ),
-          SettingsRow(
-            icon: Icons.password,
-            title: 'Change password',
-            subtitle: 'The password you log in with',
-            onTap: () => openPage(context, const ChangePasswordPage()),
-          ),
-          SettingsRow(
-            icon: Icons.logout,
-            title: 'Log out',
-            subtitle: FirebaseAuth.instance.currentUser?.email,
-            onTap: () => FirebaseAuth.instance.signOut(),
-          ),
-          SettingsRow(
-            icon: Icons.delete_forever,
-            title: 'Delete account',
-            subtitle: 'Your account and all saved transactions',
-            destructive: true,
-            onTap: onDeleteAccount,
-          ),
-        ]),
-      );
 }

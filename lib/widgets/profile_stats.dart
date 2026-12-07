@@ -24,24 +24,37 @@ class ProfileStats {
   }
 }
 
-/// Three tiles side by side; each value shrinks rather than being cut off, and each label wraps.
+/// Three big numbers with small labels in one soft card, split by hairlines. Each value shrinks rather than being
+/// cut off, and each label wraps.
 class ProfileStatsRow extends StatelessWidget {
   final ProfileStats stats;
   const ProfileStatsRow(this.stats, {super.key});
 
+  static const labels = ['Receipts this month', 'Tax relief items this year', 'Total tracked this month'];
+
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.m),
-        child: IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: _Stat('${stats.receiptsThisMonth}', 'Receipts this month')),
-            const SizedBox(width: Space.s),
-            Expanded(child: _Stat('${stats.reliefItemsThisYear}', 'Tax relief items this year')),
-            const SizedBox(width: Space.s),
-            Expanded(child: _Stat(formatMoney(stats.totalThisMonth), 'Tracked this month')),
-          ]),
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final values = ['${stats.receiptsThisMonth}', '${stats.reliefItemsThisYear}', formatMoney(stats.totalThisMonth)];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.m),
+      // Not one semantics node: each value is read on its own, with its label.
+      child: Card(
+        semanticContainer: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.m, horizontal: Space.xs),
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var i = 0; i < 3; i++) ...[
+                if (i > 0) VerticalDivider(width: 1, color: cs.outlineVariant.withValues(alpha: 0.6)),
+                Expanded(child: _Stat(values[i], labels[i])),
+              ],
+            ]),
+          ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _Stat extends StatelessWidget {
@@ -55,15 +68,10 @@ class _Stat extends StatelessWidget {
     return Semantics(
       label: '$label: $value',
       excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: Space.m, horizontal: Space.s),
-        decoration: BoxDecoration(
-          color: cs.surfaceContainerLow,
-          borderRadius: Radii.medium,
-          border: Border.all(color: cs.outlineVariant),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.s),
         child: Column(children: [
-          FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: money(tt.titleLarge))),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: money(tt.headlineSmall)?.copyWith(fontWeight: FontWeight.w800))),
           const SizedBox(height: Space.xs),
           Text(label, textAlign: TextAlign.center, style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
         ]),
