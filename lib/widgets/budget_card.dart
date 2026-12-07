@@ -2,17 +2,22 @@
 import 'package:flutter/material.dart';
 import '../models/budget_status.dart';
 import '../models/month_stats.dart';
+import '../models/month_trend.dart';
 import '../theme/keihi_theme.dart';
 import '../utils/format.dart';
 import 'coin_pop.dart';
 import 'count_up.dart';
+import 'trend_chip.dart';
 
 class BudgetCard extends StatelessWidget {
   final MonthStats st;
   final double budget;
   final VoidCallback onSetBudget, onTap;
+
+  /// Against the same days of last month; null hides the chip (nothing last month).
+  final MonthTrend? trend;
   const BudgetCard(
-      {super.key, required this.st, required this.budget, required this.onSetBudget, required this.onTap});
+      {super.key, required this.st, required this.budget, required this.onSetBudget, required this.onTap, this.trend});
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +55,10 @@ class BudgetCard extends StatelessWidget {
                     child: CountUpMoney(spent, style: money(tt.displayMedium)?.copyWith(color: brand.heroNumber)),
                   ),
                 ),
-                Text(plural(st.count, 'receipt'), style: tt.bodyMedium?.copyWith(color: muted)),
+                Wrap(spacing: Space.s, runSpacing: Space.xs, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(plural(st.count, 'receipt'), style: tt.bodyMedium?.copyWith(color: muted)),
+                  if (trend case final tr?) TrendChip(tr),
+                ]),
               ]),
             ),
             if (budget > 0) ...[

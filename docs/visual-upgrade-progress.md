@@ -9,7 +9,7 @@ Phase 1: colour and systems
 - [x] 1 Three-colour system
 - [x] 2 Category colour system
 - [x] 3 Smarter budget ring
-- [ ] 4 Trend on the total
+- [x] 4 Trend on the total
 - [ ] 5 Day grouping
 - [ ] 6 Header contrast
 - [ ] 7 Number styling
@@ -62,6 +62,13 @@ Phase 3
   header's brand colour (the total's colour). The status line sits under the ring, and the ring's Semantics label
   is "Budget used: N%. <status>". The same thresholds colour the category budget bars (Budgets page), the
   budget alert card's bar and the Profile ring (which used 80% before). `lib/models/budget_status.dart`.
+- Item 4: "same number of days" = days so far in the current month (today's date), or the whole month for a past
+  month; a shorter previous month just ends earlier. The chip is hidden when last month has no receipts, or none in
+  those days (no 0 to divide by). It is a solid surface pill under the total, next to "N receipts", so its text
+  keeps its contrast on every header colour; a drop is in the good (green) status colour, a rise in INK. The
+  sparkline is the 14 days ending today (or the month's last day for a past month), across month boundaries, in
+  `onSurfaceVariant` with an INK dot on the last day; it is hidden when those days are all zero, and is excluded from
+  semantics (the card's number is read). `lib/models/month_trend.dart`, `lib/widgets/trend_chip.dart`.
 
 ## Hard-coded colours not replaced
 

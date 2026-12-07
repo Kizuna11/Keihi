@@ -3,10 +3,14 @@ import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
 import '../models/month_stats.dart';
 import '../utils/format.dart';
+import 'trend_chip.dart';
 
 class StatGrid extends StatelessWidget {
   final MonthStats st;
-  const StatGrid(this.st, {super.key});
+
+  /// Daily totals of the last 14 days, drawn as a sparkline in the Daily average card (none when null or all zero).
+  final List<double>? spark;
+  const StatGrid(this.st, {super.key, this.spark});
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +35,12 @@ class StatGrid extends StatelessWidget {
         Row(children: [Expanded(child: first[0]), const SizedBox(width: Space.s), Expanded(child: first[1])]),
         const SizedBox(height: Space.s),
         Row(children: [
-          Expanded(child: StatCard(icon: Icons.show_chart, label: 'Daily average', value: formatMoney(st.dailyAvg))),
+          Expanded(
+              child: StatCard(
+                  icon: Icons.show_chart,
+                  label: 'Daily average',
+                  value: formatMoney(st.dailyAvg),
+                  footer: spark != null && spark!.any((v) => v > 0) ? Sparkline(spark!) : null)),
           const SizedBox(width: Space.s),
           Expanded(
               child: StatCard(
@@ -45,7 +54,8 @@ class StatGrid extends StatelessWidget {
 class StatCard extends StatelessWidget {
   final IconData icon;
   final String label, value;
-  const StatCard({super.key, required this.icon, required this.label, required this.value});
+  final Widget? footer; // e.g. a sparkline under the value
+  const StatCard({super.key, required this.icon, required this.label, required this.value, this.footer});
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +79,7 @@ class StatCard extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(value, style: money(Theme.of(context).textTheme.titleLarge)),
         ),
+        if (footer case final f?) ...[const SizedBox(height: Space.xs), f],
       ]),
     );
   }

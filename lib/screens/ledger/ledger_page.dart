@@ -1,6 +1,7 @@
 // UC02: Financial ledger dashboard: month total, budget, stats, categories, tax relief and recent transactions.
 import 'package:flutter/material.dart';
 import '../../models/month_stats.dart';
+import '../../models/month_trend.dart';
 import '../../models/txn.dart';
 import '../../services/repo.dart';
 import '../../theme/keihi_theme.dart';
@@ -80,7 +81,10 @@ class _LedgerPageState extends State<LedgerPage> {
                 skeleton: const LedgerSkeleton(),
                 builder: (context) {
                   final all = s.data!;
-                  final st = MonthStats(all, _month, DateTime.now());
+                  final now = DateTime.now();
+                  final st = MonthStats(all, _month, now);
+                  // The sparkline ends today, or on the last day of a past month.
+                  final sparkEnd = st.isCurrent ? now : DateTime(_month.year, _month.month + 1, 0);
                   final budget = ((p.data?['monthlyBudget']) as num?)?.toDouble() ?? 0;
                   final name = (p.data?['name'] ?? '') as String;
                   void seeAll() => openPage(context, TransactionsPage(month: _month));
@@ -95,6 +99,7 @@ class _LedgerPageState extends State<LedgerPage> {
                       BudgetCard(
                           st: st,
                           budget: budget,
+                          trend: MonthTrend.of(all, _month, now),
                           onSetBudget: () => showEditDetails(context, focusBudget: true),
                           onTap: seeAll),
                     ]),
@@ -116,7 +121,7 @@ class _LedgerPageState extends State<LedgerPage> {
                             }),
                         ]),
                         const SizedBox(height: Space.s),
-                        StatGrid(st),
+                        StatGrid(st, spark: dailyTotals(all, sparkEnd)),
                         SectionCard(
                           title: st.isCurrent ? 'Recent transactions' : 'Transactions in ${monthNames[_month.month - 1]}',
                           trailing: st.count > 0 ? TextButton(onPressed: seeAll, child: const Text('See all')) : null,
