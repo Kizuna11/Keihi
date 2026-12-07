@@ -10,7 +10,7 @@ Phase 1: colour and systems
 - [x] 2 Category colour system
 - [x] 3 Smarter budget ring
 - [x] 4 Trend on the total
-- [ ] 5 Day grouping
+- [x] 5 Day grouping
 - [ ] 6 Header contrast
 - [ ] 7 Number styling
 
@@ -69,6 +69,10 @@ Phase 3
   sparkline is the 14 days ending today (or the month's last day for a past month), across month boundaries, in
   `onSurfaceVariant` with an INK dot on the last day; it is hidden when those days are all zero, and is excluded from
   semantics (the card's number is read). `lib/models/month_trend.dart`, `lib/widgets/trend_chip.dart`.
+- Item 5: dates after "Yesterday" read "Sat, 5 Dec 2026" (weekday + the existing `formatDay`). Day headers are
+  only on the Transactions page (every month, All time and every filter); the Ledger's Recent transactions stays a
+  short plain list. Headers are Semantics headings ("Today, 2 receipts, RM 13.30"); rows, swipe to delete, Undo,
+  filters and the total card are unchanged. `lib/models/day_groups.dart`.
 
 ## Hard-coded colours not replaced
 

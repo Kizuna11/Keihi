@@ -1,6 +1,7 @@
 // Transactions page: the ledger filtered by month (or all time), category and the needs-review / tax relief
 // chips, with the filter's total.
 import 'package:flutter/material.dart';
+import '../../models/day_groups.dart';
 import '../../models/month_stats.dart';
 import '../../models/txn.dart';
 import '../../services/repo.dart';
@@ -111,11 +112,19 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       : Padding(
                           key: const ValueKey('list'),
                           padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                          // The first rows come in one after another, again for each month.
+                          // Under day headers with each day's total. The first rows come in one after another, again
+                          // for each month.
                           child: StaggerScope(
                             key: ValueKey(m),
-                            child: Column(children: [
-                              for (final (i, t) in list.indexed) Stagger(index: i, child: TransactionTile(t)),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              for (final (i, row) in _dayRows(list, now).indexed)
+                                Stagger(
+                                    index: i,
+                                    child: switch (row) {
+                                      final DayGroup g => DayHeader(g),
+                                      final Txn t => TransactionTile(t),
+                                      _ => const SizedBox.shrink(),
+                                    }),
                             ]),
                           ),
                         ),
@@ -124,6 +133,37 @@ class _TransactionsPageState extends State<TransactionsPage> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// The list as rows: each day's header (a DayGroup) followed by its transactions.
+List<Object> _dayRows(List<Txn> list, DateTime now) => [
+      for (final g in groupByDay(list, now)) ...[g, ...g.txns],
+    ];
+
+/// "Today", "Yesterday" or the date, with that day's total on the right. A heading for screen readers.
+class DayHeader extends StatelessWidget {
+  final DayGroup group;
+  const DayHeader(this.group, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final style = tt.labelLarge?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w700);
+    return Semantics(
+      header: true,
+      label: '${group.label}, ${plural(group.txns.length, 'receipt')}, ${formatMoney(group.total)}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: Space.m, bottom: Space.xs),
+        child: Row(children: [
+          Expanded(child: Text(group.label, style: style)),
+          const SizedBox(width: Space.s),
+          Text(formatMoney(group.total), style: money(style)),
+        ]),
       ),
     );
   }
