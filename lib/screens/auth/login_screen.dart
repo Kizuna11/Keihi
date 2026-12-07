@@ -2,13 +2,16 @@
 import 'dart:math' as math;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter/services.dart';
 import '../../services/repo.dart';
 import '../../theme/keihi_theme.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/morph_button.dart';
+import '../../widgets/motion.dart';
 import 'auth_errors.dart';
+import 'sign_in_flow.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,7 +19,7 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin {
+class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin {
   final _name = TextEditingController(), _email = TextEditingController(), _pass = TextEditingController();
   bool _register = false, _busy = false, _showPass = false;
   String? _emailError, _passError, _error;
@@ -24,6 +27,25 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   final _nameFocus = FocusNode(), _emailFocus = FocusNode(), _passFocus = FocusNode();
   late final _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 400));
   bool _done = false;
+  String _welcomeName = ''; // first name for the welcome, once signed in
+
+  // The form card slides up on a spring when the screen opens (at once with reduce animations).
+  late final _enter = AnimationController.unbounded(vsync: this);
+  bool _entered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_entered) return;
+    _entered = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _enter.value = 1;
+    } else {
+      _enter.animateWith(SpringSimulation(Springs.gentle, 0, 1, 0));
+    }
+  }
+
+  SignInPhase get _phase => signInPhase(busy: _busy, done: _done, hasError: _hasError);
 
   @override
   void initState() {
@@ -41,6 +63,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       f.dispose();
     }
     _shake.dispose();
+    _enter.dispose();
     _name.dispose();
     _email.dispose();
     _pass.dispose();
@@ -76,14 +99,17 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     setState(() => _busy = true);
     try {
       final auth = FirebaseAuth.instance;
+      // The welcome shows as soon as Firebase says yes (the app is already on its way in); nothing waits for it.
       if (_register) {
         final c = await auth.createUserWithEmailAndPassword(email: email, password: _pass.text);
+        _welcome(_name.text);
         await c.user?.updateDisplayName(_name.text.trim());
         await Repo.saveProfile({'name': _name.text.trim(), 'currency': 'MYR', 'monthlyBudget': 0.0});
       } else {
-        await auth.signInWithEmailAndPassword(email: email, password: _pass.text);
+        final c = await auth.signInWithEmailAndPassword(email: email, password: _pass.text);
+        // The name saved with the account (no Firestore read, so this never waits).
+        _welcome(c.user?.displayName);
       }
-      if (mounted) setState(() => _done = true); // the check and the wink, while the app fades in
     } on FirebaseAuthException catch (e) {
       final (field, msg) = authError(e);
       if (mounted) {
@@ -97,6 +123,15 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// The check, the happy mascot and "Welcome back, (name)", while the app fades in.
+  void _welcome(String? name) {
+    if (!mounted) return;
+    setState(() {
+      _done = true;
+      _welcomeName = firstNameOf(name);
+    });
   }
 
   void _clearErrors() {
@@ -131,49 +166,102 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       // The header runs under the status bar, so its icons follow the header's brightness.
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        body: SingleChildScrollView(
-          child: Column(children: [
-            _AppHeader(mood: _mood),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.l),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  // A short side-to-side shake when something is wrong.
-                  child: AnimatedBuilder(
-                    animation: _shake,
-                    builder: (context, child) => Transform.translate(
-                        offset: Offset(math.sin(_shake.value * math.pi * 6) * 10 * (1 - _shake.value), 0),
-                        child: child),
-                    child: _form(),
+        body: Stack(children: [
+          SingleChildScrollView(
+            child: Column(children: [
+              _AppHeader(mood: _mood),
+              // The form card slides up into place on a spring, overlapping the curve a little.
+              AnimatedBuilder(
+                animation: _enter,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(0, (1 - _enter.value) * 24 - Space.l),
+                  child: Opacity(opacity: _enter.value.clamp(0.0, 1.0), child: child),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.l),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      // A short side-to-side shake when something is wrong.
+                      child: AnimatedBuilder(
+                        animation: _shake,
+                        builder: (context, child) => Transform.translate(
+                            offset: Offset(math.sin(_shake.value * math.pi * 6) * 10 * (1 - _shake.value), 0),
+                            child: child),
+                        // The form dims while signing in.
+                        child: AnimatedOpacity(
+                          opacity: _phase == SignInPhase.loading || _phase == SignInPhase.success ? 0.4 : 1,
+                          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium,
+                          child: _card(),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ]),
-        ),
+            ]),
+          ),
+          // "Signing you in..." and then "Welcome back, <name>" over everything.
+          if (_phase == SignInPhase.loading || _phase == SignInPhase.success)
+            Positioned.fill(child: AuthMoment(phase: _phase, register: _register, firstName: _welcomeName)),
+        ]),
       ),
     );
   }
 
-  Widget _form() => Column(mainAxisSize: MainAxisSize.min, children: [
+  /// The form on a raised card, its fields coming in one after another.
+  Widget _card() {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(Space.m, Space.l, Space.m, Space.s),
+      decoration: BoxDecoration(
+        color: cs.brightness == Brightness.light ? cs.surfaceContainerLowest : cs.surfaceContainerLow,
+        borderRadius: Radii.large,
+        boxShadow: Shadows.floating(cs.brightness),
+      ),
+      child: StaggerScope(child: _form()),
+    );
+  }
+
+  /// A small green tick once the email looks right (Firebase still checks it).
+  Widget? _emailTick() {
+    final ok = looksLikeEmail(_email.text) && _emailError == null;
+    return AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.short,
+      transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+      child: ok
+          ? Icon(Icons.check_circle_rounded, key: const ValueKey('ok'), color: context.brand.good, semanticLabel: 'Email looks right')
+          : const SizedBox.shrink(key: ValueKey('no')),
+    );
+  }
+
+  Widget _form() {
+    var i = 0;
+    Widget s(Widget w) => Stagger(index: i++, child: w);
+    return Column(mainAxisSize: MainAxisSize.min, children: [
         if (_register) ...[
-          TextField(
+          s(TextField(
               controller: _name,
               focusNode: _nameFocus,
-              decoration: const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.person_outline))),
+              decoration: const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.person_outline)))),
           const SizedBox(height: Space.m),
         ],
-        TextField(
+        s(TextField(
             controller: _email,
             focusNode: _emailFocus,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
-            onChanged: (_) => _clearErrors(),
+            onChanged: (_) {
+              _clearErrors();
+              setState(() {}); // the tick
+            },
             decoration: InputDecoration(
-                labelText: 'Email', prefixIcon: const Icon(Icons.email_outlined), errorText: _emailError)),
+                labelText: 'Email',
+                prefixIcon: const Icon(Icons.email_outlined),
+                suffixIcon: _emailTick(),
+                errorText: _emailError))),
         const SizedBox(height: Space.m),
-        _passwordField(),
+        s(_passwordField()),
         if (!_register)
           Align(
             alignment: Alignment.centerRight,
@@ -187,13 +275,13 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           const SizedBox(height: Space.m),
         ],
         const SizedBox(height: Space.s),
-        MorphButton(
+        s(MorphButton(
           state: _done ? MorphState.done : (_busy ? MorphState.busy : MorphState.idle),
           label: _register ? 'Register' : 'Log in',
           busyLabel: _register ? 'Registering' : 'Logging in',
           doneLabel: _register ? 'Registered' : 'Logged in',
           onPressed: _submit,
-        ),
+        )),
         TextButton(
             onPressed: () => setState(() {
                   _register = !_register;
@@ -201,6 +289,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 }),
             child: Text(_register ? 'Have an account? Log in' : 'No account? Register')),
       ]);
+  }
 }
 
 /// The curved yellow header at the top of the login screen: the mascot (reacting to the form), the name and tagline.

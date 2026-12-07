@@ -19,7 +19,7 @@ Phase 2: screens and flows
 - [x] 9 Chart restyle
 - [x] 10 Empty and loading states
 - [x] 11 Scan viewfinder
-- [ ] 12 Sign-in and sign-up animation
+- [x] 12 Sign-in and sign-up animation
 - [ ] 13 Greetings
 - [ ] 14 Collapsing home header and swipe actions
 
@@ -115,6 +115,21 @@ Phase 3
   is read and the AI runs (steps 1 and 2), and a check that pops in at step 3 ("Checking the numbers"), just
   before the review opens. The review page is pushed as before; nothing waits for the animation. A PDF has no
   photo, so it keeps its file tile. Capture, picking and the pipeline are unchanged.
+- Item 12: improved the existing login screen; the Firebase Auth calls, error texts, forgot password, the shake,
+  the mascot reactions and MorphButton are unchanged. The form is now a raised card that slides up 24 dp on a
+  spring (`Springs.gentle`, new preset beside `snappy`) with its fields staggered (the existing StaggerScope). The
+  email field gets a green tick when the format looks right (display only). Focus borders already animate in
+  Material's InputDecorator, so nothing was added for them. While signing in the form dims and a full-screen
+  `AuthMoment` (`lib/screens/auth/sign_in_flow.dart`) shows the reading mascot and "Signing you in..." /
+  "Creating your account..."; on success it changes to "Welcome back, <first name>" / "Welcome to Keihi, <first
+  name>!" with the happy mascot (there is no "wave" expression; happy is used). Navigation is not touched: the app
+  still switches on `authStateChanges` and fades in over the existing 500 ms (`_LoginSwitch` in main.dart), and the
+  welcome is seen during that fade, so it lasts under 700 ms and never delays anything. With reduce animations the
+  switch is instant (text only, as before). The sign-in first name comes from the Firebase account's display name
+  (set at registration) so nothing is read from Firestore first; older accounts without one see "Welcome back".
+  On register the name typed in the form is used, then the existing first-run intro follows. On an error (wrong
+  password, no network) the overlay goes and the form comes back with the shake and the error, as before.
+  The labels stay "Log in" and "Register" (existing tests and wording).
 
 ## Hard-coded colours not replaced
 

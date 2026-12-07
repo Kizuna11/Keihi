@@ -9,6 +9,9 @@ import '../theme/keihi_theme.dart';
 abstract final class Springs {
   /// Quick, with a small overshoot: a toggle's thumb.
   static const snappy = SpringDescription(mass: 1, stiffness: 500, damping: 26);
+
+  /// Softer, with a little settle: a card sliding into place (the login form).
+  static const gentle = SpringDescription(mass: 1, stiffness: 220, damping: 22);
 }
 
 /// Runs one staggered entrance for the [Stagger] items below it, once, when it first appears. Items built later
