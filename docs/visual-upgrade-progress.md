@@ -14,16 +14,16 @@ Phase 1: colour and systems
 - [x] 6 Header contrast
 - [x] 7 Number styling
 
-Phase 2
-- [ ] 8 Receipt-paper detail
+Phase 2: screens and flows
+- [x] 8 Receipt-paper detail
 - [ ] 9 Chart restyle
 - [ ] 10 Empty and loading states
 - [ ] 11 Scan viewfinder
 - [ ] 12 Sign-in and sign-up animation
-
-Phase 3
 - [ ] 13 Greetings
 - [ ] 14 Collapsing home header and swipe actions
+
+Phase 3
 - [ ] 15 Keihi recap
 - [ ] 16 Streaks and badges
 
@@ -34,6 +34,8 @@ Phase 3
   tests, no new failures; one existing test was updated: the category contrast check in
   `chart_and_skeleton_test.dart` now checks the dark variant on dark backgrounds).
 - The untracked `docs/prompts/` was committed on `docs/claude-md` as "wip: before visual upgrade".
+
+- Phase 2 start (2026-12-08): analyze no issues, 648 passed, 0 failed (same as the end of phase 1).
 
 ## Decisions
 
@@ -85,6 +87,14 @@ Phase 3
   amount Hero flight and stat values use `AmountText.styleOf`. Amounts inside sentences ("RM 20.00 left", "of RM
   500.00") keep the existing `money()` style (tabular, the sentence's weight), since bolding part of a sentence
   would read oddly. `formatMoney` is unchanged. Crossed-out original prices stay w500.
+- Item 8: Keihi has no read-only detail screen: tapping a receipt opens `ReviewPage.edit`. So the paper receipt
+  (`lib/widgets/receipt_paper.dart`) sits at the top of that screen and follows the form as it is edited (a live
+  preview built from the fields on screen); the whole edit form, delete, the photo/PDF link, warranty, currency,
+  Needs review and the AmountHero flight are unchanged below an "Edit details" heading. New scans and Add expense
+  are unchanged (they have no saved receipt yet). Delete from this screen still asks to confirm (as before);
+  Undo is on the list's swipe, as before. Item prices on another currency's receipt are in that currency (as
+  saved), the TOTAL line is RM. Paper: white on the off-white page, `surfaceContainerHigh` in dark mode.
+  `PhysicalShape` with the zigzag clipper gives the shadow along the torn edges.
 
 ## Hard-coded colours not replaced
 

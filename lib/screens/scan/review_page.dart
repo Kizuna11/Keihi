@@ -19,6 +19,7 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/amount_hero.dart';
 import '../../widgets/coin_pop.dart';
 import '../../widgets/mascot.dart';
+import '../../widgets/receipt_paper.dart';
 import 'currency_fields.dart';
 import 'item_dialog.dart';
 import 'receipt_checks_card.dart';
@@ -221,6 +222,29 @@ class _ReviewPageState extends State<ReviewPage> {
         ocrText: existing?.rawText ?? widget.rawText, aiTotal: parsed != null && parsed.fromAi ? parsed.total : null);
   }
 
+  /// What the paper receipt shows while editing: the saved transaction with the values on screen now.
+  Txn get _preview {
+    final e = _existing!;
+    final amount = (_foreign ? _ringgit : double.tryParse(_amount.text.trim())) ?? e.amount;
+    return Txn(
+      id: e.id,
+      store: _store.text.trim(),
+      amount: amount,
+      date: _date,
+      category: _category,
+      payment: _payment,
+      serviceCharge: e.serviceCharge,
+      discount: e.discount,
+      items: _items,
+      source: e.source,
+      note: _note.text.trim(),
+      warrantyUntil: _warrantyUntil,
+      currency: _foreign ? _currency : kHomeCurrency,
+      originalAmount: _foreign ? double.tryParse(_original.text.trim()) : null,
+      fxRate: _foreign ? double.tryParse(_rate.text.trim()) : null,
+    );
+  }
+
   /// UC07 (needs review): whether to offer "Save and check later" (see offerCheckLater).
   bool get _offerCheckLater {
     final p = _parsed;
@@ -402,6 +426,19 @@ class _ReviewPageState extends State<ReviewPage> {
         if (_editing && _needsReview) ...[
           NeedsReviewBanner(onMarkChecked: _markChecked),
           const SizedBox(height: Space.m),
+        ],
+        // A saved receipt first shows as paper, following the edits below as they are typed.
+        if (_editing) ...[
+          ListenableBuilder(
+            listenable: Listenable.merge([_store, _amount, _original, _rate, _note]),
+            builder: (c, _) => ReceiptPaper(_preview),
+          ),
+          const SizedBox(height: Space.l),
+          Semantics(
+            header: true,
+            child: Text('Edit details', style: Theme.of(context).textTheme.titleMedium),
+          ),
+          const SizedBox(height: Space.s),
         ],
         if (_photo case final photo?) ...[ReceiptPhoto(photo), const SizedBox(height: Space.m)],
         if (_saved case (final file, final kind)) SavedReceiptCard(file: file, kind: kind),
