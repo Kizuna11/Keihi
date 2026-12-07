@@ -1,4 +1,4 @@
-// Teach Keihi, the Manage screen (Profile > What Keihi has learned > Manage, Settings > Learned stores): search, Needs attention, suggested merges, swipe to forget with Undo.
+// Teach Keihi, the Manage screen (Settings > Data and privacy > Learned stores): search, Needs attention, suggested merges, swipe to forget with Undo.
 import 'package:flutter/material.dart';
 import '../../memory/store_groups.dart';
 import '../../memory/store_memory.dart';

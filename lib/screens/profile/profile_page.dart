@@ -1,7 +1,6 @@
-// UC09: Profile screen: avatar with this month's budget arc, name, stats, and what Keihi has learned. The gear opens Settings.
+// UC09: Profile screen: avatar with this month's budget arc, name, stats, streak and badges, and Insights. The gear opens Settings (which has Learned stores).
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import '../../memory/store_groups.dart';
 import '../../memory/store_memory.dart';
 import '../../models/month_stats.dart';
 import '../../models/txn.dart';
@@ -10,18 +9,14 @@ import '../../services/repo.dart';
 import '../../theme/keihi_theme.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/floating_nav.dart';
-import '../../widgets/learned_chips.dart';
-import '../../widgets/mascot.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/profile_stats.dart';
 import '../../widgets/settings_group.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/system_bars.dart';
 import 'edit_details_sheet.dart';
-import 'learned_stores_page.dart';
 import 'profile_sections.dart';
 import 'settings_page.dart';
-import 'store_sheet.dart';
 import '../../models/recap.dart';
 import '../../utils/format.dart';
 import '../../widgets/settings_row.dart';
@@ -82,7 +77,7 @@ class _ProfilePageState extends State<ProfilePage> {
       );
 }
 
-/// The Profile tab's content for this data: header, stats and what Keihi has learned.
+/// The Profile tab's content for this data: header, stats, streak and badges, and Insights.
 class ProfileView extends StatelessWidget {
   final Map<String, dynamic> profile;
   final List<Txn> txns;
@@ -90,7 +85,8 @@ class ProfileView extends StatelessWidget {
   final String? email;
   final VoidCallback onEdit;
 
-  /// While the first transactions or learned stores load, their sections shimmer instead of showing zeros.
+  /// While the first transactions or learned stores load: the stats shimmer instead of showing zeros, and no badge
+  /// is celebrated from half the data.
   final bool loadingTxns, loadingStores;
 
   /// Where the celebrated badges are remembered: this phone only, per account.
@@ -113,7 +109,6 @@ class ProfileView extends StatelessWidget {
     final now = DateTime.now();
     final month = MonthStats(txns, monthOf(now), now);
     final budget = ((profile['monthlyBudget'] as num?) ?? 0).toDouble();
-    final cs = Theme.of(context).colorScheme;
     // Top: room so the avatar and its arc sit clear of the app bar. Bottom: room for the floating navigation.
     return ListView(padding: EdgeInsets.only(top: Space.l, bottom: navBottomInset(context)), children: [
       ProfileHeader(profile: profile, email: email, spent: month.total, budget: budget, onEdit: onEdit),
@@ -122,36 +117,6 @@ class ProfileView extends StatelessWidget {
           child: loadingTxns
               ? const TilesSkeleton(key: ValueKey('loading'))
               : KeyedSubtree(key: const ValueKey('stats'), child: ProfileStatsRow(ProfileStats.of(txns, now)))),
-      const SizedBox(height: Space.l),
-      SettingsGroup(
-        label: 'What Keihi has learned',
-        trailing: TextButton(onPressed: () => openPage(context, const LearnedStoresPage()), child: const Text('Manage')),
-        padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0),
-        children: [
-          if (loadingStores)
-            const Padding(padding: EdgeInsets.only(bottom: Space.m), child: LinesSkeleton())
-          else
-          LearnedChips(
-            LearnedSummary.of(stores, txns, now),
-            onStore: (g) => showStoreSheet(context,
-                group: g, all: groupStores(stores), txns: txns, categories: Repo.categoriesOf(profile)),
-            empty: Padding(
-              padding: const EdgeInsets.only(bottom: Space.m),
-              child: Row(children: [
-                const Mascot(size: 56, expression: MascotExpression.sleepy),
-                const SizedBox(width: Space.m),
-                Expanded(
-                  child: Text(
-                    'Nothing learned yet. Save a receipt and Keihi starts remembering your stores, categories '
-                    'and tax relief.',
-                    style: TextStyle(color: cs.onSurfaceVariant),
-                  ),
-                ),
-              ]),
-            ),
-          ),
-        ],
-      ),
       const SizedBox(height: Space.l),
       StreakBadgesCard(
         streak: receiptStreak(txns, now),

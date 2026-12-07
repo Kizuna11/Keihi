@@ -1,5 +1,5 @@
-// Tests for the Profile tab: the learned chips helper (empty and full), the header, the stats card, nothing that now
-// lives in Settings, different accounts showing different data, and the largest text size.
+// Tests for the Profile tab: the header, the stats card, no "What Keihi has learned" section (Learned stores is in
+// Settings), nothing that now lives in Settings, different accounts showing different data, and the largest text size.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keihi/memory/store_memory.dart';
@@ -8,7 +8,8 @@ import 'package:keihi/models/txn.dart';
 import 'package:keihi/screens/profile/profile_page.dart';
 import 'package:keihi/screens/profile/profile_sections.dart';
 import 'package:keihi/theme/keihi_theme.dart';
-import 'package:keihi/widgets/learned_chips.dart';
+import 'package:keihi/widgets/floating_nav.dart';
+import 'package:keihi/widgets/profile_stats.dart';
 
 final _now = DateTime.now();
 List<Txn> _txnsA() => [
@@ -41,44 +42,28 @@ ProfileView _view({Map<String, dynamic> profile = const {'name': 'Aina', 'monthl
     ProfileView(profile: profile, txns: txns ?? _txnsA(), stores: stores, email: 'aina@example.com', onEdit: () {});
 
 void main() {
-  group('learned chips helper', () {
-    test('empty: nothing learned, nothing spent', () {
-      final s = LearnedSummary.of(const [], const [], _now);
-      expect(s.isEmpty, isTrue);
-      expect(s.stores, isEmpty);
-      expect(s.categories, isEmpty);
-      expect(s.reliefs, isEmpty);
-    });
-
-    test('full: stores most scanned first with their category; this year only for categories and relief', () {
-      final s = LearnedSummary.of(_storesA, _txnsA(), _now);
-      expect(s.stores.map((e) => '${e.store} → ${e.category}'), ['Shell Jalan Ampang → Transport', 'MPH Bookstores → Shopping']);
-      expect(s.categories.map((e) => e.category), ['Shopping', 'Transport'], reason: 'last year\'s Food is left out');
-      expect(s.reliefs.map((e) => '${e.relief} ${e.items}'), ['Lifestyle 2', 'Sports 1']);
-    });
-
-    test('at most 8 chips per group; the rest are counted', () {
-      final many = [for (var i = 0; i < 11; i++) StoreMemory(key: 's$i', from: 'Store $i', category: 'Food')];
-      expect(LearnedSummary.moreOf(many.length), 3);
-      expect(LearnedSummary.moreOf(8), 0);
-    });
-  });
-
-  testWidgets('header, stats card and chips; at most 8 store chips and no "+N more" (Manage lists them all)', (t) async {
-    final many = [for (var i = 0; i < 11; i++) StoreMemory(key: 's$i', from: 'Store $i', category: 'Food', scans: 20 - i)];
-    await t.pumpWidget(_wrap(_view(stores: many)));
+  testWidgets('header, stats card, then Streak and badges: no learned section, no Manage, no Top categories', (t) async {
+    await t.pumpWidget(_wrap(_view()));
     expect(find.text('Aina'), findsOneWidget);
     expect(find.text('@aina · Keihi user'), findsOneWidget);
     for (final l in ['Receipts this month', 'Tax relief items this year', 'Total tracked this month']) {
       expect(find.text(l), findsOneWidget);
     }
-    expect(find.text('WHAT KEIHI HAS LEARNED'), findsOneWidget);
-    expect(find.text('Manage'), findsOneWidget);
+    for (final gone in ['WHAT KEIHI HAS LEARNED', 'Manage', 'Learned stores', 'Top categories', 'Tax relief found']) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
+    expect(find.textContaining('→'), findsNothing, reason: 'no store chips');
     expect(find.text('See all'), findsNothing);
-    await t.scrollUntilVisible(find.text('Store 7 → Food'), 150);
-    expect(find.text('Store 0 → Food'), findsOneWidget);
-    expect(find.text('Store 8 → Food'), findsNothing);
-    expect(find.textContaining('more'), findsNothing);
+    // The next card follows the stats row with the usual gap between sections.
+    final stats = t.getRect(find.byType(ProfileStatsRow));
+    final next = t.getRect(find.text('STREAK AND BADGES'));
+    expect(next.top - stats.bottom, inInclusiveRange(Space.l, Space.l + Space.s));
+  });
+
+  testWidgets('the last card clears the floating navigation', (t) async {
+    await t.pumpWidget(_wrap(_view()));
+    final list = t.widget<ListView>(find.byType(ListView).first);
+    expect(list.padding!.resolve(TextDirection.ltr).bottom, navBottomInset(t.element(find.byType(ProfileView))));
   });
 
   for (final scale in [1.0, 2.0]) {
@@ -99,16 +84,17 @@ void main() {
     });
   }
 
-  testWidgets('nothing learned: a friendly empty state', (t) async {
+  testWidgets('nothing saved yet: the same layout, no learned section', (t) async {
     await t.pumpWidget(_wrap(_view(txns: const [], stores: const [])));
-    await t.scrollUntilVisible(find.textContaining('Nothing learned yet'), 150);
-    expect(find.text('Learned stores'), findsNothing);
+    await t.scrollUntilVisible(find.text('Monthly recap'), 150);
+    expect(find.textContaining('Nothing learned yet'), findsNothing);
+    expect(find.text('No streak yet'), findsOneWidget);
   });
 
   testWidgets('no duplicates of Settings on Profile', (t) async {
     await t.pumpWidget(_wrap(_view()));
-    await t.scrollUntilVisible(find.text('Tax relief found'), 150);
-    for (final s in ['Appearance', 'Privacy', 'Show intro again', 'Log out', 'Delete account', 'Categories', 'Details', 'Change password']) {
+    await t.scrollUntilVisible(find.text('Monthly recap'), 150);
+    for (final s in ['Learned stores', 'Manage', 'Appearance', 'Privacy', 'Show intro again', 'Log out', 'Delete account', 'Categories', 'Details', 'Change password']) {
       expect(find.text(s), findsNothing, reason: s);
     }
   });
@@ -132,16 +118,15 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
-  testWidgets('a second account shows its own chips and stats', (t) async {
+  testWidgets('a second account shows its own stats', (t) async {
     await t.pumpWidget(_wrap(_view()));
-    expect(find.text('Shell Jalan Ampang → Transport'), findsOneWidget);
+    expect(find.bySemanticsLabel('Receipts this month: 2'), findsOneWidget);
     await t.pumpWidget(_wrap(_view(
         profile: const {'name': 'Ben'},
         txns: [Txn(store: 'Tesco', amount: 12, date: _now, category: 'Food')],
         stores: const [StoreMemory(key: 'tesco', from: 'TESCO', category: 'Food')])));
     expect(find.text('Ben'), findsOneWidget);
-    expect(find.text('Shell Jalan Ampang → Transport'), findsNothing);
-    expect(find.text('Tesco → Food'), findsOneWidget);
+    expect(find.text('Aina'), findsNothing);
     expect(find.bySemanticsLabel('Receipts this month: 1'), findsOneWidget);
   });
 
@@ -149,7 +134,7 @@ void main() {
     for (final accent in kThemeColors.values) {
       for (final b in Brightness.values) {
         await t.pumpWidget(_wrap(_view(), scale: 2.6, accent: accent, b: b));
-        await t.scrollUntilVisible(find.textContaining('Sports'), 150);
+        await t.scrollUntilVisible(find.text('Monthly recap'), 150);
         expect(t.takeException(), isNull);
       }
     }

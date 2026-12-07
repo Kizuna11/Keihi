@@ -1,4 +1,4 @@
-// Widget tests for Teach Keihi: the store sheet (category with and without past receipts, rename, forget with Undo), the Manage screen (duplicates, Merge, Not the same, Needs attention, search, swipe with Undo), grouped Profile chips, dark mode and the largest text.
+// Widget tests for Teach Keihi: the store sheet (category with and without past receipts, rename, forget with Undo), the Manage screen (duplicates, Merge, Not the same, Needs attention, search, swipe with Undo) (Settings > Learned stores), dark mode and the largest text.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keihi/memory/store_groups.dart';
@@ -8,7 +8,6 @@ import 'package:keihi/models/txn.dart';
 import 'package:keihi/screens/profile/learned_stores_page.dart';
 import 'package:keihi/screens/profile/store_sheet.dart';
 import 'package:keihi/theme/keihi_theme.dart';
-import 'package:keihi/widgets/learned_chips.dart';
 
 class _Calls {
   final updates = <Map<String, Map<String, dynamic>>>[];
@@ -219,19 +218,4 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
-
-  testWidgets('Profile chips: duplicates are one chip, with the category; a tap opens the store', (t) async {
-    StoreGroup? opened;
-    await t.pumpWidget(_app(Scaffold(
-        body: SingleChildScrollView(
-            child: LearnedChips(LearnedSummary.of(_stores, const [], DateTime(2026, 12, 8)), onStore: (g) => opened = g)))));
-    expect(find.text('Mr DIY → Others'), findsOneWidget);
-    expect(find.textContaining('SDN. BHD'), findsNothing, reason: 'grouped into Mr DIY');
-    expect(find.text('Fresh Choice → Groceries'), findsOneWidget);
-    expect(find.text('Fresh coicE · No category'), findsOneWidget, reason: 'similar, but only merged by the user');
-    expect(find.text('KFC · No category'), findsOneWidget);
-    expect(t.getSize(find.widgetWithText(ActionChip, 'KFC · No category')).height, greaterThanOrEqualTo(48));
-    await t.tap(find.text('Mr DIY → Others'));
-    expect(opened?.keys, ['mrdiy', 'mrdiyhsdnbhd']);
-  });
 }

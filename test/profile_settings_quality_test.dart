@@ -61,7 +61,7 @@ void main() {
               b,
               reduce: true,
               scaler: _extraLarge));
-          await t.scrollUntilVisible(find.textContaining('Lifestyle'), 200);
+          await t.scrollUntilVisible(find.text('Monthly recap'), 200); // the last row of Profile
           expect(t.takeException(), isNull);
 
           await t.pumpWidget(_app(
