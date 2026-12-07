@@ -1,9 +1,11 @@
-// Picks the Ledger's one smart card for this month (budget alert, then a monthly bill, then the monthly insight) and shows it; nothing when there is none.
+// Picks the Ledger's one smart card (budget alert, then the monthly recap, then a monthly bill, then the monthly insight) and shows it; nothing when there is none.
 import 'package:flutter/material.dart';
 import '../../models/budget_status.dart';
 import '../../models/budgets.dart';
 import '../../models/month_stats.dart';
+import '../../models/recap.dart';
 import '../../models/txn.dart';
+import '../../services/device_store.dart';
 import '../../services/recurring.dart';
 import '../../services/reminders.dart';
 import '../../services/repo.dart';
@@ -14,6 +16,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/smart_card.dart';
 import '../profile/budgets_page.dart';
+import '../recap/recap_page.dart';
 import '../scan/review_page.dart';
 import 'insight_card.dart';
 import 'recurring_card.dart';
@@ -50,6 +53,26 @@ class _SmartCardSlotState extends State<SmartCardSlot> {
   String? _reminderKey;
   Future<bool>? _reminderOn;
 
+  // Recap cards closed with "Later", per account and month: kept on this phone only (not in Firestore).
+  Set<String> _recapClosed = const {};
+  static String _recapKey(String month) => 'recapClosed:${Repo.uid}:$month';
+
+  @override
+  void initState() {
+    super.initState();
+    final m = recapWindowMonth(DateTime.now());
+    if (m != null) {
+      DeviceStore.instance.get<bool>(_recapKey(monthKey(m))).then((closed) {
+        if (mounted && closed == true) setState(() => _recapClosed = {monthKey(m)});
+      });
+    }
+  }
+
+  void _closeRecap(DateTime m) {
+    setState(() => _recapClosed = {..._recapClosed, monthKey(m)});
+    DeviceStore.instance.set(_recapKey(monthKey(m)), true);
+  }
+
   @override
   Widget build(BuildContext context) => StreamBuilder<Map<String, Map<String, dynamic>>>(
         stream: _dismissed,
@@ -61,7 +84,9 @@ class _SmartCardSlotState extends State<SmartCardSlot> {
     final now = DateTime.now();
     final alert = topBudgetAlert(profile, all, now);
     final month = monthOf(now);
-    final bill = alert == null ? recurringSuggestion(all, now, dismissed, monthKey(month)) : null;
+    final recapMonth = alert == null ? homeRecapMonth(all, now) : null;
+    final recap = recapMonth != null && !_recapClosed.contains(monthKey(recapMonth)) ? recapMonth : null;
+    final bill = alert == null && recap == null ? recurringSuggestion(all, now, dismissed, monthKey(month)) : null;
     // In priority order; only the first that has something shows.
     final Widget card = alert != null
         ? BudgetAlertCard(
@@ -70,6 +95,15 @@ class _SmartCardSlotState extends State<SmartCardSlot> {
             onClose: () => Repo.dismissBudgetAlert(monthKey(now), alert.category, alert.threshold),
             onOpen: () => openPage(context, const BudgetsPage()),
           )
+        : recap != null
+            ? RecapSmartCard(
+                key: ValueKey('recap-${monthKey(recap)}'),
+                month: recap,
+                all: all,
+                onOpen: () => openRecap(context, all, recap,
+                    budget: ((profile?['monthlyBudget']) as num?)?.toDouble() ?? 0),
+                onClose: () => _closeRecap(recap),
+              )
         : bill != null
             ? _recurring(context, bill, now)
         : showInsightCard(profile, all, now)
@@ -150,6 +184,29 @@ class BudgetAlertCard extends StatelessWidget {
       actions: [
         TextButton(onPressed: onClose, child: const Text('Got it')),
         FilledButton.tonal(onPressed: onOpen, child: const Text('Budgets')),
+      ],
+    );
+  }
+}
+
+/// "Your November recap is ready": in the last 3 days of a month and the first 7 days of the next.
+class RecapSmartCard extends StatelessWidget {
+  final DateTime month;
+  final List<Txn> all;
+  final VoidCallback onOpen, onClose;
+  const RecapSmartCard({super.key, required this.month, required this.all, required this.onOpen, required this.onClose});
+
+  @override
+  Widget build(BuildContext context) {
+    final st = MonthStats(all, month, DateTime.now());
+    return SmartCard(
+      mood: MascotExpression.happy,
+      title: 'Your ${monthNames[month.month - 1]} recap is ready',
+      body: '${plural(st.count, 'receipt')}, ${formatMoney(st.total)}. A quick look back in a few taps.',
+      onClose: onClose,
+      actions: [
+        TextButton(onPressed: onClose, child: const Text('Later')),
+        FilledButton.tonal(onPressed: onOpen, child: const Text('Open recap')),
       ],
     );
   }

@@ -21,6 +21,11 @@ import 'learned_stores_page.dart';
 import 'profile_sections.dart';
 import 'settings_page.dart';
 import 'store_sheet.dart';
+import '../../models/recap.dart';
+import '../../utils/format.dart';
+import '../../widgets/settings_row.dart';
+import '../../widgets/sheet.dart';
+import '../recap/recap_page.dart';
 
 /// The Profile tab. Everything comes from the signed-in user's own profile, transactions and learned stores.
 /// It is a root tab, so it has no back arrow; the phone's back button returns to the Ledger (HomeShell).
@@ -137,6 +142,44 @@ class ProfileView extends StatelessWidget {
           ),
         ],
       ),
+      const SizedBox(height: Space.l),
+      SettingsGroup(label: 'Insights', children: [
+        SettingsRow(
+          icon: Icons.auto_stories_outlined,
+          title: 'Monthly recap',
+          subtitle: 'A short story of a past month',
+          onTap: () => pickRecapMonth(context, txns, budget: budget),
+        ),
+      ]),
     ]);
   }
+}
+
+/// The past months with at least 3 receipts, newest first; tapping one opens its recap. A short note when there
+/// is none yet.
+Future<void> pickRecapMonth(BuildContext context, List<Txn> txns, {double budget = 0}) async {
+  final months = recapMonths(txns, DateTime.now());
+  if (months.isEmpty) {
+    showSnack(context, 'A recap needs a past month with at least $kRecapMinReceipts receipts.');
+    return;
+  }
+  final picked = await showKeihiSheet<DateTime>(
+    context,
+    builder: (c) => SheetBody(
+      icon: Icons.auto_stories_outlined,
+      title: 'Monthly recap',
+      body: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final m in months.take(12))
+          ListTile(
+            minTileHeight: 56,
+            leading: const Icon(Icons.calendar_month_outlined),
+            title: Text(monthLabel(m)),
+            subtitle: Text(plural(txns.where((t) => t.date.year == m.year && t.date.month == m.month).length, 'receipt')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.pop(c, m),
+          ),
+      ]),
+    ),
+  );
+  if (picked != null && context.mounted) await openRecap(context, txns, picked, budget: budget);
 }

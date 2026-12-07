@@ -24,7 +24,7 @@ Phase 2: screens and flows
 - [x] 14 Collapsing home header and swipe actions
 
 Phase 3
-- [ ] 15 Keihi recap
+- [x] 15 Keihi recap
 - [ ] 16 Streaks and badges
 
 ## Baseline
@@ -148,6 +148,19 @@ Phase 3
   screen, the row snapping back (`confirmDismiss` returns false; a shorter 220 ms movement); swipe left reveals
   Delete (red) with the existing delete and Undo, unchanged. Both are TalkBack custom actions on the row. The
   Android back gesture is untouched (no PopScope or edge handlers).
+- Item 15: the brief says "6 pages" but lists 7 (intro, total, top category, busiest and lightest day, top store,
+  tax relief, closing), so the recap has those 7. Numbers come from `RecapData` (`lib/models/recap.dart`), built on
+  `MonthStats`, `MonthInsightStats` (top category) and `MonthTrend`; stores are grouped by their display name. The
+  only AI text is the first sentence of the cached insight (`Repo.readInsight`), shown on the last page only when
+  its stats key still matches; no AI call is made. A month needs 3 receipts (the insight card's rule) for the home
+  card and the Profile list; an empty month never opens. Home card window: the last 3 days of a month (that month)
+  and the first 7 days (the month before), at the priority budget alert, recap, recurring bill, insight. "Later"
+  hides it for that month on this phone only (DeviceStore key `recapClosed:<uid>:<yyyy-MM>`), not in Firestore.
+  Profile has a new "Insights" group with a "Monthly recap" row that lists past months (up to 12). Auto-advance is
+  off with reduce animations or a screen reader (they move with a tap or the Next button); pages then change
+  without motion. Over budget, the closing page is supportive ("Next month is a fresh start", winking mascot), not
+  worried. The Done button uses the page's text colour as its fill, because the brand yellow would vanish on the
+  yellow gradient. The smart card order is in `SmartCardSlot` (Firebase-backed), so it is not unit tested.
 
 ## Hard-coded colours not replaced
 
