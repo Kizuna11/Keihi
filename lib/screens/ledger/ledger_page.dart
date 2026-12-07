@@ -32,6 +32,7 @@ import 'relief_page.dart';
 import 'smart_card_slot.dart';
 import 'transactions_page.dart';
 import 'year_summary_page.dart';
+import '../../widgets/empty_state.dart';
 
 class LedgerPage extends StatefulWidget {
   final VoidCallback onScan;
@@ -62,17 +63,10 @@ class _LedgerPageState extends State<LedgerPage> {
             stream: Repo.txns(),
             builder: (c, s) {
               if (s.hasError) {
+                // Rebuilding subscribes to the streams again.
                 return SafeArea(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(Space.l),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Mascot(size: 80, expression: MascotExpression.worried),
-                        const SizedBox(height: Space.m),
-                        Text('Failed to load: ${s.error}', textAlign: TextAlign.center),
-                      ]),
-                    ),
-                  ),
+                  child: EmptyState(EmptyKind.offline,
+                      actionLabel: 'Try again', actionIcon: Icons.refresh, onAction: () => setState(() {})),
                 );
               }
               // First load: the Ledger's shape with a gentle pulse, then a cross-fade to the real numbers.
@@ -230,21 +224,6 @@ class _EmptyTxns extends StatelessWidget {
   const _EmptyTxns({super.key, required this.onScan});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.m),
-        child: Center(
-          child: Column(children: [
-            const Mascot(size: 96, blink: true),
-            const SizedBox(height: Space.m),
-            Text('No transactions yet', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: Space.xs),
-            Text('No receipts yet. Scan your first one!',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            const SizedBox(height: Space.m),
-            FilledButton.tonalIcon(
-                onPressed: onScan, icon: const Icon(Icons.document_scanner), label: const Text('Scan a receipt')),
-          ]),
-        ),
-      );
+  Widget build(BuildContext context) => EmptyState(EmptyKind.noReceipts,
+      actionLabel: 'Scan a receipt', actionIcon: Icons.document_scanner, onAction: onScan);
 }

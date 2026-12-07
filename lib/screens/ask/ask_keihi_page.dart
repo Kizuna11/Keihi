@@ -7,6 +7,7 @@ import '../../theme/keihi_theme.dart';
 import '../../widgets/large_title.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/skeleton.dart';
 
 /// Reads the signed-in user's transactions and shows [AskKeihiView].
 class AskKeihiPage extends StatefulWidget {
@@ -148,10 +149,17 @@ class _AskKeihiViewState extends State<AskKeihiView> {
             label: 'Keihi is thinking',
             child: Padding(
               padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.s),
-              child: Row(children: [
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Mascot(size: 36, expression: MascotExpression.reading),
                 const SizedBox(width: Space.s),
-                Text('Looking at your receipts...', style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                // The answer's shape, shimmering, while it is written.
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Looking at your receipts...', style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                    const SizedBox(height: Space.s),
+                    const LinesSkeleton(lines: 2),
+                  ]),
+                ),
               ]),
             ),
           ),

@@ -9,12 +9,13 @@ import '../../services/txn_filters.dart';
 import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
-import '../../widgets/mascot.dart';
 import '../../widgets/month_bar.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/transaction_tile.dart';
 import 'insight_card.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/skeleton.dart';
 
 /// Transactions filtered by month (or all time) and category, with the total for the filter at the top.
 class TransactionsPage extends StatefulWidget {
@@ -31,18 +32,26 @@ class _TransactionsPageState extends State<TransactionsPage> {
   bool _reviewOnly = false; // UC07 (needs review): only transactions saved with "Save and check later"
   bool _reliefOnly = false; // only transactions with at least one tax relief item
   bool _warrantyOnly = false; // only transactions with an active warranty or return period
+  bool get _filtered => _category != null || _reviewOnly || _reliefOnly || _warrantyOnly;
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Transactions')),
       body: StreamBuilder<List<Txn>>(
         stream: Repo.txns(),
         builder: (c, s) {
           // Loading fades into the list (both are FadeSwitchers here, with different keys).
+          if (s.hasError) {
+            return FadeSwitcher(
+                child: EmptyState(EmptyKind.offline,
+                    key: const ValueKey('offline'),
+                    actionLabel: 'Try again',
+                    actionIcon: Icons.refresh,
+                    onAction: () => setState(() {})));
+          }
           if (!s.hasData) {
-            return const FadeSwitcher(child: Center(key: ValueKey('loading'), child: CircularProgressIndicator()));
+            return const FadeSwitcher(child: ListSkeleton(key: ValueKey('loading'), card: true));
           }
           final m = _month;
           final inPeriod = m == null ? s.data! : s.data!.where((t) => isInMonth(t, m)).toList();
@@ -100,16 +109,19 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       categories: categories, selected: _category, onSelected: (k) => setState(() => _category = k)),
                 FadeSwitcher(
                   child: list.isEmpty
-                      ? Padding(
-                          key: const ValueKey('empty'),
-                          padding: const EdgeInsets.all(Space.xl),
-                          child: Column(children: [
-                            const Mascot(size: 80, expression: MascotExpression.sleepy),
-                            const SizedBox(height: Space.m),
-                            Text('No transactions in ${m == null ? 'your ledger' : monthLabel(m)}.',
-                                textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
-                          ]),
-                        )
+                      // A filter that hides everything offers to clear it; an empty period just says so.
+                      ? (_filtered
+                          ? EmptyState(EmptyKind.noResults,
+                              key: const ValueKey('no-results'),
+                              actionLabel: 'Clear filters',
+                              actionIcon: Icons.filter_alt_off_outlined,
+                              onAction: () => setState(() {
+                                    _category = null;
+                                    _reviewOnly = _reliefOnly = _warrantyOnly = false;
+                                  }))
+                          : EmptyState(EmptyKind.noReceipts,
+                              key: const ValueKey('empty'),
+                              message: 'No transactions in ${m == null ? 'your ledger' : monthLabel(m)}.'))
                       : Padding(
                           key: const ValueKey('list'),
                           padding: const EdgeInsets.symmetric(horizontal: Space.m),

@@ -13,6 +13,7 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/large_title.dart';
 import '../../widgets/settings_group.dart';
 import '../../widgets/soft_field.dart';
+import '../../widgets/skeleton.dart';
 
 /// Reads the signed-in user's profile and transactions once each, and shows [BudgetsView].
 class BudgetsPage extends StatefulWidget {
@@ -32,7 +33,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
         builder: (c, p) => StreamBuilder<List<Txn>>(
           stream: _txns,
           builder: (c, t) => !p.hasData
-              ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+              ? Scaffold(appBar: AppBar(), body: const ListSkeleton(rows: 5))
               : BudgetsView(
                   profile: p.data!,
                   txns: t.data ?? const [],

@@ -17,7 +17,7 @@ Phase 1: colour and systems
 Phase 2: screens and flows
 - [x] 8 Receipt-paper detail
 - [x] 9 Chart restyle
-- [ ] 10 Empty and loading states
+- [x] 10 Empty and loading states
 - [ ] 11 Scan viewfinder
 - [ ] 12 Sign-in and sign-up animation
 - [ ] 13 Greetings
@@ -100,6 +100,15 @@ Phase 3
   there; it now has rounded corners, a margin and stays inside the chart. The donut has the month total inside,
   starts at 12 o'clock and has a colour key per legend row; at large text the legend moves under the donut. Both
   cards end with a plain-language summary; with no data they show only that line. Data and maths unchanged.
+- Item 10: `Shimmer` (own ShaderMask sweep, 1.2 s) replaces the Ledger skeleton's pulse; `ListSkeleton`,
+  `LinesSkeleton` and `TilesSkeleton` replace the spinners on All transactions, learned stores, budgets, Tax
+  relief, Year summary and Appearance, and show while the Profile stats and learned chips, the month's insights
+  and an Ask Keihi answer load. `EmptyState` (`lib/widgets/empty_state.dart`) covers no receipts (Scan a receipt),
+  no results (Clear filters / Clear search), no learned stores, no insights (when the insight fails to load) and
+  offline (a stream error on the Ledger or Transactions, with Try again, which subscribes again). The learned
+  stores empty state has no button: that page can't switch to the Scan tab, and "Scan and save a receipt" is in
+  the line. Switches use the existing FadeSwitcher (an AnimatedSwitcher, instant with reduce animations).
+  The Ask Keihi sending state keeps its mascot and line, with a shimmering answer under it.
 
 ## Hard-coded colours not replaced
 

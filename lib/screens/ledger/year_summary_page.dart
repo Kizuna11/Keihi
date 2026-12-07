@@ -15,6 +15,7 @@ import '../../widgets/large_title.dart';
 import '../../widgets/settings_group.dart';
 import '../../services/app_lock.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/skeleton.dart';
 
 class YearSummaryPage extends StatefulWidget {
   final int year;
@@ -56,7 +57,7 @@ class _YearSummaryPageState extends State<YearSummaryPage> {
         builder: (c, r) => StreamBuilder<List<Txn>>(
           stream: _txns,
           builder: (c, t) {
-            if (!r.hasData || !t.hasData) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            if (!r.hasData || !t.hasData) return Scaffold(appBar: AppBar(), body: const ListSkeleton(card: true));
             final s = ReliefYearSummary.of(t.data!, r.data!, _year);
             return YearSummaryView(
               summary: s,

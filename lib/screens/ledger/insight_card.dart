@@ -10,6 +10,8 @@ import '../../widgets/mascot.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/smart_card.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/skeleton.dart';
 
 /// One load per account, month and set of numbers in this app session, so rebuilds never ask the AI again.
 final _memo = <String, Future<MonthInsight>>{};
@@ -102,14 +104,19 @@ class InsightSection extends StatelessWidget {
           future: load(all, month),
           builder: (c, s) => FadeSwitcher(
             child: KeyedSubtree(
-              key: ValueKey(s.hasData),
+              key: ValueKey((s.hasData, s.hasError)),
               child: s.hasData
                   ? InsightText(s.data!)
-                  : Row(children: [
-                      const Mascot(size: 32, expression: MascotExpression.reading),
-                      const SizedBox(width: Space.s),
-                      Expanded(child: Text('Looking at ${monthLabel(month)}...')),
-                    ]),
+                  : s.hasError
+                      ? const EmptyState(EmptyKind.noInsights, compact: true)
+                      : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Mascot(size: 32, expression: MascotExpression.reading),
+                          const SizedBox(width: Space.s),
+                          Expanded(
+                            child: Semantics(
+                                label: 'Looking at ${monthLabel(month)}', child: const LinesSkeleton()),
+                          ),
+                        ]),
             ),
           ),
         ),

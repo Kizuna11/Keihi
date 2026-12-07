@@ -13,6 +13,7 @@ import '../../widgets/section_card.dart';
 import '../scan/review_page.dart';
 import 'year_summary_page.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// Every tagged item for a year, grouped by relief, with the YA limits.
 class ReliefPage extends StatefulWidget {
@@ -48,7 +49,7 @@ class _ReliefPageState extends State<ReliefPage> {
         builder: (c, r) => StreamBuilder<List<Txn>>(
           stream: Repo.txns(),
           builder: (c, s) {
-            if (!s.hasData || !r.hasData) return const Center(child: CircularProgressIndicator());
+            if (!s.hasData || !r.hasData) return const ListSkeleton(card: true);
             return ReliefOverview(
                 rules: r.data!, year: year, items: reliefItemsByKey(s.data!, year), cards: _cards);
           },

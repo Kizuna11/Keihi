@@ -8,9 +8,10 @@ import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/dialogs.dart';
-import '../../widgets/mascot.dart';
 import '../../widgets/soft_field.dart';
 import 'store_sheet.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/skeleton.dart';
 
 /// Reads the signed-in user's learned stores, receipts and categories (one subscription each).
 class LearnedStoresPage extends StatefulWidget {
@@ -108,7 +109,7 @@ class _ManageStoresViewState extends State<ManageStoresView> {
         if (groups.isNotEmpty) TextButton(onPressed: _forgetAll, child: const Text('Forget all')),
       ]),
       body: stores == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const ListSkeleton(rows: 8)
           : ListView(padding: EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.l + MediaQuery.paddingOf(context).bottom), children: [
               Text(
                 'Teach Keihi how to file each store. When you save a receipt, Keihi remembers your choices for that '
@@ -117,15 +118,7 @@ class _ManageStoresViewState extends State<ManageStoresView> {
               ),
               const SizedBox(height: Space.m),
               if (groups.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(Space.l),
-                  child: Column(children: [
-                    const Mascot(size: 72, expression: MascotExpression.sleepy),
-                    const SizedBox(height: Space.m),
-                    Text('Nothing learned yet. Scan and save a receipt to start.',
-                        textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
-                  ]),
-                )
+                const EmptyState(EmptyKind.noLearnedStores)
               else ...[
                 TextField(
                   controller: _search,
@@ -144,11 +137,16 @@ class _ManageStoresViewState extends State<ManageStoresView> {
                 if (suggestions.isNotEmpty) _duplicates(context, suggestions, groups),
                 for (final g in shown) _row(context, g, groups),
                 if (shown.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(Space.l),
-                    child: Text(_attention ? 'Nothing needs attention.' : 'No store matches "${_search.text}".',
-                        textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
-                  ),
+                  EmptyState(EmptyKind.noResults,
+                      compact: true,
+                      message: _attention ? 'Nothing needs attention.' : 'No store matches "${_search.text}".',
+                      actionLabel: _attention ? null : 'Clear search',
+                      actionIcon: Icons.close,
+                      onAction: _attention
+                          ? null
+                          : () => setState(() {
+                                _search.clear();
+                              })),
               ],
             ]),
     );

@@ -11,8 +11,10 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/floating_nav.dart';
 import '../../widgets/learned_chips.dart';
 import '../../widgets/mascot.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/profile_stats.dart';
 import '../../widgets/settings_group.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/system_bars.dart';
 import 'edit_details_sheet.dart';
 import 'learned_stores_page.dart';
@@ -59,6 +61,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   profile: p.data ?? const {},
                   txns: t.data ?? const [],
                   stores: m.data ?? const [],
+                  loadingTxns: !t.hasData && !t.hasError,
+                  loadingStores: !m.hasData && !m.hasError,
                   email: FirebaseAuth.instance.currentUser?.email,
                   onEdit: () => showEditDetails(context),
                 ),
@@ -76,8 +80,18 @@ class ProfileView extends StatelessWidget {
   final List<StoreMemory> stores;
   final String? email;
   final VoidCallback onEdit;
+
+  /// While the first transactions or learned stores load, their sections shimmer instead of showing zeros.
+  final bool loadingTxns, loadingStores;
   const ProfileView(
-      {super.key, required this.profile, required this.txns, required this.stores, this.email, required this.onEdit});
+      {super.key,
+      required this.profile,
+      required this.txns,
+      required this.stores,
+      this.email,
+      required this.onEdit,
+      this.loadingTxns = false,
+      this.loadingStores = false});
 
   @override
   Widget build(BuildContext context) {
@@ -89,13 +103,19 @@ class ProfileView extends StatelessWidget {
     return ListView(padding: EdgeInsets.only(top: Space.l, bottom: navBottomInset(context)), children: [
       ProfileHeader(profile: profile, email: email, spent: month.total, budget: budget, onEdit: onEdit),
       const SizedBox(height: Space.m),
-      ProfileStatsRow(ProfileStats.of(txns, now)),
+      FadeSwitcher(
+          child: loadingTxns
+              ? const TilesSkeleton(key: ValueKey('loading'))
+              : KeyedSubtree(key: const ValueKey('stats'), child: ProfileStatsRow(ProfileStats.of(txns, now)))),
       const SizedBox(height: Space.l),
       SettingsGroup(
         label: 'What Keihi has learned',
         trailing: TextButton(onPressed: () => openPage(context, const LearnedStoresPage()), child: const Text('Manage')),
         padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0),
         children: [
+          if (loadingStores)
+            const Padding(padding: EdgeInsets.only(bottom: Space.m), child: LinesSkeleton())
+          else
           LearnedChips(
             LearnedSummary.of(stores, txns, now),
             onStore: (g) => showStoreSheet(context,

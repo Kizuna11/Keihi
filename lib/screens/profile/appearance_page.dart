@@ -14,6 +14,7 @@ import '../../widgets/sheet.dart';
 import '../../widgets/sun_moon_toggle.dart';
 import 'appearance_editor.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// Reads the saved settings from the signed-in user's profile and shows [AppearanceView].
 class AppearancePage extends StatefulWidget {
@@ -32,7 +33,7 @@ class _AppearancePageState extends State<AppearancePage> {
         stream: _profile,
         builder: (c, s) => s.hasData
             ? AppearanceView(saved: AppearanceSettings.fromProfile(s.data), save: Repo.saveProfile)
-            : const Scaffold(body: Center(child: CircularProgressIndicator())),
+            : Scaffold(appBar: AppBar(), body: const ListSkeleton(rows: 4)),
       );
 }
 
