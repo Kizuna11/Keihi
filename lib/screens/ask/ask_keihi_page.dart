@@ -173,13 +173,13 @@ class _Bubble extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 520),
       padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s + 2),
       decoration: BoxDecoration(
-        color: m.fromUser ? cs.primaryContainer : (m.problem != null ? cs.errorContainer : cs.surfaceContainerHigh),
+        color: m.fromUser ? cs.secondaryContainer : (m.problem != null ? cs.errorContainer : cs.surfaceContainerHigh),
         borderRadius: Radii.medium,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(m.text,
             style: money(tt.bodyLarge)?.copyWith(
-                color: m.fromUser ? cs.onPrimaryContainer : (m.problem != null ? cs.onErrorContainer : cs.onSurface))),
+                color: m.fromUser ? cs.onSecondaryContainer : (m.problem != null ? cs.onErrorContainer : cs.onSurface))),
         if (onRetry != null)
           Align(
             alignment: Alignment.centerRight,

@@ -79,7 +79,7 @@ class _SunMoonToggleState extends State<SunMoonToggle> with SingleTickerProvider
                         decoration: BoxDecoration(
                           color: Color.lerp(Colors.white, cs.onPrimary, t),
                           shape: BoxShape.circle,
-                          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1))],
+                          boxShadow: Shadows.knob,
                         ),
                         // The sun turns and fades into the moon halfway across.
                         child: Transform.rotate(
@@ -117,11 +117,11 @@ class ThemeModeRow extends StatelessWidget {
         minTileHeight: 64,
         onTap: () => onChanged(!dark),
         leading: DecoratedBox(
-          decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: Radii.small),
+          decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: Radii.small),
           child: SizedBox.square(
               dimension: 40,
               child: Icon(dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-                  size: 22, color: cs.onPrimaryContainer)),
+                  size: 22, color: cs.onSecondaryContainer)),
         ),
         title: Text(dark ? 'Dark mode' : 'Light mode', style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(dark ? 'Tap to go light' : 'Tap to go dark'),

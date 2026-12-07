@@ -34,8 +34,8 @@ class PrivacyPage extends StatelessWidget {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   ExcludeSemantics(
                     child: DecoratedBox(
-                      decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: Radii.small),
-                      child: SizedBox.square(dimension: 40, child: Icon(icon, size: 22, color: cs.onPrimaryContainer)),
+                      decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: Radii.small),
+                      child: SizedBox.square(dimension: 40, child: Icon(icon, size: 22, color: cs.onSecondaryContainer)),
                     ),
                   ),
                   const SizedBox(width: Space.m),

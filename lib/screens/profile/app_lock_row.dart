@@ -60,8 +60,8 @@ class _AppLockRowState extends State<AppLockRow> {
         contentPadding: EdgeInsets.zero,
         minTileHeight: 56,
         secondary: DecoratedBox(
-          decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: Radii.small),
-          child: SizedBox.square(dimension: 40, child: Icon(Icons.fingerprint, size: 22, color: cs.onPrimaryContainer)),
+          decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: Radii.small),
+          child: SizedBox.square(dimension: 40, child: Icon(Icons.fingerprint, size: 22, color: cs.onSecondaryContainer)),
         ),
         title: const Text('App lock', style: TextStyle(fontWeight: FontWeight.w600)),
         subtitle: const Text('Require fingerprint or face to open Keihi. On this phone only.'),

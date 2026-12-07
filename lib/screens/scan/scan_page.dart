@@ -437,8 +437,8 @@ class _OptionCard extends StatelessWidget {
             child: Row(children: [
               CircleAvatar(
                 radius: 26,
-                backgroundColor: cs.primaryContainer,
-                child: Icon(icon, color: cs.onPrimaryContainer),
+                backgroundColor: cs.secondaryContainer,
+                child: Icon(icon, color: cs.onSecondaryContainer),
               ),
               const SizedBox(width: 16),
               Expanded(

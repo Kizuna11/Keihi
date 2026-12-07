@@ -54,7 +54,13 @@ class StatCard extends StatelessWidget {
       padding: const EdgeInsets.all(Space.m),
       decoration: BoxDecoration(color: cs.surfaceContainer, borderRadius: Radii.medium),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 20, color: cs.primary),
+        // Tonal: an INK icon on the accent tint (a solid accent fill is only for a screen's main action).
+        ExcludeSemantics(
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: context.brand.tint, borderRadius: Radii.small),
+            child: SizedBox.square(dimension: 32, child: Icon(icon, size: 18, color: context.brand.onTint)),
+          ),
+        ),
         const SizedBox(height: Space.s),
         Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
         const SizedBox(height: Space.xs),

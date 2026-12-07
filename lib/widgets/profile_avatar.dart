@@ -27,10 +27,10 @@ class ProfileAvatar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return CircleAvatar(
       radius: radius,
-      backgroundColor: cs.primaryContainer,
+      backgroundColor: cs.secondaryContainer,
       foregroundImage: photo,
       child: Text(name.isEmpty ? '?' : name[0].toUpperCase(),
-          style: TextStyle(fontSize: radius * 0.8, color: cs.onPrimaryContainer)),
+          style: TextStyle(fontSize: radius * 0.8, color: cs.onSecondaryContainer)),
     );
   }
 }

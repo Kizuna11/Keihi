@@ -26,9 +26,9 @@ class SettingsRow extends StatelessWidget {
       minTileHeight: 56,
       leading: DecoratedBox(
         decoration: BoxDecoration(
-            color: destructive ? cs.errorContainer : cs.primaryContainer, borderRadius: Radii.small),
+            color: destructive ? cs.errorContainer : cs.secondaryContainer, borderRadius: Radii.small),
         child: SizedBox.square(
-            dimension: 40, child: Icon(icon, size: 22, color: destructive ? cs.onErrorContainer : cs.onPrimaryContainer)),
+            dimension: 40, child: Icon(icon, size: 22, color: destructive ? cs.onErrorContainer : cs.onSecondaryContainer)),
       ),
       title: Text(title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
       subtitle: subtitle == null ? null : Text(subtitle!),

@@ -1,5 +1,6 @@
 // Keihi design tokens (brand colours, light/dark colour schemes, Figtree text styles, spacing, radii, shadows) and the app theme built from them. See docs/design.md.
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'appearance.dart';
@@ -18,7 +19,28 @@ abstract final class KeihiColors {
   /// uses this amber instead (6.3:1 on off-white).
   static const amberInk = Color(0xFF7A5A00);
   static const paleYellow = Color(0xFFFFF0C2); // selected chips and the nav indicator with the yellow accent
+
+  // The three roles ("two colours that get along, one that gets clicked"). SURFACE and INK never change; the
+  // accent setting (themeColor) only changes ACCENT.
+  static const surface = offWhite; // SURFACE: page backgrounds in light mode
+  static const ink = charcoal; // INK: text and icons in light mode, text on accent fills
+  static const accent = yellow; // ACCENT: the one solid fill per screen (the default accent)
+  static const surfaceDark = Color(0xFF1C1B1A); // SURFACE in dark mode (ink-based)
+  static const cream = Color(0xFFEDEAE4); // text and icons in dark mode (14.3:1 on surfaceDark)
+
+  // Status only (budget ring, trends, errors, success); never decoration. Text-safe (4.5:1) on their surface.
+  static const goodLight = Color(0xFF2E7D4F);
+  static const goodDark = Color(0xFF7CCB98);
+  static const warnLight = Color(0xFF9A5B00);
+  static const warnDark = Color(0xFFF0B256);
 }
+
+/// How strongly the accent tints a tonal tile, chip or selected state (about 12 to 18%).
+const kAccentTint = 0.16;
+
+/// [accent] at [kAccentTint] over [surface], as one opaque colour (so text contrast can be checked against it).
+Color accentTint(Color accent, Color surface, [double strength = kAccentTint]) =>
+    Color.alphaBlend(accent.withValues(alpha: strength), surface);
 
 /// 8-point spacing grid. [xs] (4) is the only half step, for icon-to-text gaps and tight labels.
 abstract final class Space {
@@ -68,6 +90,9 @@ abstract final class Shadows {
         (_, Brightness.light) => const [BoxShadow(color: Color(0x123F3D3B), offset: Offset(0, 2), blurRadius: 12)],
         (_, Brightness.dark) => const [BoxShadow(color: Color(0x40000000), offset: Offset(0, 2), blurRadius: 12)],
       };
+
+  /// The small lift under a switch knob (sun and moon toggle).
+  static const knob = [BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1))];
 }
 
 /// Durations for the few animations (sheets, nav highlight, collapsible areas).
@@ -103,23 +128,48 @@ class BrandColors extends ThemeExtension<BrandColors> {
   final Color heroNumber; // the big month total
   final Color fill, onFill; // the one primary button per screen, the Scan button
   final Color coin;
+
+  /// Tonal tiles, chips and selected states: the accent as a light tint over the surface, with [onTint] (INK) on it.
+  final Color tint, onTint;
+
+  /// Status colours (text-safe on the surface): good (on track, spending down) and warn (getting close).
+  /// Bad is the scheme's error colour.
+  final Color good, warn;
   const BrandColors(
       {required this.hero,
       required this.onHero,
       required this.heroNumber,
       required this.fill,
       required this.onFill,
-      required this.coin});
+      required this.coin,
+      this.tint = KeihiColors.paleYellow,
+      this.onTint = KeihiColors.ink,
+      this.good = KeihiColors.goodLight,
+      this.warn = KeihiColors.warnLight});
 
   @override
-  BrandColors copyWith({List<Color>? hero, Color? onHero, Color? heroNumber, Color? fill, Color? onFill, Color? coin}) =>
+  BrandColors copyWith(
+          {List<Color>? hero,
+          Color? onHero,
+          Color? heroNumber,
+          Color? fill,
+          Color? onFill,
+          Color? coin,
+          Color? tint,
+          Color? onTint,
+          Color? good,
+          Color? warn}) =>
       BrandColors(
           hero: hero ?? this.hero,
           onHero: onHero ?? this.onHero,
           heroNumber: heroNumber ?? this.heroNumber,
           fill: fill ?? this.fill,
           onFill: onFill ?? this.onFill,
-          coin: coin ?? this.coin);
+          coin: coin ?? this.coin,
+          tint: tint ?? this.tint,
+          onTint: onTint ?? this.onTint,
+          good: good ?? this.good,
+          warn: warn ?? this.warn);
 
   @override
   BrandColors lerp(BrandColors? other, double t) {
@@ -131,8 +181,30 @@ class BrandColors extends ThemeExtension<BrandColors> {
       fill: Color.lerp(fill, other.fill, t)!,
       onFill: Color.lerp(onFill, other.onFill, t)!,
       coin: Color.lerp(coin, other.coin, t)!,
+      tint: Color.lerp(tint, other.tint, t)!,
+      onTint: Color.lerp(onTint, other.onTint, t)!,
+      good: Color.lerp(good, other.good, t)!,
+      warn: Color.lerp(warn, other.warn, t)!,
     );
   }
+
+  // Value equality, so two themes built from the same accent are equal and MaterialApp does not animate between them.
+  @override
+  bool operator ==(Object other) =>
+      other is BrandColors &&
+      listEquals(other.hero, hero) &&
+      other.onHero == onHero &&
+      other.heroNumber == heroNumber &&
+      other.fill == fill &&
+      other.onFill == onFill &&
+      other.coin == coin &&
+      other.tint == tint &&
+      other.onTint == onTint &&
+      other.good == good &&
+      other.warn == warn;
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(hero), onHero, heroNumber, fill, onFill, coin, tint, onTint, good, warn);
 }
 
 extension BrandColorsOf on BuildContext {
@@ -140,7 +212,9 @@ extension BrandColorsOf on BuildContext {
 }
 
 /// The colour scheme for [accent] (one of kThemeColors). Every accent shares the warm off-white / charcoal
-/// neutrals; the accent only sets primary, secondary and tertiary.
+/// neutrals (SURFACE and INK); the accent only sets primary and the tint. Secondary containers (selected chips, the
+/// nav indicator, tonal buttons) are the accent tint with INK on it, and the tertiary roles are the amber status
+/// colour, so no stray seed hue (lavender, indigo, green) shows up next to the accent.
 ColorScheme keihiScheme(Color accent, Brightness b) {
   final light = b == Brightness.light;
   final brand = accent.toARGB32() == KeihiColors.yellow.toARGB32();
@@ -159,10 +233,16 @@ ColorScheme keihiScheme(Color accent, Brightness b) {
           outlineVariant: const Color(0xFFDCD8D0),
           inverseSurface: KeihiColors.charcoal,
           onInverseSurface: KeihiColors.offWhite,
+          secondaryContainer: accentTint(accent, KeihiColors.surface),
+          onSecondaryContainer: KeihiColors.ink,
+          tertiary: KeihiColors.warnLight,
+          onTertiary: Colors.white,
+          tertiaryContainer: accentTint(KeihiColors.warnLight, KeihiColors.surface),
+          onTertiaryContainer: KeihiColors.ink,
         )
       : cs.copyWith(
-          surface: const Color(0xFF1C1B1A),
-          onSurface: const Color(0xFFEDEAE4), // 14.3:1
+          surface: KeihiColors.surfaceDark,
+          onSurface: KeihiColors.cream, // 14.3:1
           onSurfaceVariant: const Color(0xFFC2BDB5), // 9.2:1
           surfaceContainerLowest: const Color(0xFF161514),
           surfaceContainerLow: const Color(0xFF232221),
@@ -171,8 +251,14 @@ ColorScheme keihiScheme(Color accent, Brightness b) {
           surfaceContainerHighest: KeihiColors.charcoal,
           outline: const Color(0xFF8C877F),
           outlineVariant: const Color(0xFF4A4744),
-          inverseSurface: const Color(0xFFEDEAE4),
+          inverseSurface: KeihiColors.cream,
           onInverseSurface: const Color(0xFF2B2A28),
+          secondaryContainer: accentTint(accent, KeihiColors.surfaceDark, 0.22),
+          onSecondaryContainer: KeihiColors.cream,
+          tertiary: KeihiColors.warnDark,
+          onTertiary: KeihiColors.ink,
+          tertiaryContainer: accentTint(KeihiColors.warnDark, KeihiColors.surfaceDark, 0.22),
+          onTertiaryContainer: KeihiColors.cream,
         );
   if (!brand) return cs;
   return light
@@ -181,13 +267,21 @@ ColorScheme keihiScheme(Color accent, Brightness b) {
           onPrimary: Colors.white,
           primaryContainer: KeihiColors.yellow,
           onPrimaryContainer: KeihiColors.charcoal,
-          secondaryContainer: KeihiColors.paleYellow,
-          onSecondaryContainer: KeihiColors.charcoal,
         )
       : cs.copyWith(primary: KeihiColors.yellow, onPrimary: KeihiColors.charcoal); // 11.1:1 on the dark surface
 }
 
 BrandColors _brandColors(Color accent, ColorScheme cs) {
+  final light = cs.brightness == Brightness.light;
+  final b = _heroAndFill(accent, cs);
+  return b.copyWith(
+      tint: cs.secondaryContainer,
+      onTint: cs.onSecondaryContainer,
+      good: light ? KeihiColors.goodLight : KeihiColors.goodDark,
+      warn: light ? KeihiColors.warnLight : KeihiColors.warnDark);
+}
+
+BrandColors _heroAndFill(Color accent, ColorScheme cs) {
   final brand = accent.toARGB32() == KeihiColors.yellow.toARGB32();
   final light = cs.brightness == Brightness.light;
   if (brand && light) {
@@ -299,7 +393,12 @@ ThemeData keihiTheme(Color accent, Brightness b) {
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(minimumSize: const Size(48, 48), shape: pill, textStyle: tt.labelLarge),
+      // Links ("See all", "Cancel") are INK with a heavier weight, never accent-coloured text on the surface.
+      style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          shape: pill,
+          foregroundColor: cs.onSurface,
+          textStyle: tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: brand.fill,
@@ -314,8 +413,12 @@ ThemeData keihiTheme(Color accent, Brightness b) {
       enabledBorder: OutlineInputBorder(borderRadius: Radii.small, borderSide: BorderSide(color: cs.outline)),
       focusedBorder: OutlineInputBorder(borderRadius: Radii.small, borderSide: BorderSide(color: cs.primary, width: 2)),
     ),
+    // Chips are tonal: a selected chip is the accent tint with a ring, its text stays INK.
     chipTheme: ChipThemeData(
-      shape: RoundedRectangleBorder(borderRadius: Radii.small, side: BorderSide(color: cs.outlineVariant)),
+      shape: RoundedRectangleBorder(borderRadius: Radii.small),
+      side: _ChipSide(ring: cs.primary, rest: cs.outlineVariant),
+      selectedColor: cs.secondaryContainer,
+      checkmarkColor: cs.onSecondaryContainer,
       labelStyle: tt.labelLarge?.copyWith(color: cs.onSurface),
     ),
     listTileTheme: ListTileThemeData(iconColor: cs.onSurfaceVariant, minTileHeight: 56),
@@ -344,3 +447,20 @@ ThemeData keihiTheme(Color accent, Brightness b) {
 }
 
 bool _isLight(Brightness b) => b == Brightness.light;
+
+/// A chip's border: a ring in [ring] when selected, a hairline in [rest] otherwise. A class with value equality
+/// (not a closure), so two themes built from the same colours are equal and MaterialApp does not animate between them.
+class _ChipSide extends WidgetStateBorderSide {
+  final Color ring, rest;
+  const _ChipSide({required this.ring, required this.rest});
+
+  @override
+  BorderSide? resolve(Set<WidgetState> states) =>
+      states.contains(WidgetState.selected) ? BorderSide(color: ring, width: 1.5) : BorderSide(color: rest);
+
+  @override
+  bool operator ==(Object other) => other is _ChipSide && other.ring == ring && other.rest == rest;
+
+  @override
+  int get hashCode => Object.hash(ring, rest);
+}

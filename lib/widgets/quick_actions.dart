@@ -55,9 +55,9 @@ class QuickActions extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: Space.s, horizontal: Space.xs),
                       child: Column(children: [
                         DecoratedBox(
-                          decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: Radii.small),
+                          decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: Radii.small),
                           child: SizedBox.square(
-                              dimension: 48, child: Icon(a.icon, color: cs.onPrimaryContainer)),
+                              dimension: 48, child: Icon(a.icon, color: cs.onSecondaryContainer)),
                         ),
                         const SizedBox(height: Space.s),
                         Text(a.label, textAlign: TextAlign.center, style: tt.labelMedium?.copyWith(color: cs.onSurface)),

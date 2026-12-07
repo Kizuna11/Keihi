@@ -95,7 +95,7 @@ class _Avatar extends StatelessWidget {
     // No photo and no name yet: the mascot instead of a "?".
     return CircleAvatar(
       radius: ProfileHeader.avatarRadius,
-      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+      backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
       child: const Mascot(size: 64, expression: MascotExpression.idle),
     );
   }

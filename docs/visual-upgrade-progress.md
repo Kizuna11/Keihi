@@ -1,0 +1,61 @@
+# Visual upgrade progress
+
+Branch `design/visual-upgrade` (from `docs/claude-md`, which holds everything up to `fix/duplicates-privacy-learned`).
+If a session is interrupted, read this file first and continue with the next unticked item of the current phase.
+
+## Checklist
+
+Phase 1: colour and systems
+- [x] 1 Three-colour system
+- [ ] 2 Category colour system
+- [ ] 3 Smarter budget ring
+- [ ] 4 Trend on the total
+- [ ] 5 Day grouping
+- [ ] 6 Header contrast
+- [ ] 7 Number styling
+
+Phase 2
+- [ ] 8 Receipt-paper detail
+- [ ] 9 Chart restyle
+- [ ] 10 Empty and loading states
+- [ ] 11 Scan viewfinder
+- [ ] 12 Sign-in and sign-up animation
+
+Phase 3
+- [ ] 13 Greetings
+- [ ] 14 Collapsing home header and swipe actions
+- [ ] 15 Keihi recap
+- [ ] 16 Streaks and badges
+
+## Baseline
+
+- 2026-12-08, before item 1: `flutter analyze` no issues; `flutter test` 584 passed, 0 failed.
+- The untracked `docs/prompts/` was committed on `docs/claude-md` as "wip: before visual upgrade".
+
+## Decisions
+
+- Item 1: the dark surface stays #1C1B1A (the existing ink-based dark surface, a shade below INK #3F3D3B, which
+  is used for the highest container). Cream text is the existing #EDEAE4 (14.3:1).
+- Item 1: the tint is the accent at 16% over the surface (22% in dark mode, where 16% was too faint). It is the
+  scheme's `secondaryContainer` for every accent, so selected chips, the nav indicator and `FilledButton.tonal`
+  follow it without per-screen changes. `BrandColors.tint`/`onTint` name it for tiles.
+- Item 1: the scheme's tertiary roles (a seed hue: green for yellow, blue-violet for teal, and so on) are mapped to
+  the amber status colour. Every existing tertiary use was a warning (Check tag, near-limit bars, the review
+  banner, the Checks card, the currency note, possible duplicates), so they now read as status.
+- Item 1: icon tiles that used a solid accent (`primaryContainer`: quick actions, settings rows, Privacy, App lock,
+  the theme row, scan option avatars, the profile avatar placeholder, the Ask Keihi question bubble) are tonal
+  now. Solid accent fills stay on the main actions (FilledButton, the Scan button, the FAB).
+- Item 1: TextButtons ("See all", "Cancel"...) are INK with weight 700 app-wide instead of accent text.
+- Item 1: selected chips get a 1.5 dp ring in `primary` (amber for yellow, as yellow on off-white is too faint for a
+  state indicator).
+- Item 1: the chip border and `BrandColors` now have value equality. Before, every rebuild of `keihiTheme` for a
+  non-yellow accent made a "different" theme, so MaterialApp animated a theme change each time; now it doesn't.
+
+## Hard-coded colours not replaced
+
+(`Color(0x...)` outside `lib/theme/`, in files this pass did not touch)
+- `lib/widgets/coin_pop.dart:195, 199, 204`: the coin's rim, shine and "RM" mark (drawing only).
+- `lib/screens/profile/appearance_page.dart:359`: the selected style card's shadow.
+
+## Noticed but not changed
+
