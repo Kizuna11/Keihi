@@ -99,6 +99,11 @@ class Txn {
   /// figure, so totals never change). Missing = 'MYR' with no original amount.
   final String currency;
   final double? originalAmount, fxRate;
+  /// Optional, another currency only: the day the rate applies to (the nearest earlier published rate for the
+  /// receipt date) and where it came from ('BNM', 'Blended' from the public rate service, or 'Typed' by the user).
+  /// Missing = not known (receipts saved before rates were fetched, or a typed rate).
+  final DateTime? fxRateDate;
+  final String fxRateSource;
 
   const Txn({
     this.id,
@@ -121,6 +126,8 @@ class Txn {
     this.currency = kHomeCurrency,
     this.originalAmount,
     this.fxRate,
+    this.fxRateDate,
+    this.fxRateSource = '',
   });
 
   /// True when it was paid in another currency and the original amount is known.
@@ -151,6 +158,8 @@ class Txn {
         currency: currency,
         originalAmount: originalAmount,
         fxRate: fxRate,
+        fxRateDate: fxRateDate,
+        fxRateSource: fxRateSource,
       );
 
   /// An item's price in RM: item prices are in the receipt's currency, so another currency is converted at [fxRate].
@@ -179,7 +188,13 @@ class Txn {
         // Only written when set, so a receipt without one looks exactly as before (Repo.update removes it when cleared).
         if (warrantyUntil != null) 'warrantyUntil': Timestamp.fromDate(warrantyUntil!),
         // Only for another currency, so an RM receipt looks exactly as before (Repo.update removes them).
-        if (isForeign) ...{'currency': currency, 'originalAmount': originalAmount, 'fxRate': ?fxRate},
+        if (isForeign) ...{
+          'currency': currency,
+          'originalAmount': originalAmount,
+          'fxRate': ?fxRate,
+          if (fxRateDate != null) 'fxRateDate': isoDay(fxRateDate!),
+          if (fxRateSource.isNotEmpty) 'fxRateSource': fxRateSource,
+        },
       };
 
   /// True while the warranty or return period has not ended (it ends at the end of that day).
@@ -221,6 +236,8 @@ class Txn {
       currency: currencyOf(m['currency']),
       originalAmount: _num(m['originalAmount']),
       fxRate: _num(m['fxRate']),
+      fxRateDate: parseIsoDay(m['fxRateDate']),
+      fxRateSource: (m['fxRateSource'] ?? '').toString(),
     );
   }
 }

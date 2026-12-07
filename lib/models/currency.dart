@@ -57,3 +57,17 @@ double toRinggit(double original, double rate) => double.parse((original * rate)
 /// "Original: USD 12.00, rate 4.45, RM 53.40"
 String currencyLine(String code, double original, double rate) =>
     'Original: ${formatOriginal(code, original)}, rate ${formatRate(rate)}, RM ${toRinggit(original, rate).toStringAsFixed(2)}';
+
+/// "2026-12-07": a calendar day as text (the rate's date, stored as written so no time zone can move it).
+String isoDay(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// The day in "2026-12-07", or null for anything else.
+DateTime? parseIsoDay(Object? v) {
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch((v ?? '').toString().trim());
+  if (m == null) return null;
+  return DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+}
+
+/// The rate per RM from an RM amount and the original amount (editing the RM total directly), or null.
+double? rateFrom(double ringgit, double original) => original > 0 && ringgit > 0 ? ringgit / original : null;

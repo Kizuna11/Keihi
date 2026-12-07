@@ -40,7 +40,12 @@ class Repo {
           'currency': FieldValue.delete(),
           'originalAmount': FieldValue.delete(),
           'fxRate': FieldValue.delete(),
+          'fxRateDate': FieldValue.delete(),
+          'fxRateSource': FieldValue.delete(),
         },
+        // Another currency with a typed rate: no date or source left from an earlier fetched rate.
+        if (t.isForeign && t.fxRateDate == null) 'fxRateDate': FieldValue.delete(),
+        if (t.isForeign && t.fxRateSource.isEmpty) 'fxRateSource': FieldValue.delete(),
       });
   static Future<void> remove(String id) => _txns.doc(id).delete();
   /// UC07 (needs review): "Mark as checked" sets it to false.
