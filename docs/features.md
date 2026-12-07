@@ -142,6 +142,48 @@ suggestion, the monthly insight (`smart_card_slot.dart`).
   saved rate): the relief page, year summary, PDF and Ask Keihi count RM.
 - **Export:** the year summary PDF's receipt table has a "Paid in" column ("USD 12.00 at 4.45", or "RM").
 
+## Duplicates, privacy and Teach Keihi (fix/duplicates-privacy-learned)
+
+### Duplicate controls
+- Ledger: the "All transactions" tile (the same as "See all") is now **Export** (the tax relief year summary with
+  Export PDF); the four tiles open four different places (`quick_actions.dart`, tested). The Tax relief card at the
+  bottom is display only (its Details button opened the same page as the Tax relief tile). The avatar is a plain
+  picture (Profile is a tab); the mascot is decoration. Today has a sun and Last 7 days a date range, so only the
+  month picker has a calendar. The Ask Keihi bar has no search icon.
+- Profile: no back arrow (a root tab; the phone's back button returns to the Ledger from Scan and Profile), more
+  room above the avatar, and "Manage" instead of "See all" and "+N more" for learned stores.
+
+### Privacy in plain words
+Six short sections, the same icons: When you scan, Stays on your phone, Saved online, We don't keep, When you ask
+Keihi, Your choice (`widgets/privacy_notice.dart`, `screens/profile/privacy_page.dart`). Each fact of the old text is
+kept (tested); the sentences that left something out say it too (the OCR text and the learned stores go with a scan,
+imported PDFs, Google's servers, the names of tax relief items in Ask Keihi).
+
+### Teach Keihi (learned stores)
+- **Stored as before:** `users/{uid}/stores/{Repo.storeKey(name as read)}` with `from`, `to`, `category`, `payment`,
+  `totalLabel`, `items`, `scans`, `updatedAt`. New optional fields: `aliases` (other spellings: renamed or merged
+  ones and new spellings of a known store) and `notSame` (keys of stores the user said are different). Old entries
+  read as before. Still owner-only under the existing rule.
+- **Grouping** (`memory/store_groups.dart`, read time only, nothing rewritten): `normStoreKey` lowercases, removes
+  accents and punctuation, single spaces, and drops company words and tags (SDN BHD, BHD, BERHAD, (H), (M), a company
+  number in brackets, trailing commas). Entries sharing a normalised name or alias are one store; its main entry is
+  the one with a category, then the most scans.
+- **Matching** (scans and saves, priority unchanged: learned memory, then tax relief rules, then Gemini): the stored
+  key, the corrected name, an alias, then the normalised name. Saving a receipt whose store is already known under
+  another spelling now writes into that entry (adding the spelling as an alias) instead of creating a duplicate.
+- **Profile:** one chip per store, with the display name (`storeLabel`), the category icon and the category ("· No
+  category" when none). A tap opens the **store sheet**: the category chips, "Next time Keihi sees this store, it will
+  file it under ...", "Used in N receipts, last seen ...", "Also update N past receipts" (off by default; on, a confirm
+  with the count and a note that totals by category change, then only those receipts' `category` field), Rename
+  (the old spelling stays an alias), Merge into... (likely duplicates first, confirmed) and Forget this store (only
+  the learned entries, with Undo).
+- **Manage** (Profile header, Settings > Learned stores): search, a "Needs attention" filter (duplicates, Others, no
+  category), a banner "N possible duplicates" (several entries of one store, or names within a small edit distance)
+  with Merge and "Not the same", swipe to forget with Undo, and Forget all. Nothing is merged or forgotten without
+  the user.
+- **Tax relief per store:** the memory keeps a relief choice per item, not per store, so there is no "Automatic /
+  Always / Never" setting to show.
+
 ## Device-only storage
 `services/device_store.dart` keeps a small JSON file in the app's private folder for state that belongs to the
 phone, not the account: which budget alerts were already notified, whether the app lock is on, the monthly bill

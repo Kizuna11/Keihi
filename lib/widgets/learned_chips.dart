@@ -1,5 +1,6 @@
 // Profile's "What Keihi has learned": learned stores (store to category), top categories and tax relief found, as chip groups.
 import 'package:flutter/material.dart';
+import '../memory/store_groups.dart';
 import '../memory/store_memory.dart';
 import '../models/txn.dart';
 import '../theme/keihi_theme.dart';
@@ -12,16 +13,14 @@ class LearnedSummary {
   /// At most this many chips per group; the rest are counted in "+N more".
   static const maxChips = 8;
 
-  final List<({String store, String category})> stores; // most scanned first
+  /// One per store: duplicates ("FamilyMart" saved twice, "MR. D.I.Y,(H) SDN. BHD," and "Mr DIY") are one group.
+  final List<({String store, String category, StoreGroup? group})> stores; // most scanned first
   final List<({String category, double total})> categories; // this year, most spent first
   final List<({String relief, int items})> reliefs; // this year, most items first
   const LearnedSummary({this.stores = const [], this.categories = const [], this.reliefs = const []});
 
   factory LearnedSummary.of(List<StoreMemory> memories, List<Txn> txns, DateTime now) {
-    final stores = [...memories]..sort((a, b) {
-        final byScans = b.scans.compareTo(a.scans);
-        return byScans != 0 ? byScans : storeLabel(a.name).compareTo(storeLabel(b.name));
-      });
+    final stores = groupStores(memories);
     final byCat = <String, double>{};
     for (final t in txns) {
       if (t.date.year == now.year && t.amount > 0) byCat[t.category] = (byCat[t.category] ?? 0) + t.amount;
@@ -30,7 +29,7 @@ class LearnedSummary {
     final reliefs = reliefItemsByKey(txns, now.year).entries.toList()
       ..sort((a, b) => b.value.length != a.value.length ? b.value.length.compareTo(a.value.length) : a.key.compareTo(b.key));
     return LearnedSummary(
-      stores: [for (final m in stores) if (m.name.trim().isNotEmpty) (store: storeLabel(m.name), category: m.category)],
+      stores: [for (final g in stores) (store: g.label, category: g.category, group: g)],
       categories: [for (final e in cats) (category: e.key, total: e.value)],
       reliefs: [for (final e in reliefs) (relief: e.key, items: e.value.length)],
     );
@@ -46,7 +45,9 @@ class LearnedSummary {
 class LearnedChips extends StatelessWidget {
   final LearnedSummary summary;
   final Widget? empty; // shown when nothing is learned yet
-  const LearnedChips(this.summary, {super.key, this.empty});
+  /// Tapping a store chip (Teach Keihi: its category, Rename, Merge, Forget).
+  final void Function(StoreGroup group)? onStore;
+  const LearnedChips(this.summary, {super.key, this.empty, this.onStore});
 
   @override
   Widget build(BuildContext context) {
@@ -59,8 +60,9 @@ class LearnedChips extends StatelessWidget {
           for (final e in s.stores.take(LearnedSummary.maxChips))
             _chip(context,
                 icon: e.category.isEmpty ? const Icon(Icons.storefront_outlined, size: 18) : CategoryIcon(e.category),
-                text: e.category.isEmpty ? e.store : '${e.store} → ${e.category}',
-                semantics: e.category.isEmpty ? e.store : '${e.store}, filed as ${e.category}'),
+                text: e.category.isEmpty ? '${e.store} · No category' : '${e.store} → ${e.category}',
+                semantics: e.category.isEmpty ? '${e.store}, no category yet' : '${e.store}, filed as ${e.category}',
+                onTap: e.group != null && onStore != null ? () => onStore!(e.group!) : null),
         ]),
       if (s.categories.isNotEmpty)
         _Group('Top categories', s.categories.length, [
@@ -78,16 +80,29 @@ class LearnedChips extends StatelessWidget {
     ]);
   }
 
-  Widget _chip(BuildContext context, {required Widget icon, required String text, String? semantics}) => Semantics(
+  Widget _chip(BuildContext context, {required Widget icon, required String text, String? semantics, VoidCallback? onTap}) =>
+      Semantics(
         label: semantics ?? text,
+        button: onTap != null,
+        hint: onTap == null ? null : 'Change what Keihi learned',
         excludeSemantics: true,
-        child: Chip(
-          avatar: icon,
-          label: Text(text),
-          visualDensity: VisualDensity.compact,
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-          side: BorderSide.none,
-        ),
+        child: onTap == null
+            ? Chip(
+                avatar: icon,
+                label: Text(text),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+                side: BorderSide.none,
+              )
+            // Normal density keeps the 48 dp touch target (compact would make it 40).
+            : ActionChip(
+                avatar: icon,
+                label: Text(text),
+                onPressed: onTap,
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+                side: BorderSide.none,
+              ),
       );
 }
 

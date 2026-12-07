@@ -2,6 +2,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
+import '../../memory/store_groups.dart';
 import '../../memory/store_memory.dart';
 import '../../models/budgets.dart';
 import '../../models/txn.dart';
@@ -44,7 +45,8 @@ class SettingsPage extends StatelessWidget {
             builder: (c, m) => SettingsView(
               profile: p.data ?? const {},
               txns: t.data ?? const [],
-              storeCount: m.data?.length ?? 0,
+              // Duplicates of one store count once (see store_groups.dart).
+              storeCount: groupStores(m.data ?? const []).length,
               email: FirebaseAuth.instance.currentUser?.email,
             ),
           ),

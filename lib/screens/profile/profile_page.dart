@@ -1,6 +1,7 @@
 // UC09: Profile screen: avatar with this month's budget arc, name, stats, and what Keihi has learned. The gear opens Settings.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../memory/store_groups.dart';
 import '../../memory/store_memory.dart';
 import '../../models/month_stats.dart';
 import '../../models/txn.dart';
@@ -17,6 +18,7 @@ import 'edit_details_sheet.dart';
 import 'learned_stores_page.dart';
 import 'profile_sections.dart';
 import 'settings_page.dart';
+import 'store_sheet.dart';
 
 /// The Profile tab. Everything comes from the signed-in user's own profile, transactions and learned stores.
 /// It is a root tab, so it has no back arrow; the phone's back button returns to the Ledger (HomeShell).
@@ -96,6 +98,8 @@ class ProfileView extends StatelessWidget {
         children: [
           LearnedChips(
             LearnedSummary.of(stores, txns, now),
+            onStore: (g) => showStoreSheet(context,
+                group: g, all: groupStores(stores), txns: txns, categories: Repo.categoriesOf(profile)),
             empty: Padding(
               padding: const EdgeInsets.only(bottom: Space.m),
               child: Row(children: [

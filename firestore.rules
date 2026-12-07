@@ -4,7 +4,7 @@ service cloud.firestore {
     // Each user can only read and write their own data: the profile users/{uid} (including the optional
     // categoryBudgets, budgetAlertsDismissed and insightDismissed fields) and everything under it:
     // transactions (optional warrantyUntil, currency, originalAmount, fxRate; source may be 'shared' or 'recurring'),
-    // stores (learned stores), insights/{yyyy-MM} (monthly insight text) and recurringDismissed/{storeKey}
+    // stores (learned stores; optional aliases and notSame), insights/{yyyy-MM} (monthly insight text) and recurringDismissed/{storeKey}
     // (monthly bill suggestions closed for a month or marked "Not recurring").
     // A signed-in user can never reach another uid's path, and nothing outside users/{uid} is writable.
     match /users/{uid}/{document=**} {
