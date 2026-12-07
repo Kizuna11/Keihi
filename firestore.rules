@@ -1,7 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    // Each user can only read and write their own profile and transactions.
+    // Each user can only read and write their own data: the profile users/{uid} (including the optional
+    // categoryBudgets, budgetAlertsDismissed and insightDismissed fields) and everything under it:
+    // transactions (optional warrantyUntil), stores (learned stores) and insights/{yyyy-MM} (monthly insight text).
+    // A signed-in user can never reach another uid's path, and nothing outside users/{uid} is writable.
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }

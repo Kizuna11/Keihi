@@ -1,0 +1,77 @@
+# Keihi features added on feat/more-features
+
+Each feature is an extension: scanning, OCR, Gemini parsing, validation, save, edit, delete, Undo, totals and the
+dashboard work as before. Every new Firestore field is optional (missing means the old behaviour), and everything
+new is under `users/{uid}/...`, covered by the existing owner-only rule in `firestore.rules`. AI calls go through
+`GeminiService.askJson`, which runs the same model chain (`GeminiService.chain`) as scanning, so quota cooldowns are
+shared; only compact text is sent (no photos, no email, no uid).
+
+The Ledger shows at most the **Ask Keihi** bar and **one smart card**, in this order: a budget alert, (later) a
+recurring bill suggestion, the monthly insight (`smart_card_slot.dart`).
+
+## Phase 1
+
+### 1. Category budgets
+- **Entry:** Settings > Budget and currency opens **Budgets** (`screens/profile/budgets_page.dart`): the overall
+  monthly budget and one soft RM field per category, each with this month's progress bar. A Currency card says
+  everything is in RM.
+- **Fields (profile `users/{uid}`):** `categoryBudgets` (map, category -> RM; replaced as a whole on save, so a
+  cleared budget is removed) and `budgetAlertsDismissed` (map, `"yyyy-MM"` -> {category: highest threshold closed}).
+  `monthlyBudget` and the Ledger ring are unchanged.
+- **Alerts:** a smart card when a category reaches 80% and again at 100% (once each per month; "Got it" closes it).
+  After a receipt is saved, the same alerts come as a local notification, once per account, month, category and
+  threshold on this phone (`services/budget_notify.dart`, remembered in the device-only `DeviceStore`). Saving
+  never waits for this.
+- **Code:** `models/budgets.dart` (pure rules), `Repo.saveBudgets`, `Repo.dismissBudgetAlert`.
+
+### 2. Tax relief year summary
+- **Entry:** the summary icon (tooltip "Year summary") on the Tax relief screen opens **Year summary**
+  (`screens/ledger/year_summary_page.dart`), with a chip per year that has receipts.
+- **Shows:** every relief of that year's rules (tagged or not) with the total claimed from tagged items, the cap,
+  what is left and a bar; tags whose key is no longer in the rules are still listed; the total tagged and the total
+  counted up to each cap; the note "This is a guide ... not tax advice".
+- **Export PDF:** `services/relief_summary.dart` builds an A4 PDF (the `pdf` package; there was no PDF export
+  before) with the table and, per relief, the receipts behind it (date, merchant, item, amount), then opens the
+  Android share sheet. Read-only: it never changes tags.
+- **Fields:** none.
+
+### 3. Ask Keihi
+- **Entry:** the **Ask Keihi** bar at the top of the Ledger, and Settings > AI and scanning > Ask Keihi.
+- **How:** `services/ask_keihi.dart` computes, in Dart, monthly totals per category (13 months), yearly totals, top
+  merchants, tax relief tagged this year and last, the biggest receipts and the last 90 days as rows
+  (`date | merchant | category | RM | tax tag`), capped at 12,000 characters (oldest rows dropped first). Gemini gets
+  only that plus the question, and is told to answer only from it, briefly, with RM figures, and to say "I can't tell
+  from your receipts." otherwise. No notes, ids, email, photos or OCR text are sent.
+- **Chat:** mascot, three suggested questions, a text field above the keyboard, Clear. Kept in memory only.
+  Offline, busy (rate limit) and other errors show the worried mascot and a Retry.
+- **Privacy:** one new point in the privacy notice and the Privacy screen ("Ask Keihi and insights").
+- **Fields:** none.
+
+### 4. Monthly insights
+- **Entry:** the smart card on the Ledger (when there is no budget alert, the month has 3 or more receipts, and it
+  was not closed this month), and an **Insights** section on Transactions when a month is chosen.
+- **How:** `services/insights.dart` computes the top category, change against last month, the biggest receipt,
+  unusually large receipts (3 times the month's median and RM 50 or more) and the days above the daily average. The AI
+  writes 3 short sentences and one suggestion from those facts only. Without the AI, the facts are shown as they are.
+- **Cache:** `users/{uid}/insights/{yyyy-MM}` = `{sentences, suggestion, statsKey, generatedAt}`. Reused while the
+  numbers are the same; when they change, rewritten at most once a day. One load per session and set of numbers.
+- **Fields:** profile `insightDismissed` (the month key of a closed card).
+
+### 5. Warranty and return reminders
+- **Entry:** "Warranty or return until" on the review and edit screen: chips 7 days, 30 days, 1 year, 2 years
+  (from the receipt date), Custom and Clear.
+- **Field (transaction):** `warrantyUntil` (Timestamp). Written only when set; removed on edit when cleared.
+- **List:** a "Warranty" tag on the row while it is active ("Warranty: 12 days" in the accent colour from 30 days
+  before the end), and a **Warranty** filter chip on Transactions.
+- **Reminder:** a local notification at 9:00, 7 days before the end (`services/reminders.dart`,
+  `flutter_local_notifications` 22.3.3 with `timezone`; scheduled as an exact instant in UTC, inexact alarm mode,
+  so no exact-alarm permission). Cancelled when the date is cleared or the receipt deleted; back after Undo. After
+  sign-in only the signed-in account's reminders are kept; logging out clears them all. Android 13+ asks for
+  permission the first time a warranty or a category budget is set.
+- **Android setup:** `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` permissions and the plugin's two receivers in
+  `AndroidManifest.xml`; core library desugaring in `app/build.gradle.kts`. (Version 23 of the plugin needs compile
+  SDK 37 and a newer Android Gradle plugin, so 22.3.3 is pinned.)
+
+## Device-only storage
+`services/device_store.dart` keeps a small JSON file in the app's private folder for state that belongs to the
+phone, not the account: which budget alerts were already notified.
