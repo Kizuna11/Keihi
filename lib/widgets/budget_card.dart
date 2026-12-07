@@ -26,7 +26,7 @@ class BudgetCard extends StatelessWidget {
     final spent = st.total;
     final over = budget > 0 && spent > budget;
     final onHero = brand.onHero;
-    final muted = onHero.withValues(alpha: 0.8);
+    final muted = brand.onHeroMuted; // 4.5:1 on the whole gradient, in every accent
     return InkWell(
       onTap: onTap,
       borderRadius: Radii.medium,

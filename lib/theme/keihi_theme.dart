@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'appearance.dart';
+import 'contrast.dart';
 import 'opaque_page_transitions.dart';
 
 /// Brand colours, taken from the app icon (a white winking face on yellow, charcoal outline).
@@ -124,7 +125,8 @@ TextStyle? money(TextStyle? s) => s?.copyWith(fontFeatures: const [FontFeature.t
 @immutable
 class BrandColors extends ThemeExtension<BrandColors> {
   final List<Color> hero; // gradient of the Ledger header
-  final Color onHero; // text on the hero
+  final Color onHero; // text on the hero (4.5:1 on both ends of the gradient)
+  final Color onHeroMuted; // secondary text on the hero ("9 receipts", "Budget RM 500.00"), also 4.5:1
   final Color heroNumber; // the big month total
   final Color fill, onFill; // the one primary button per screen, the Scan button
   final Color coin;
@@ -138,6 +140,7 @@ class BrandColors extends ThemeExtension<BrandColors> {
   const BrandColors(
       {required this.hero,
       required this.onHero,
+      Color? onHeroMuted,
       required this.heroNumber,
       required this.fill,
       required this.onFill,
@@ -145,12 +148,14 @@ class BrandColors extends ThemeExtension<BrandColors> {
       this.tint = KeihiColors.paleYellow,
       this.onTint = KeihiColors.ink,
       this.good = KeihiColors.goodLight,
-      this.warn = KeihiColors.warnLight});
+      this.warn = KeihiColors.warnLight})
+      : onHeroMuted = onHeroMuted ?? onHero;
 
   @override
   BrandColors copyWith(
           {List<Color>? hero,
           Color? onHero,
+          Color? onHeroMuted,
           Color? heroNumber,
           Color? fill,
           Color? onFill,
@@ -162,6 +167,7 @@ class BrandColors extends ThemeExtension<BrandColors> {
       BrandColors(
           hero: hero ?? this.hero,
           onHero: onHero ?? this.onHero,
+          onHeroMuted: onHeroMuted ?? this.onHeroMuted,
           heroNumber: heroNumber ?? this.heroNumber,
           fill: fill ?? this.fill,
           onFill: onFill ?? this.onFill,
@@ -177,6 +183,7 @@ class BrandColors extends ThemeExtension<BrandColors> {
     return BrandColors(
       hero: [for (var i = 0; i < hero.length; i++) Color.lerp(hero[i], other.hero[i], t)!],
       onHero: Color.lerp(onHero, other.onHero, t)!,
+      onHeroMuted: Color.lerp(onHeroMuted, other.onHeroMuted, t)!,
       heroNumber: Color.lerp(heroNumber, other.heroNumber, t)!,
       fill: Color.lerp(fill, other.fill, t)!,
       onFill: Color.lerp(onFill, other.onFill, t)!,
@@ -194,6 +201,7 @@ class BrandColors extends ThemeExtension<BrandColors> {
       other is BrandColors &&
       listEquals(other.hero, hero) &&
       other.onHero == onHero &&
+      other.onHeroMuted == onHeroMuted &&
       other.heroNumber == heroNumber &&
       other.fill == fill &&
       other.onFill == onFill &&
@@ -204,7 +212,7 @@ class BrandColors extends ThemeExtension<BrandColors> {
       other.warn == warn;
 
   @override
-  int get hashCode => Object.hash(Object.hashAll(hero), onHero, heroNumber, fill, onFill, coin, tint, onTint, good, warn);
+  int get hashCode => Object.hash(Object.hashAll(hero), onHero, onHeroMuted, heroNumber, fill, onFill, coin, tint, onTint, good, warn);
 }
 
 extension BrandColorsOf on BuildContext {
@@ -274,7 +282,12 @@ ColorScheme keihiScheme(Color accent, Brightness b) {
 BrandColors _brandColors(Color accent, ColorScheme cs) {
   final light = cs.brightness == Brightness.light;
   final b = _heroAndFill(accent, cs);
+  // Every text on the header reaches 4.5:1 against both ends of its gradient (INK-based on light headers).
+  final onHero = readableOn(b.hero, b.onHero);
   return b.copyWith(
+      onHero: onHero,
+      onHeroMuted: mutedOn(b.hero, onHero),
+      heroNumber: readableOn(b.hero, b.heroNumber),
       tint: cs.secondaryContainer,
       onTint: cs.onSecondaryContainer,
       good: light ? KeihiColors.goodLight : KeihiColors.goodDark,

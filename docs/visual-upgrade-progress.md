@@ -11,7 +11,7 @@ Phase 1: colour and systems
 - [x] 3 Smarter budget ring
 - [x] 4 Trend on the total
 - [x] 5 Day grouping
-- [ ] 6 Header contrast
+- [x] 6 Header contrast
 - [ ] 7 Number styling
 
 Phase 2
@@ -73,6 +73,10 @@ Phase 3
   only on the Transactions page (every month, All time and every filter); the Ledger's Recent transactions stays a
   short plain list. Headers are Semantics headings ("Today, 2 receipts, RM 13.30"); rows, swipe to delete, Undo,
   filters and the total card are unchanged. `lib/models/day_groups.dart`.
+- Item 6: the secondary header text was INK at 80% opacity: 5.1:1 on the light end of the yellow gradient but only
+  4.1:1 on the deep end. `BrandColors.onHeroMuted` now starts at 80% and is raised in 5% steps until it reaches
+  4.5:1 on both ends (`mutedOn` in `lib/theme/contrast.dart`); `onHero` and the total go through `readableOn`, which
+  keeps the colour when it passes and otherwise picks INK or cream. Checked for all 7 accents in light and dark.
 
 ## Hard-coded colours not replaced
 
