@@ -1,6 +1,8 @@
 // Widget tests for the privacy notice shown before the first scan and from Profile.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keihi/screens/profile/privacy_page.dart';
+import 'package:keihi/theme/keihi_theme.dart';
 import 'package:keihi/widgets/privacy_notice.dart';
 
 Future<bool?> _open(WidgetTester t, {required bool askToContinue}) async {
@@ -30,5 +32,26 @@ void main() {
     await _open(t, askToContinue: false);
     expect(find.text('Close'), findsOneWidget);
     expect(find.text('Continue'), findsNothing);
+  });
+
+  testWidgets('Privacy screen: large title, every point once, word for word', (t) async {
+    await t.pumpWidget(MaterialApp(theme: keihiTheme(KeihiColors.yellow, Brightness.light), home: const PrivacyPage()));
+    expect(find.text('Privacy'), findsWidgets);
+    expect(find.text('What happens to your receipt photos and details'), findsOneWidget);
+    final used = [for (final (_, points) in kPrivacyGroups) for (final (_, i) in points) i]..sort();
+    expect(used, List.generate(kPrivacyPoints.length, (i) => i));
+    for (final p in kPrivacyPoints) {
+      await t.scrollUntilVisible(find.text(p), 150, scrollable: find.byType(Scrollable).first);
+    }
+    expect(kPrivacyPoints.last, contains('Settings > Delete account'));
+  });
+
+  testWidgets('Privacy screen at the largest text, dark: no overflow', (t) async {
+    await t.pumpWidget(MaterialApp(
+        theme: keihiTheme(KeihiColors.yellow, Brightness.dark),
+        home: const MediaQuery(
+            data: MediaQueryData(size: Size(360, 780), textScaler: TextScaler.linear(2.6)), child: PrivacyPage())));
+    await t.scrollUntilVisible(find.text(kPrivacyPoints.last), 150, scrollable: find.byType(Scrollable).first);
+    expect(t.takeException(), isNull);
   });
 }

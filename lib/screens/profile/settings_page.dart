@@ -13,7 +13,6 @@ import '../../utils/format.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/large_title.dart';
 import '../../widgets/motion.dart';
-import '../../widgets/privacy_notice.dart';
 import '../../widgets/profile_stats.dart';
 import '../../widgets/settings_group.dart';
 import '../../widgets/settings_row.dart';
@@ -25,6 +24,7 @@ import '../onboarding/intro_page.dart';
 import 'appearance_page.dart';
 import 'edit_details_sheet.dart';
 import 'learned_stores_page.dart';
+import 'privacy_page.dart';
 import 'profile_sections.dart';
 
 /// Reads the signed-in user's profile, transactions and learned stores, and shows [SettingsView].
@@ -120,7 +120,7 @@ class SettingsView extends StatelessWidget {
             icon: Icons.privacy_tip_outlined,
             title: 'Privacy',
             subtitle: 'What happens to your receipt photos and details',
-            onTap: () => showPrivacyNotice(context),
+            onTap: () => openPage(context, const PrivacyPage()),
           )),
           row(SettingsRow(
             icon: Icons.waving_hand_outlined,

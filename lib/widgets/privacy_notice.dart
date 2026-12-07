@@ -1,4 +1,4 @@
-// Privacy notice: what happens to a receipt photo and its details (shown before the first scan and from Profile).
+// Privacy notice: what happens to a receipt photo and its details (shown before the first scan; the Privacy screen in Settings shows the same points).
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
 import 'sheet.dart';
@@ -13,7 +13,7 @@ const kPrivacyPoints = [
       'Firebase. Only you can see it.',
   'The full text of the receipt is not saved, so staff names, member numbers and card digits printed on it '
       'are not kept.',
-  'You can delete your account and all its data at any time: Profile > Delete account.',
+  'You can delete your account and all its data at any time: Settings > Delete account.',
 ];
 
 /// Shows the notice. With [askToContinue], it has Cancel and Continue and returns true only for Continue;
