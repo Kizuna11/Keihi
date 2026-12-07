@@ -7,12 +7,12 @@ import 'mascot.dart';
 class SmartCard extends StatelessWidget {
   final MascotExpression mood;
   final String title;
-  final String body;
+  final String? body;
   final Widget? extra; // e.g. a progress bar
   final List<Widget> actions;
   final VoidCallback? onClose;
   const SmartCard(
-      {super.key, this.mood = MascotExpression.idle, required this.title, required this.body, this.extra, this.actions = const [], this.onClose});
+      {super.key, this.mood = MascotExpression.idle, required this.title, this.body, this.extra, this.actions = const [], this.onClose});
 
   @override
   Widget build(BuildContext context) {
@@ -30,8 +30,10 @@ class SmartCard extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title, style: tt.titleSmall?.copyWith(color: cs.onSecondaryContainer)),
-                const SizedBox(height: Space.xs),
-                Text(body, style: money(tt.bodyMedium)?.copyWith(color: cs.onSecondaryContainer)),
+                if (body != null) ...[
+                  const SizedBox(height: Space.xs),
+                  Text(body!, style: money(tt.bodyMedium)?.copyWith(color: cs.onSecondaryContainer)),
+                ],
                 if (extra != null) ...[const SizedBox(height: Space.s), extra!],
               ]),
             ),

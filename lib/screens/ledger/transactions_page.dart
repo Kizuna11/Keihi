@@ -12,6 +12,7 @@ import '../../widgets/mascot.dart';
 import '../../widgets/month_bar.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/transaction_tile.dart';
+import 'insight_card.dart';
 
 /// Transactions filtered by month (or all time) and category, with the total for the filter at the top.
 class TransactionsPage extends StatefulWidget {
@@ -62,6 +63,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           _category = null;
                         })),
                 _TotalCard(list: list, category: _category),
+                // The month view's insight (Dart stats, and the AI's words when available).
+                if (m != null && inPeriod.isNotEmpty) InsightSection(all: s.data!, month: m),
                 if (toReview.isNotEmpty || _reviewOnly || anyRelief || _reliefOnly)
                   _ExtraFilters(chips: [
                     if (toReview.isNotEmpty || _reviewOnly)

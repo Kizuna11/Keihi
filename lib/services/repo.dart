@@ -177,6 +177,12 @@ class Repo {
       {'monthlyBudget': monthly, 'categoryBudgets': byCategory},
       SetOptions(mergeFields: ['monthlyBudget', 'categoryBudgets']));
 
+  /// Monthly insight text cache, users/{uid}/insights/{yyyy-MM} (see insights.dart). Null if there is none.
+  static Future<Map<String, dynamic>?> readInsight(String month) async =>
+      (await _profile.collection('insights').doc(month).get()).data();
+  static Future<void> writeInsight(String month, Map<String, dynamic> m) =>
+      _profile.collection('insights').doc(month).set(m);
+
   /// Closes a category's budget alert for this month at [threshold] (optional `budgetAlertsDismissed`).
   static Future<void> dismissBudgetAlert(String month, String category, int threshold) => saveProfile({
         'budgetAlertsDismissed': {

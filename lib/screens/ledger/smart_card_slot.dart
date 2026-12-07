@@ -1,4 +1,4 @@
-// Picks the Ledger's one smart card for this month (budget alert first) and shows it; nothing when there is none.
+// Picks the Ledger's one smart card for this month (budget alert, then the monthly insight) and shows it; nothing when there is none.
 import 'package:flutter/material.dart';
 import '../../models/budgets.dart';
 import '../../models/month_stats.dart';
@@ -10,6 +10,8 @@ import '../../widgets/mascot.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/smart_card.dart';
 import '../profile/budgets_page.dart';
+import 'insight_card.dart';
+import 'transactions_page.dart';
 
 /// The card to show, if any: the fullest category budget alert of the current month.
 BudgetAlert? topBudgetAlert(Map<String, dynamic>? profile, List<Txn> all, DateTime now) {
@@ -18,6 +20,14 @@ BudgetAlert? topBudgetAlert(Map<String, dynamic>? profile, List<Txn> all, DateTi
       budgets: categoryBudgetsOf(profile), spent: st.byCat, dismissed: dismissedAlerts(profile, monthOf(now)));
   return alerts.isEmpty ? null : alerts.first;
 }
+
+/// The monthly insight card shows from this many receipts in the month, unless closed for the month (optional
+/// profile field `insightDismissed`, the month key).
+const kInsightMinReceipts = 3;
+
+bool showInsightCard(Map<String, dynamic>? profile, List<Txn> all, DateTime now) =>
+    MonthStats(all, monthOf(now), now).count >= kInsightMinReceipts &&
+    profile?['insightDismissed'] != monthKey(monthOf(now));
 
 class SmartCardSlot extends StatelessWidget {
   final Map<String, dynamic>? profile;
@@ -28,16 +38,25 @@ class SmartCardSlot extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final alert = topBudgetAlert(profile, all, now);
-    return FadeSwitcher(
-      child: alert == null
-          ? const SizedBox.shrink(key: ValueKey('none'))
-          : BudgetAlertCard(
-              key: ValueKey('budget-${alert.category}-${alert.threshold}'),
-              alert: alert,
-              onClose: () => Repo.dismissBudgetAlert(monthKey(now), alert.category, alert.threshold),
-              onOpen: () => openPage(context, const BudgetsPage()),
-            ),
-    );
+    final month = monthOf(now);
+    // In priority order; only the first that has something shows.
+    final Widget card = alert != null
+        ? BudgetAlertCard(
+            key: ValueKey('budget-${alert.category}-${alert.threshold}'),
+            alert: alert,
+            onClose: () => Repo.dismissBudgetAlert(monthKey(now), alert.category, alert.threshold),
+            onOpen: () => openPage(context, const BudgetsPage()),
+          )
+        : showInsightCard(profile, all, now)
+            ? InsightSmartCard(
+                key: ValueKey('insight-${monthKey(month)}'),
+                all: all,
+                month: month,
+                onOpen: () => openPage(context, TransactionsPage(month: month)),
+                onClose: () => Repo.saveProfile({'insightDismissed': monthKey(month)}),
+              )
+            : const SizedBox.shrink(key: ValueKey('none'));
+    return FadeSwitcher(child: card);
   }
 }
 
