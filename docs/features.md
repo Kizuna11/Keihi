@@ -210,7 +210,7 @@ imported PDFs, Google's servers, the names of tax relief items in Ask Keihi).
   with the count and a note that totals by category change, then only those receipts' `category` field), Rename
   (the old spelling stays an alias), Merge into... (likely duplicates first, confirmed) and Forget this store (only
   the learned entries, with Undo).
-- **Manage** (Profile header, Settings > Learned stores): search, a "Needs attention" filter (duplicates, Others, no
+- **Manage** (Settings > Data and privacy > Learned stores; Profile's "What Keihi has learned" section was removed as a duplicate, fix/profile-remove-learned): search, a "Needs attention" filter (duplicates, Others, no
   category), a banner "N possible duplicates" (several entries of one store, or names within a small edit distance)
   with Merge and "Not the same", swipe to forget with Undo, and Forget all. Nothing is merged or forgotten without
   the user.
