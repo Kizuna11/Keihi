@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../memory/store_groups.dart';
 import '../memory/store_memory.dart';
 import '../models/constants.dart';
 import '../models/relief.dart';
@@ -80,29 +81,31 @@ class Repo {
   static Stream<List<StoreMemory>> storeMemoriesStream() => _stores.snapshots().map((s) =>
       [for (final d in s.docs) StoreMemory.fromMap(d.id, d.data())]..sort((a, b) => a.name.compareTo(b.name)));
 
-  /// The memory for a store, by the name Gemini detected or by the user's corrected name.
-  static StoreMemory? memoryFor(Map<String, StoreMemory> memories, String store) {
-    final k = storeKey(store);
-    if (k.isEmpty) return null;
-    return memories[k] ?? memories.values.where((m) => m.to.isNotEmpty && storeKey(m.to) == k).firstOrNull;
-  }
+  /// The memory for a store: by the name Gemini detected, the user's corrected name, an alias (a renamed or merged
+  /// spelling), then the same normalised name ("Mr DIY" for "MR. D.I.Y,(H) SDN. BHD,"). See findMemory.
+  static StoreMemory? memoryFor(Map<String, StoreMemory> memories, String store) =>
+      findMemory(memories, store, storeKey);
 
   /// Learns from a saved receipt: the store name, category, payment, which row held the total and the item tax
   /// relief choices. [detected] is the store name Gemini read (empty when editing a saved transaction).
   static Future<void> remember(Txn t, {String detected = ''}) async {
     var key = storeKey(detected.isNotEmpty ? detected : t.store);
     var from = detected;
-    if (detected.isEmpty) {
-      // Editing: find the memory this store's name came from, if any.
-      try {
-        final q = await _stores.where('to', isEqualTo: t.store).limit(1).get();
-        if (q.docs.isNotEmpty) {
-          key = q.docs.first.id;
-          from = (q.docs.first.data()['from'] ?? '') as String;
-        }
-      } catch (_) {}
-      if (from.isEmpty) from = t.store;
+    String? alias;
+    // A store Keihi already knows under another spelling ("FamilyMart Sdn Bhd", a renamed garbled name, or the
+    // name the user typed over a misread one) is written into that entry, with the new spelling as an alias,
+    // instead of starting a duplicate.
+    final all = await storeMemories();
+    final known = all[key] ??
+        findMemory(all, detected.isNotEmpty ? detected : t.store, storeKey) ??
+        (detected.isNotEmpty ? findMemory(all, t.store, storeKey) : null);
+    if (known != null && known.key != key) {
+      if (detected.isNotEmpty) alias = detected;
+      key = known.key;
+      from = known.from;
     }
+    if (detected.isEmpty && from.isEmpty) from = known?.from ?? '';
+    if (from.isEmpty) from = t.store;
     if (key.isEmpty) return;
     final label = totalLabelFor(t.rawText, t.amount);
     await _stores.doc(key).set({
@@ -117,11 +120,80 @@ class Repo {
           if (itemKey(i.name).isNotEmpty) itemKey(i.name): {'n': i.name, 'r': i.relief},
       },
       if (detected.isNotEmpty) 'scans': FieldValue.increment(1),
+      'aliases': ?(alias == null ? null : FieldValue.arrayUnion([alias])),
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
 
   static Future<void> forgetStore(String key) => _stores.doc(key).delete();
+
+  /// Teach Keihi (Profile > store sheet, Manage): changes to learned entries, merged into each document.
+  static Future<void> updateStores(Map<String, Map<String, dynamic>> byKey) async {
+    final batch = _db.batch();
+    for (final MapEntry(:key, :value) in byKey.entries) {
+      batch.set(_stores.doc(key), {...value, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+    }
+    await batch.commit();
+  }
+
+  /// Merge (confirmed by the user): [update] goes into [key] (aliases and items replaced as a whole) and the
+  /// entries in [delete] go. Receipts are never touched.
+  static Future<void> mergeStores(String key, Map<String, dynamic> update, List<String> delete) async {
+    final batch = _db.batch()
+      ..set(_stores.doc(key), {...update, 'updatedAt': FieldValue.serverTimestamp()},
+          SetOptions(mergeFields: [...update.keys, 'updatedAt']));
+    for (final k in delete) {
+      if (k != key) batch.delete(_stores.doc(k));
+    }
+    await batch.commit();
+  }
+
+  /// "Forget this store": removes only the learned entries (never a receipt) and returns them, for Undo.
+  static Future<Map<String, Map<String, dynamic>>> forgetStores(List<String> keys) async {
+    final saved = <String, Map<String, dynamic>>{};
+    for (final k in keys) {
+      final d = await _stores.doc(k).get();
+      if (d.data() case final data?) saved[k] = data;
+    }
+    final batch = _db.batch();
+    for (final k in keys) {
+      batch.delete(_stores.doc(k));
+    }
+    await batch.commit();
+    return saved;
+  }
+
+  /// Undo of [forgetStores]: the entries come back exactly as they were.
+  static Future<void> restoreStores(Map<String, Map<String, dynamic>> saved) async {
+    final batch = _db.batch();
+    for (final MapEntry(:key, :value) in saved.entries) {
+      batch.set(_stores.doc(key), value);
+    }
+    await batch.commit();
+  }
+
+  /// "Not the same": no more duplicate suggestions for these two stores.
+  static Future<void> markNotSame(List<String> a, List<String> b) async {
+    final batch = _db.batch();
+    for (final k in a) {
+      batch.set(_stores.doc(k), {'notSame': FieldValue.arrayUnion(b)}, SetOptions(merge: true));
+    }
+    for (final k in b) {
+      batch.set(_stores.doc(k), {'notSame': FieldValue.arrayUnion(a)}, SetOptions(merge: true));
+    }
+    await batch.commit();
+  }
+
+  /// "Also update N past receipts": only the category field of those receipts changes.
+  static Future<void> setCategory(List<String> txnIds, String category) async {
+    for (var i = 0; i < txnIds.length; i += 400) {
+      final batch = _db.batch(); // a batch holds at most 500 writes
+      for (final id in txnIds.skip(i).take(400)) {
+        batch.update(_txns.doc(id), {'category': category});
+      }
+      await batch.commit();
+    }
+  }
 
   static Future<void> forgetAllStores() async {
     final batch = _db.batch();

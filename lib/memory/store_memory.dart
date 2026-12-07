@@ -16,6 +16,11 @@ class StoreMemory {
   final Map<String, ({String name, String relief})> items; // itemKey → the user's tax relief choice ('' = none)
   final int scans;
   final DateTime? updatedAt;
+  /// Optional (missing = none): other spellings of this store, e.g. a garbled scan the user renamed or a store
+  /// merged into this one, so the next scan of that spelling still matches.
+  final List<String> aliases;
+  /// Optional: keys of stores the user said are "Not the same" (no more duplicate suggestions for that pair).
+  final List<String> notSame;
 
   const StoreMemory({
     required this.key,
@@ -27,6 +32,8 @@ class StoreMemory {
     this.items = const {},
     this.scans = 0,
     this.updatedAt,
+    this.aliases = const [],
+    this.notSame = const [],
   });
 
   String get name => to.isNotEmpty ? to : from;
@@ -45,6 +52,7 @@ class StoreMemory {
       }
     }
     final at = m['updatedAt'];
+    List<String> strings(Object? v) => [for (final x in v is List ? v : const []) if (x is String && x.isNotEmpty) x];
     return StoreMemory(
       key: key,
       from: s('from'),
@@ -56,6 +64,8 @@ class StoreMemory {
       scans: (m['scans'] as num?)?.toInt() ?? 0,
       // Firestore Timestamp, kept loose so this file doesn't depend on Firestore.
       updatedAt: at == null ? null : (at as dynamic).toDate() as DateTime,
+      aliases: strings(m['aliases']),
+      notSame: strings(m['notSame']),
     );
   }
 }
