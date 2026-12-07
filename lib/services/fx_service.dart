@@ -55,6 +55,9 @@ class FxService {
   static const base = 'https://api.frankfurter.dev/v2';
   static const bnm = 'BNM', blended = 'Blended';
 
+  /// fxRateSource of a rate the user typed (or worked out from the RM amount they typed).
+  static const typed = 'Typed';
+
   /// Today's rate is fetched again after this long; a past day's rate never changes.
   static const todayTtl = Duration(hours: 12);
 
@@ -70,7 +73,8 @@ class FxService {
       : _fetch = fetch ?? _httpGet,
         _now = now ?? DateTime.now;
 
-  static final instance = FxService();
+  /// The app's service; tests put a fake one here.
+  static FxService instance = FxService();
   DeviceStore get _device => store ?? DeviceStore.instance;
 
   static String _key(String code, DateTime day) => 'fx:$code:${isoDay(day)}';

@@ -77,9 +77,6 @@ void main() {
     expect(formatRate(0.029), '0.029');
     expect(formatOriginal('JPY', 1500), 'JPY 1500');
     expect(toRinggit(1500, 0.029), 43.5);
-    expect(startingRate('USD', null), 4.45);
-    expect(startingRate('USD', 4.38), 4.38, reason: 'the last rate used on this phone');
-    expect(startingRate('XYZ', null), 1);
   });
 
   test('tax relief from a USD receipt counts in RM; the PDF shows what was paid', () {
@@ -96,20 +93,33 @@ void main() {
     expect(paidInText(rm, rm.items.single), 'RM');
   });
 
-  Widget panel({bool confirmed = false, double scale = 1, Brightness b = Brightness.light, VoidCallback? onConfirm}) =>
+  Widget panel(
+          {String source = 'BNM',
+          DateTime? date,
+          bool loading = false,
+          bool missing = false,
+          bool filled = false,
+          double scale = 1,
+          Brightness b = Brightness.light,
+          VoidCallback? onRetry,
+          bool reduce = false}) =>
       MaterialApp(
         theme: keihiTheme(KeihiColors.yellow, b),
         home: MediaQuery(
-          data: MediaQueryData(size: const Size(360, 800), textScaler: TextScaler.linear(scale)),
+          data: MediaQueryData(size: const Size(360, 800), textScaler: TextScaler.linear(scale), disableAnimations: reduce),
           child: Scaffold(
             body: SingleChildScrollView(
               child: CurrencyPanel(
                 code: 'USD',
                 original: TextEditingController(text: '12.00'),
-                rate: TextEditingController(text: '4.45'),
-                rateConfirmed: confirmed,
+                rate: TextEditingController(text: '4.42'),
+                source: source,
+                rateDate: date ?? DateTime(2026, 12, 7),
+                loading: loading,
+                missing: missing,
+                filledLastTyped: filled,
                 onChangeCurrency: () {},
-                onConfirmRate: onConfirm ?? () {},
+                onRetry: onRetry ?? () {},
                 onChanged: () {},
                 onRateChanged: () {},
               ),
@@ -118,23 +128,44 @@ void main() {
         ),
       );
 
-  testWidgets('review panel: the original line, and the guess warning until the rate is confirmed', (t) async {
-    var confirmed = 0;
-    await t.pumpWidget(panel(onConfirm: () => confirmed++));
-    expect(find.text('Original: USD 12.00, rate 4.45, RM 53.40'), findsOneWidget);
-    expect(find.textContaining('This rate is a guess'), findsOneWidget);
-    await t.tap(find.text('Rate is right'));
-    expect(confirmed, 1);
-    await t.pumpWidget(panel(confirmed: true));
-    expect(find.textContaining('This rate is a guess'), findsNothing);
+  testWidgets('review panel: the original line, the source and date, and the card margin note', (t) async {
+    await t.pumpWidget(panel());
+    expect(find.text('Original: USD 12.00, rate 4.42, RM 53.04'), findsOneWidget);
+    expect(find.text('BNM, 7 Dec 2026'), findsOneWidget);
+    expect(find.text(CurrencyPanel.marginNote), findsOneWidget);
+    await t.pumpWidget(panel(source: 'Blended'));
+    await t.pumpAndSettle();
+    expect(find.text('Market rate, 7 Dec 2026'), findsOneWidget);
+    await t.pumpWidget(panel(source: 'Typed'));
+    await t.pumpAndSettle();
+    expect(find.text('Rate you entered'), findsOneWidget);
+    expect(CurrencyPanel.sourceLabel('', null), 'Saved rate', reason: 'a rate saved before rates were fetched');
+  });
+
+  testWidgets('review panel: a skeleton chip while loading; offline asks for a rate with Try again', (t) async {
+    await t.pumpWidget(panel(loading: true, reduce: true));
+    expect(find.bySemanticsLabel('Getting the exchange rate'), findsOneWidget);
+    expect(find.text('BNM, 7 Dec 2026'), findsNothing);
+    var retried = 0;
+    await t.pumpWidget(panel(missing: true, source: '', onRetry: () => retried++, reduce: true));
+    await t.pump();
+    expect(find.text('No rate available. Enter one'), findsOneWidget);
+    await t.tap(find.text('Try again'));
+    expect(retried, 1);
+    await t.pumpWidget(panel(missing: true, filled: true, source: 'Typed', reduce: true));
+    await t.pump();
+    expect(find.textContaining('The rate you typed last time is filled in'), findsOneWidget);
   });
 
   for (final b in Brightness.values) {
     testWidgets('review panel, ${b.name}, largest text: no overflow, 48 dp buttons', (t) async {
-      await t.pumpWidget(panel(scale: 2, b: b));
-      expect(t.takeException(), isNull);
-      for (final s in ['Change', 'Rate is right']) {
-        expect(t.getSize(find.widgetWithText(TextButton, s)).height, greaterThanOrEqualTo(48));
+      for (final missing in [false, true]) {
+        await t.pumpWidget(panel(scale: 2, b: b, missing: missing, reduce: true));
+        await t.pump();
+        expect(t.takeException(), isNull);
+        for (final s in ['Change', if (missing) 'Try again']) {
+          expect(t.getSize(find.widgetWithText(TextButton, s)).height, greaterThanOrEqualTo(48));
+        }
       }
     });
   }
