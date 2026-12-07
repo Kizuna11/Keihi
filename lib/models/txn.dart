@@ -65,6 +65,9 @@ class TxnItem {
   }
 }
 
+/// The stored values of Txn.source; anything else (or none) reads as 'scan', as before.
+const kTxnSources = {'scan', 'manual', 'shared'};
+
 class Txn {
   final String? id;
   final String store;
@@ -79,8 +82,8 @@ class Txn {
   final double? serviceCharge;
   final double? discount;
   final List<TxnItem> items;
-  /// How it was added: 'scan' (a receipt photo) or 'manual' (Add expense). Older documents have no source and
-  /// count as 'scan'.
+  /// How it was added: 'scan' (a receipt photo), 'manual' (Add expense) or 'shared' (a photo shared to Keihi
+  /// from another app, read like a scan). Older documents have no source and count as 'scan'.
   final String source;
   final String note; // optional, typed by the user; '' if none
   /// The user saved it with "Save and check later" and hasn't marked it as checked yet. Missing = false.
@@ -188,7 +191,7 @@ class Txn {
       items: [
         for (final i in (m['items'] as List?) ?? const []) TxnItem.fromMap(Map<String, dynamic>.from(i as Map))
       ],
-      source: m['source'] == 'manual' ? 'manual' : 'scan',
+      source: kTxnSources.contains(m['source']) ? m['source'] as String : 'scan',
       note: (m['note'] ?? '').toString(),
       needsReview: m['needsReview'] == true,
       aiFeedback: switch (m['aiFeedback']) { 'good' => 'good', 'bad' => 'bad', _ => '' },

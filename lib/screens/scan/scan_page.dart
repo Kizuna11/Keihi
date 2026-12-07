@@ -14,6 +14,7 @@ import '../../services/pdf_import.dart';
 import '../../services/relief_tagging.dart';
 import '../../services/repo.dart';
 import '../../services/scan_quality.dart';
+import '../../services/share_intake.dart';
 import '../../theme/keihi_theme.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/floating_nav.dart';
@@ -28,13 +29,91 @@ import 'scan_tips_card.dart';
 class ScanPage extends StatefulWidget {
   const ScanPage({super.key});
   @override
-  State<ScanPage> createState() => _ScanPageState();
+  State<ScanPage> createState() => ScanPageState();
 }
 
-class _ScanPageState extends State<ScanPage> {
+class ScanPageState extends State<ScanPage> {
   int _step = 0; // 0 idle, 1 reading text, 2 asking Gemini, 3 checking the result (display only)
   File? _image;
   String? _pdfName; // the PDF being read (UC04 PDF import), shown on the busy screen
+
+  // Share to Keihi: shared images waiting, and the one being read ("Image 2 of 3") when several were shared.
+  final _sharedQueue = <File>[];
+  bool _sharing = false;
+  int _sharedDone = 0, _sharedTotal = 0;
+  bool get _several => _sharing && _sharedTotal > 1;
+
+  /// True while a receipt is being read or reviewed: a share must not interrupt it.
+  bool get isBusy => _step != 0 || _sharing;
+
+  /// Share to Keihi: [batch] goes through exactly what "Choose from gallery" does, one image at a time.
+  /// While another receipt is being read or reviewed, the images wait and are read after it.
+  Future<void> scanShared(SharedBatch batch) async {
+    if (batch.images.isEmpty) {
+      if (batch.unusable > 0) await _cantUse(batch.unusable);
+      return;
+    }
+    _sharedQueue.addAll(batch.images);
+    if (isBusy) {
+      final n = batch.images.length;
+      showSnack(context, n == 1 ? 'The shared image is read after this receipt.' : '$n shared images are read after this receipt.');
+      return;
+    }
+    if (batch.unusable > 0) {
+      showSnack(context, batch.unusable == 1 ? "1 file isn't an image, so it was skipped." : "${batch.unusable} files aren't images, so they were skipped.");
+    }
+    await _runShared();
+  }
+
+  Future<void> _runShared() async {
+    if (_sharing || _sharedQueue.isEmpty || !mounted) return;
+    _sharing = true;
+    try {
+      final n = _sharedQueue.length;
+      if (n > 1 && await _askScanSeveral(n) != true) return _sharedQueue.clear();
+      if (!await _privacyNoticeAccepted()) return _sharedQueue.clear();
+      _sharedDone = 0;
+      while (_sharedQueue.isNotEmpty && mounted) {
+        final image = _sharedQueue.removeAt(0);
+        _sharedTotal = _sharedDone + 1 + _sharedQueue.length;
+        _sharedDone++;
+        // One image: "Retake" picks another photo, as for the gallery. Several: it skips to the next one.
+        await _process(image, source: 'shared', retake: _sharedTotal == 1 ? () => _pick(ImageSource.gallery) : () async {});
+      }
+    } finally {
+      _sharing = false;
+      _sharedDone = _sharedTotal = 0;
+    }
+  }
+
+  /// Images shared while another receipt was read: their turn now.
+  void _sharedNext() {
+    if (_sharedQueue.isNotEmpty && !_sharing) WidgetsBinding.instance.addPostFrameCallback((_) => _runShared());
+  }
+
+  Future<bool?> _askScanSeveral(int n) => showKeihiSheet<bool>(
+        context,
+        builder: (c) => SheetBody(
+          icon: Icons.collections_outlined,
+          title: 'Scan $n images?',
+          body: const Text('Keihi reads them one at a time. You check and save each receipt before the next one.'),
+          actions: [
+            FilledButton(onPressed: () => confirmSheet(c, true), child: Text('Scan $n images')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          ],
+        ),
+      );
+
+  Future<void> _cantUse(int n) => showKeihiSheet<void>(
+        context,
+        builder: (c) => SheetBody(
+          leading: const Mascot(size: 72, expression: MascotExpression.worried),
+          title: n == 1 ? "Keihi can't open this file" : "Keihi can't open these files",
+          body: const Text('Share a photo or a screenshot of a receipt (such as JPG, PNG or HEIC). '
+              'For an e-receipt saved as a PDF, use Import PDF on the Scan screen.'),
+          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+        ),
+      );
 
   /// Before the first scan, shows the privacy notice (the photo goes to Gemini). True when the user may go on;
   /// remembered in the profile (`privacyNoticeSeen`), so it is shown once per account.
@@ -90,7 +169,8 @@ class _ScanPageState extends State<ScanPage> {
 
   /// OCR (UC05), a quality check, then Gemini (UC06), then the review screen (UC07).
   /// [retake] repeats the same way of capturing (scanner, camera or gallery).
-  Future<void> _process(File image, {required Future<void> Function() retake}) async {
+  /// [source] is saved with the receipt: 'scan', or 'shared' for Share to Keihi.
+  Future<void> _process(File image, {required Future<void> Function() retake, String source = 'scan'}) async {
     try {
       setState(() {
         _image = image;
@@ -101,7 +181,9 @@ class _ScanPageState extends State<ScanPage> {
       final ocr = await OcrService().read(ocrImage);
       final text = ocr.text;
       if (text.trim().isEmpty) {
-        if (mounted) _invalid('No text was found in this image. It may not be a receipt, or it is too dark or blurry.');
+        // With several shared images, the next one waits until this message is closed.
+        final shown = _invalid('No text was found in this image. It may not be a receipt, or it is too dark or blurry.');
+        if (_several) await shown;
         return;
       }
       // Check the photo before spending an AI call on it. The user can always continue.
@@ -116,11 +198,12 @@ class _ScanPageState extends State<ScanPage> {
         }
       }
       // Getting past a quality warning means the user chose "Use anyway".
-      await _readWithAi(text, image: image, usedPhotoAnyway: quality != ScanQuality.ok);
+      await _readWithAi(text, image: image, usedPhotoAnyway: quality != ScanQuality.ok, source: source);
     } catch (e) {
       if (mounted) showSnack(context, 'Scan failed: $e');
     } finally {
       if (mounted) setState(() => _step = 0);
+      _sharedNext();
     }
   }
 
@@ -154,12 +237,14 @@ class _ScanPageState extends State<ScanPage> {
           _pdfName = null;
         });
       }
+      _sharedNext();
     }
   }
 
   /// UC06: Gemini reads the receipt ([image], or [pdf] with an empty [text]), then the relief rules and the
   /// user's store memory fill in what they can, and the review screen opens (UC07).
-  Future<void> _readWithAi(String text, {File? image, PickedPdf? pdf, bool usedPhotoAnyway = false}) async {
+  Future<void> _readWithAi(String text,
+      {File? image, PickedPdf? pdf, bool usedPhotoAnyway = false, String source = 'scan'}) async {
     setState(() => _step = 2);
     final memories = await Repo.storeMemories();
     var parsed = await GeminiService().parse(text,
@@ -179,7 +264,8 @@ class _ScanPageState extends State<ScanPage> {
       return;
     }
     if (!parsed.isReceipt) {
-      _invalid(parsed.notReceiptReason);
+      final shown = _invalid(parsed.notReceiptReason);
+      if (_several) await shown;
       return;
     }
     setState(() => _step = 3); // display only: the AI has answered; the numbers are checked next
@@ -200,7 +286,8 @@ class _ScanPageState extends State<ScanPage> {
                 image: image,
                 pdf: pdf?.file,
                 storeAlias: memory == null || memory.to.isEmpty ? null : memory.to,
-                usedPhotoAnyway: usedPhotoAnyway)));
+                usedPhotoAnyway: usedPhotoAnyway,
+                source: source)));
   }
 
   /// The photo may not read well. True = use it anyway, false = retake, null = dismissed (cancel).
@@ -221,6 +308,7 @@ class _ScanPageState extends State<ScanPage> {
 
   /// Tells the user the image isn't a receipt and lets them scan or pick another one straight away.
   Future<void> _invalid(String reason) async {
+    if (_several) return _invalidShared(reason);
     final next = await showKeihiSheet<ImageSource>(
       context,
       builder: (c) => SheetBody(
@@ -236,6 +324,24 @@ class _ScanPageState extends State<ScanPage> {
     );
     if (next == ImageSource.camera && mounted) return _scanReceipt();
     if (next == ImageSource.gallery && mounted) return _scanFromGallery();
+  }
+
+  /// With several shared images, the message only goes on to the next image (or stops).
+  Future<void> _invalidShared(String reason) async {
+    final more = _sharedQueue.isNotEmpty;
+    final next = await showKeihiSheet<bool>(
+      context,
+      builder: (c) => SheetBody(
+        leading: const Mascot(size: 72, expression: MascotExpression.worried),
+        title: 'Image $_sharedDone of $_sharedTotal: invalid image',
+        body: Text(reason),
+        actions: [
+          FilledButton(onPressed: () => confirmSheet(c, true), child: Text(more ? 'Next image' : 'OK')),
+          if (more) TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Stop')),
+        ],
+      ),
+    );
+    if (more && next == false) _sharedQueue.clear();
   }
 
   @override
@@ -291,7 +397,9 @@ class _ScanPageState extends State<ScanPage> {
           // Its eyes move left and right while the receipt is read.
           const Mascot(size: 56, expression: MascotExpression.reading),
           const SizedBox(width: Space.m),
-          Expanded(child: Text('Reading your receipt...', style: Theme.of(context).textTheme.titleMedium)),
+          Expanded(
+              child: Text(_several ? 'Reading image $_sharedDone of $_sharedTotal...' : 'Reading your receipt...',
+                  style: Theme.of(context).textTheme.titleMedium)),
         ]),
         const SizedBox(height: Space.s),
         if (_pdfName == null) _StepRow('Reading the receipt text', done: _step > 1, active: _step == 1),

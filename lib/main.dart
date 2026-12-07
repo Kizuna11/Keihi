@@ -7,6 +7,7 @@ import 'screens/auth/login_screen.dart';
 import 'screens/home_shell.dart';
 import 'services/reminders.dart';
 import 'services/repo.dart';
+import 'services/share_intake.dart';
 import 'services/shortcuts.dart';
 import 'theme/appearance.dart';
 import 'theme/keihi_theme.dart';
@@ -17,6 +18,8 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // Home-screen shortcuts. Not awaited; a shortcut picked while logged out waits until after login.
   setUpShortcuts();
+  // Share to Keihi: images shared to open the app, and later ones. They wait for login too. Not awaited.
+  setUpShareIntake();
   runApp(const KeihiApp());
 }
 

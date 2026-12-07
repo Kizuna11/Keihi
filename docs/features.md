@@ -72,6 +72,25 @@ recurring bill suggestion, the monthly insight (`smart_card_slot.dart`).
   `AndroidManifest.xml`; core library desugaring in `app/build.gradle.kts`. (Version 23 of the plugin needs compile
   SDK 37 and a newer Android Gradle plugin, so 22.3.3 is pinned.)
 
+## Phase 2
+
+### 6. Share to Keihi
+- **Entry:** Keihi in the Android share sheet for one or more images (`ACTION_SEND` and `ACTION_SEND_MULTIPLE`,
+  `image/*`): a gallery photo, an e-wallet screenshot...
+- **How:** a small MethodChannel (`keihi/share`) in `MainActivity.kt`, no package: Android decodes the image (JPEG,
+  PNG, WebP, HEIF, turned the right way up) and saves it as a JPEG of at most 2048 px at quality 85, the same
+  limits as the gallery picker, in the app's cache folder. `services/share_intake.dart` keeps it in
+  `pendingShare` until the Scan screen takes it (`ScanPageState.scanShared`), and from there it goes through
+  exactly the "Choose from gallery" path: the privacy notice, OCR, the photo check, Gemini, the review screen.
+- **Cases:** cold start (the share opens Keihi), already open (`singleTask`, so the open app gets the share), not
+  logged in (the images wait while the login screen shows, then are read), several images ("Scan N images?",
+  then one at a time, each reviewed and saved before the next; "Image 2 of 3" on the busy screen), a file that
+  isn't an image (a friendly message; skipped in a batch with a note), and a receipt being read or reviewed (never
+  interrupted: the shared images are read after it).
+- **Field (transaction):** `source` = `'shared'` for these receipts. Older values (`'scan'`, `'manual'`, none) read as
+  before; any unknown value still reads as `'scan'`.
+- **Android setup:** two intent filters and `launchMode="singleTask"` in `AndroidManifest.xml`.
+
 ## Device-only storage
 `services/device_store.dart` keeps a small JSON file in the app's private folder for state that belongs to the
 phone, not the account: which budget alerts were already notified.

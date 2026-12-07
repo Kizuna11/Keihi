@@ -34,6 +34,8 @@ class ReviewPage extends StatefulWidget {
   final String? storeAlias; // the user's earlier correction of parsed.store, if any
   final bool usedPhotoAnyway; // the user chose "Use anyway" on the photo quality dialog
   final bool focusStore; // editing: start in the store name (long press on a row, to fix a merchant quickly)
+  /// Saved with a new receipt: 'scan', 'shared' (Share to Keihi) or 'manual'. Editing keeps the stored one.
+  final String source;
 
   const ReviewPage(
       {super.key,
@@ -42,7 +44,8 @@ class ReviewPage extends StatefulWidget {
       this.image,
       this.pdf,
       this.storeAlias,
-      this.usedPhotoAnyway = false})
+      this.usedPhotoAnyway = false,
+      this.source = 'scan'})
       : existing = null,
         notice = null,
         focusStore = false;
@@ -50,7 +53,8 @@ class ReviewPage extends StatefulWidget {
   /// Quick manual entry ("Add expense"): the same form, empty, with no AI, OCR or duplicate check.
   /// [pdf] and [notice] are set when an imported PDF couldn't be read by any AI model.
   const ReviewPage.manual({super.key, this.pdf, this.notice})
-      : parsed = null,
+      : source = 'manual',
+        parsed = null,
         existing = null,
         rawText = '',
         image = null,
@@ -59,7 +63,8 @@ class ReviewPage extends StatefulWidget {
         focusStore = false;
 
   const ReviewPage.edit(Txn this.existing, {super.key, this.focusStore = false})
-      : parsed = null,
+      : source = 'scan', // not used: the stored source is kept
+        parsed = null,
         rawText = '',
         image = null,
         pdf = null,
@@ -194,7 +199,7 @@ class _ReviewPageState extends State<ReviewPage> {
       serviceCharge: existing != null ? existing.serviceCharge : _parsed?.serviceCharge,
       discount: existing != null ? existing.discount : _parsed?.discount,
       items: _items,
-      source: existing?.source ?? (_manual ? 'manual' : 'scan'),
+      source: existing?.source ?? widget.source,
       note: _note.text.trim(),
       needsReview: _editing ? _needsReview : checkLater,
       aiFeedback: existing?.aiFeedback ?? _aiFeedback,

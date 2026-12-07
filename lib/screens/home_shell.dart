@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/relief.dart';
 import '../services/reminders.dart';
 import '../services/repo.dart';
+import '../services/share_intake.dart';
 import '../services/shortcuts.dart';
 import '../widgets/floating_nav.dart';
 import '../widgets/sheet.dart';
@@ -31,7 +32,12 @@ class _HomeShellState extends State<HomeShell> {
     Repo.txns().first.then(Reminders.instance.syncWarranties, onError: (_) {});
     // Home-screen shortcuts: one picked before login (or before this screen existed) is handled now.
     pendingShortcut.addListener(_openShortcut);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openShortcut());
+    // Share to Keihi: images shared before login (or before this screen existed) are read now.
+    pendingShare.addListener(_openShared);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openShortcut();
+      _openShared();
+    });
     // First-run intro, once per account (profile `onboardingDone`). If the profile can't be read, it is skipped.
     Repo.profile().first.then((p) {
       if (mounted && !onboardingDone(p)) showIntro(context);
@@ -41,6 +47,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     pendingShortcut.removeListener(_openShortcut);
+    pendingShare.removeListener(_openShared);
     super.dispose();
   }
 
@@ -59,6 +66,19 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  final _scan = GlobalKey<ScanPageState>();
+
+  /// Shared images go to the Scan tab. A receipt being read or reviewed is never interrupted: they wait.
+  void _openShared() {
+    final batch = pendingShare.value;
+    final scan = _scan.currentState;
+    if (batch == null || !mounted || scan == null) return;
+    pendingShare.value = null;
+    if (!scan.isBusy) Navigator.of(context).popUntil((r) => r.isFirst);
+    setState(() => _tabIndex = 1);
+    scan.scanShared(batch);
+  }
+
   int _tabIndex = 0;
 
   @override
@@ -67,7 +87,7 @@ class _HomeShellState extends State<HomeShell> {
         extendBody: true,
         body: IndexedStack(index: _tabIndex, children: [
           LedgerPage(onScan: () => setState(() => _tabIndex = 1), onProfile: () => setState(() => _tabIndex = 2)),
-          const ScanPage(),
+          ScanPage(key: _scan),
           ProfilePage(onBack: () => setState(() => _tabIndex = 0)),
         ]),
         bottomNavigationBar: FloatingNav(
