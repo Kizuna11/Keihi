@@ -1,10 +1,8 @@
 // Tests for Profile: the stats helpers (receipts this month, tax relief items this year, month total), the stats row,
-// the Light / Dark / System cards and the settings rows.
-import 'dart:ui' show Tristate;
+// and the settings rows.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keihi/models/txn.dart';
-import 'package:keihi/screens/profile/profile_sections.dart';
 import 'package:keihi/theme/keihi_theme.dart';
 import 'package:keihi/widgets/profile_stats.dart';
 import 'package:keihi/widgets/settings_row.dart';
@@ -66,11 +64,10 @@ void main() {
   });
 
   for (final b in Brightness.values) {
-    testWidgets('largest font size, ${b.name}: stats, appearance and settings rows do not overflow', (t) async {
+    testWidgets('largest font size, ${b.name}: stats and settings rows do not overflow', (t) async {
       await t.pumpWidget(_wrap(
           Column(children: [
             ProfileStatsRow(ProfileStats.of(_txns, _now)),
-            const AppearanceSection(profile: {'themeMode': 'dark'}),
             SettingsRow(icon: Icons.logout, title: 'Log out', subtitle: 'someone@example.com', onTap: () {}),
           ]),
           scale: 2,
@@ -78,34 +75,6 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
-
-  testWidgets('appearance: System, Light and Dark cards; the saved mode is selected', (t) async {
-    final handle = t.ensureSemantics();
-    await t.pumpWidget(_wrap(const AppearanceSection(profile: {'themeMode': 'dark'})));
-    expect(find.byType(ThemeModeCard), findsNWidgets(3));
-    expect(t.getSemantics(find.bySemanticsLabel('Dark')).flagsCollection.isSelected, Tristate.isTrue);
-    expect(t.getSemantics(find.bySemanticsLabel('Light')).flagsCollection.isSelected, Tristate.isFalse);
-    expect(find.bySemanticsLabel('System, use device settings'), findsOneWidget);
-    handle.dispose();
-  });
-
-  testWidgets('appearance: nothing saved means System', (t) async {
-    await t.pumpWidget(_wrap(const AppearanceSection(profile: {})));
-    final selected = t.widgetList<ThemeModeCard>(find.byType(ThemeModeCard)).where((c) => c.selected);
-    expect(selected.single.mode, ThemeMode.system);
-  });
-
-  testWidgets('a theme card is at least 48 dp and reports its tap', (t) async {
-    var taps = 0;
-    await t.pumpWidget(_wrap(SizedBox(
-        width: 110,
-        child: ThemeModeCard(mode: ThemeMode.light, accent: KeihiColors.yellow, selected: false, onTap: () => taps++))));
-    final size = t.getSize(find.byType(ThemeModeCard));
-    expect(size.width, greaterThanOrEqualTo(48));
-    expect(size.height, greaterThanOrEqualTo(48));
-    await t.tap(find.byType(ThemeModeCard));
-    expect(taps, 1);
-  });
 
   testWidgets('settings row: icon tile, title, subtitle and chevron; at least 48 dp tall', (t) async {
     var taps = 0;

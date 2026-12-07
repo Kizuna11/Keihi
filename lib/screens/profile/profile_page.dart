@@ -44,7 +44,6 @@ class _ProfilePageState extends State<ProfilePage> {
               // Debug builds only: the AI model names and their thumbs counts are for testing and the report. The
               // thumbs themselves are given on the scan review screen and saved with each receipt (aiFeedback).
               if (kDebugMode) const AiFeedbackSection(),
-              AppearanceSection(profile: p),
               AccountSection(onDeleteAccount: () => confirmDeleteAccount(context)),
             ]);
           },

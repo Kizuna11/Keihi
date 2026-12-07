@@ -22,6 +22,7 @@ import '../../widgets/sun_moon_toggle.dart';
 import '../auth/change_password_page.dart';
 import '../ledger/relief_page.dart';
 import '../onboarding/intro_page.dart';
+import 'appearance_page.dart';
 import 'edit_details_sheet.dart';
 import 'learned_stores_page.dart';
 import 'profile_sections.dart';
@@ -86,7 +87,7 @@ class SettingsView extends StatelessWidget {
             icon: Icons.palette_outlined,
             title: 'Appearance',
             subtitle: look.summary,
-            onTap: () => openPage(context, const _AppearanceInterim()),
+            onTap: () => openPage(context, const AppearancePage()),
           )),
           row(SettingsRow(
             icon: Icons.account_balance_wallet_outlined,
@@ -232,19 +233,4 @@ Future<void> confirmDeleteAccount(BuildContext context) async {
     showSnack(context,
         e.code == 'requires-recent-login' ? 'Please log out and log in again, then retry.' : e.message ?? 'Delete failed');
   }
-}
-
-/// Until the Appearance screen is rebuilt: the existing Appearance card on its own page.
-class _AppearanceInterim extends StatelessWidget {
-  const _AppearanceInterim();
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Appearance')),
-        body: StreamBuilder<Map<String, dynamic>>(
-          stream: Repo.profile(),
-          builder: (c, s) => ListView(
-              padding: const EdgeInsets.only(top: Space.m), children: [AppearanceSection(profile: s.data ?? const {})]),
-        ),
-      );
 }
