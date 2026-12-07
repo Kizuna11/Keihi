@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'app_lock.dart';
 
 /// Largest PDF accepted (Gemini gets it inline, in one request).
 const kMaxPdfBytes = 10 * 1024 * 1024;
@@ -51,7 +52,8 @@ class PdfImportException implements Exception {
 /// Lets the user pick a PDF. Null if they cancelled; throws [PdfImportException] for a file that is too large,
 /// empty, unreadable or not a PDF.
 Future<PickedPdf?> pickReceiptPdf() async {
-  final picked = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['pdf']);
+  final picked = await AppLock.instance
+      .outside(() => FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['pdf']));
   if (picked == null) return null;
   // Check the size first, so a huge file is refused before it is read into memory.
   final early = checkPdf(name: picked.name, size: picked.lengthSync() ?? await picked.length());

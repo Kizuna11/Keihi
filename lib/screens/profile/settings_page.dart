@@ -23,6 +23,7 @@ import '../ask/ask_keihi_page.dart';
 import '../auth/change_password_page.dart';
 import '../ledger/relief_page.dart';
 import '../onboarding/intro_page.dart';
+import 'app_lock_row.dart';
 import 'appearance_page.dart';
 import 'budgets_page.dart';
 import 'learned_stores_page.dart';
@@ -51,8 +52,8 @@ class SettingsPage extends StatelessWidget {
       );
 }
 
-/// The Settings screen for this data. Each row says where it goes and shows its current value. There are no
-/// Language or Security rows: Keihi has no translations and no app lock.
+/// The Settings screen for this data. Each row says where it goes and shows its current value. There is no
+/// Language row: Keihi has no translations. The app lock is a switch under Data and privacy.
 class SettingsView extends StatelessWidget {
   final Map<String, dynamic> profile;
   final List<Txn> txns;
@@ -108,7 +109,7 @@ class SettingsView extends StatelessWidget {
             onTap: () => _showCategories(context),
           )),
         ]),
-        // No Alerts section: Keihi has no reminders or notifications yet.
+        // No Alerts section: reminders are set where they belong (a receipt's warranty, Budgets).
         SettingsGroup(label: 'Data and privacy', children: [
           row(SettingsRow(
             icon: Icons.history,
@@ -128,6 +129,7 @@ class SettingsView extends StatelessWidget {
             subtitle: 'What happens to your receipt photos and details',
             onTap: () => openPage(context, const PrivacyPage()),
           )),
+          row(const AppLockRow()),
           row(SettingsRow(
             icon: Icons.waving_hand_outlined,
             title: 'Show intro again',

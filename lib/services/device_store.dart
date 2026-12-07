@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 /// last exchange rate per currency. Reads and writes never throw; a broken file is treated as empty.
 class DeviceStore {
   DeviceStore._(this._file);
-  final Future<File> Function() _file;
+  final Future<File> Function()? _file; // null: in memory only (tests)
   Map<String, dynamic>? _cache;
 
   static final instance =
@@ -16,10 +16,13 @@ class DeviceStore {
   /// A store on [file] (tests).
   factory DeviceStore.at(File file) => DeviceStore._(() async => file);
 
+  /// A store that only lives in memory (widget tests, where real file I/O can't finish).
+  factory DeviceStore.memory() => DeviceStore._(null).._cache = <String, dynamic>{};
+
   Future<Map<String, dynamic>> _read() async {
     if (_cache != null) return _cache!;
     try {
-      final f = await _file();
+      final f = await _file!();
       final m = await f.exists() ? jsonDecode(await f.readAsString()) : null;
       _cache = m is Map<String, dynamic> ? m : <String, dynamic>{};
     } catch (_) {
@@ -40,6 +43,7 @@ class DeviceStore {
     } else {
       m[key] = value;
     }
+    if (_file == null) return;
     try {
       await (await _file()).writeAsString(jsonEncode(m), flush: true);
     } catch (_) {}

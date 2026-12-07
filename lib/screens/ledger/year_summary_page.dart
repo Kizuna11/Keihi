@@ -13,6 +13,7 @@ import '../../widgets/category_style.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/large_title.dart';
 import '../../widgets/settings_group.dart';
+import '../../services/app_lock.dart';
 
 class YearSummaryPage extends StatefulWidget {
   final int year;
@@ -39,8 +40,8 @@ class _YearSummaryPageState extends State<YearSummaryPage> {
       final bytes = await reliefSummaryPdf(s, source: rules.source);
       final file = File('${(await getTemporaryDirectory()).path}/keihi-tax-relief-${s.year}.pdf');
       await file.writeAsBytes(bytes, flush: true);
-      await SharePlus.instance.share(ShareParams(
-          files: [XFile(file.path, mimeType: 'application/pdf')], subject: 'Keihi tax relief summary ${s.year}'));
+      await AppLock.instance.outside(() => SharePlus.instance.share(ShareParams(
+          files: [XFile(file.path, mimeType: 'application/pdf')], subject: 'Keihi tax relief summary ${s.year}')));
     } catch (_) {
       if (mounted) showSnack(context, "The PDF couldn't be made. Try again.");
     } finally {

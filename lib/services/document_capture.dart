@@ -2,6 +2,7 @@
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
+import 'app_lock.dart';
 
 /// Opens the document scanner for one page and returns the scanned JPEG, or null if the user cancelled.
 /// With [galleryImport] the scanner shows its gallery button, so a photo already on the phone gets the same
@@ -18,7 +19,7 @@ Future<File?> scanReceiptDocument({bool galleryImport = false}) async {
     ),
   );
   try {
-    final result = await scanner.scanDocument();
+    final result = await AppLock.instance.outside(scanner.scanDocument); // the app lock waits for the scanner
     final paths = result.images ?? const <String>[];
     return paths.isEmpty ? null : File(paths.first);
   } on PlatformException catch (e) {

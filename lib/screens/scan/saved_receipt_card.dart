@@ -5,6 +5,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../services/receipt_photos.dart';
 import '../../widgets/dialogs.dart';
+import '../../services/app_lock.dart';
 
 /// Opens a receipt photo full screen with pinch zoom.
 void viewReceiptPhoto(BuildContext context, File photo) => showDialog<void>(
@@ -26,7 +27,7 @@ class SavedReceiptCard extends StatelessWidget {
   /// A photo opens in the app; a PDF opens in the phone's PDF viewer.
   Future<void> _view(BuildContext context) async {
     if (!_isPdf) return viewReceiptPhoto(context, file);
-    final result = await OpenFilex.open(file.path, type: 'application/pdf');
+    final result = await AppLock.instance.outside(() => OpenFilex.open(file.path, type: 'application/pdf'));
     if (result.type != ResultType.done && context.mounted) {
       showSnack(context, 'No app to open PDFs was found. Use Share to send it to one.');
     }
@@ -34,8 +35,8 @@ class SavedReceiptCard extends StatelessWidget {
 
   Future<void> _share(BuildContext context) async {
     try {
-      await SharePlus.instance.share(ShareParams(
-          files: [XFile(file.path, mimeType: _isPdf ? 'application/pdf' : 'image/jpeg')], subject: 'Receipt'));
+      await AppLock.instance.outside(() => SharePlus.instance.share(ShareParams(
+          files: [XFile(file.path, mimeType: _isPdf ? 'application/pdf' : 'image/jpeg')], subject: 'Receipt')));
     } catch (e) {
       if (context.mounted) showSnack(context, 'Couldn\'t share the receipt: $e');
     }

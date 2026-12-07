@@ -8,6 +8,7 @@ import '../../theme/keihi_theme.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/soft_field.dart';
+import '../../services/app_lock.dart';
 
 /// Opens the sheet with the saved name and budget. [focusBudget] puts the cursor in the budget field (from
 /// "Budget and currency" and the Ledger's Budget tile).
@@ -158,7 +159,8 @@ void showPhotoMenu(BuildContext context, bool hasPhoto) => showKeihiSheet<void>(
 Future<void> _pickPhoto(BuildContext context, ImageSource src) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   // Small enough to keep the Firestore profile document well under its 1 MiB limit.
-  final x = await ImagePicker().pickImage(source: src, maxWidth: 256, maxHeight: 256, imageQuality: 70);
+  final x = await AppLock.instance
+      .outside(() => ImagePicker().pickImage(source: src, maxWidth: 256, maxHeight: 256, imageQuality: 70));
   if (x == null) return;
   final bytes = await x.readAsBytes();
   if (bytes.length > 300 * 1024) {

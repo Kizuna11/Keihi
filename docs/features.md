@@ -91,6 +91,22 @@ recurring bill suggestion, the monthly insight (`smart_card_slot.dart`).
   before; any unknown value still reads as `'scan'`.
 - **Android setup:** two intent filters and `launchMode="singleTask"` in `AndroidManifest.xml`.
 
+### 7. App lock
+- **Entry:** Settings > Data and privacy > **App lock** ("Require fingerprint or face to open Keihi. On this phone
+  only."), off by default. Turning it on needs a fingerprint or face set up on the phone and one successful check;
+  without one, a sheet explains how to add one and the switch stays off.
+- **How:** `services/app_lock.dart` (the `local_auth` package): fingerprint or face, with the phone's PIN, pattern
+  or password as the fallback. Locked at a cold start, and after 30 s or more in the background. The lock screen
+  (`widgets/lock_screen.dart`, the hiding mascot) covers the app from `MaterialApp.builder`; the app keeps running
+  underneath, so nothing is lost and a scan is never interrupted. Back does nothing while locked.
+- **Never locks for Keihi's own trips out:** the document scanner, the camera and gallery pickers, the PDF picker,
+  the share sheet, opening a saved PDF and the PIN screen itself run inside `AppLock.outside(...)`, so going to the
+  background for them never locks (tested in `test/app_lock_test.dart`). If the phone no longer has any PIN,
+  fingerprint or face, the lock turns itself off rather than shutting the user out.
+- **Stored:** on the phone only (`DeviceStore`, key `appLock`), never in Firestore.
+- **Android setup:** `MainActivity` extends `FlutterFragmentActivity` (needed by the fingerprint prompt) and
+  `USE_BIOMETRIC` is in `AndroidManifest.xml`.
+
 ## Device-only storage
 `services/device_store.dart` keeps a small JSON file in the app's private folder for state that belongs to the
-phone, not the account: which budget alerts were already notified.
+phone, not the account: which budget alerts were already notified, and whether the app lock is on.

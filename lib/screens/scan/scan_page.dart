@@ -25,6 +25,7 @@ import '../../widgets/sheet.dart';
 import '../../widgets/system_bars.dart';
 import 'review_page.dart';
 import 'scan_tips_card.dart';
+import '../../services/app_lock.dart';
 
 class ScanPage extends StatefulWidget {
   const ScanPage({super.key});
@@ -160,7 +161,9 @@ class ScanPageState extends State<ScanPage> {
     XFile? x;
     try {
       // 2048 px keeps small print readable for OCR while keeping the upload to Gemini small.
-      x = await ImagePicker().pickImage(source: src, maxWidth: 2048, maxHeight: 2048, imageQuality: 85);
+      // AppLock.outside: Keihi goes to the background for the picker, and must not lock for it.
+      x = await AppLock.instance
+          .outside(() => ImagePicker().pickImage(source: src, maxWidth: 2048, maxHeight: 2048, imageQuality: 85));
     } catch (e) {
       if (mounted) showSnack(context, 'Scan failed: $e');
     }
