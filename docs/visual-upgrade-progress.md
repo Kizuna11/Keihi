@@ -37,6 +37,9 @@ Phase 3
 
 - Phase 2 start (2026-12-08): analyze no issues, 648 passed, 0 failed (same as the end of phase 1).
 - After phase 2 (tag `visual-phase2`): analyze no issues, 698 passed, 0 failed (50 new tests, no existing test changed).
+- Phase 3 start: analyze no issues, 698 passed, 0 failed.
+- After phase 3 (tag `visual-phase3`): analyze no issues, 727 passed, 0 failed (29 new tests: 11 recap, 18 streaks
+  and badges; no existing test changed). Whole pass: 584 to 727, no new failures.
 
 ## Decisions
 
@@ -193,5 +196,8 @@ Phase 3
 - `lib/theme/keihi_theme.dart` still has the shadow colours as literals inside `Shadows` (tokens by design).
 - Deleting from the edit screen still uses the confirm dialog with no Undo (as before); Undo is offered on the list's
   swipe and the new TalkBack Delete action.
+- Badges celebrated are remembered per phone, so a reinstall or a second phone shows them once more (kept off
+  Firestore on purpose).
+- "Under budget" checks past months against today's monthly budget, as Keihi keeps no budget history.
 - The welcome on sign-in uses the Firebase display name; accounts created before registration saved one show
   "Welcome back" without a name.

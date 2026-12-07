@@ -312,3 +312,49 @@ their own speed and the motion follows.
   to go back to the top). Rows swipe right for Edit and left for Delete with Undo, and both are TalkBack actions.
   **Why:** the most important number never leaves the screen, and the two common row actions are one gesture away
   for everyone.
+
+## Visual upgrade, phase 3: recap, streaks and badges (branch design/visual-upgrade)
+
+### Keihi recap (`models/recap.dart`, `screens/recap/recap_page.dart`)
+- **Before:** a month could only be read as lists and charts. **After:** a full-screen story of 7 pages (intro,
+  total with the trend, top category, busiest and lightest day, top store, tax relief, closing) with segmented
+  progress, tap right or left, hold to pause and a 5 s auto-advance. A home smart card offers it in the last 3 and
+  first 7 days of a month; Profile > Insights lists past months. **Why:** a short, shareable look back that rewards
+  keeping receipts. Every number comes from Dart; the only AI line is the already cached insight, so opening a
+  recap costs no AI call. Over budget, the closing is supportive, not a telling-off.
+
+### Streaks and badges (`models/badges.dart`, `widgets/streak_badges_card.dart`)
+- **After:** a Profile card with a flame, "N-day streak" (a day without a receipt yet does not break it until it
+  ends) and six badges: First scan, 7-day streak, 30 receipts, Tax relief finder, Under budget, Store teacher.
+  Locked ones are greyed with a lock and say how to get them. A new badge gets one short moment with the happy
+  mascot. **Why:** small goals that point at the app's real habits (scan, keep going, tag tax relief, stay in
+  budget, teach stores). All of it is worked out from existing data, so nothing new is stored in Firestore; what
+  has been celebrated is remembered on the phone only.
+
+## Visual upgrade: summary and reasons
+
+### The choices behind the whole pass
+- **Three-colour rule.** Surface, ink and the accent; the accent is for the main action and the brand moments
+  only, its 16% tint for selected and tonal things, and amber/green/red only for status. The screens read calmer,
+  and colour always means something.
+- **Contrast.** Text on the coloured header is checked to 4.5:1 for every accent in light and dark (`contrast.dart`
+  picks INK or cream when a colour fails); yellow is never used as text or a thin line on white (amber `primary`
+  instead).
+- **Motion.** Short (150 to 350 ms) springs and fades that follow what is happening and never hold it up; one
+  helper set (`widgets/motion.dart`); everything shows its final state at once with reduce animations, and the
+  recap's auto-advance is off then and with a screen reader.
+- **Greetings.** Plain words about the user's own day from their own numbers, never an AI call, all strings in one
+  file so they can be reviewed and translated.
+- **Recap.** Built on the same stats as the dashboard, so the story and the Ledger always agree.
+
+### Before and after, per screen
+| Screen | Before | After |
+|---|---|---|
+| Sign in / Register | A plain form | A sliding card, staggered fields, an email tick, "Signing you in" and a welcome with the mascot |
+| Ledger (home) | "Hi, name", a total, a budget ring in one colour | A time-of-day greeting with a useful subline, a status-coloured ring with a label, a trend chip and sparkline, a compact bar when scrolled, swipe Edit / Delete, the recap card |
+| Transactions | One long list | Day headers with the day's count and total; shimmer while loading; one empty state |
+| Charts | Flat bars, a small pie | Gradient bars with a tooltip, a donut with the total inside, a sentence under each |
+| Scan | Step rows over the photo | Corner brackets, a scanning line and a check over the photo; the same step rows |
+| Receipt (edit) | Only the form | The receipt as paper above the form |
+| Profile | Header, stats, learned stores | Plus Streak and badges and Insights > Monthly recap; skeletons while loading |
+| Every screen | Accent fills on many tiles, mixed category colours | Tonal tiles, ink text buttons, one category palette with light and dark variants, bold tabular amounts |
