@@ -156,6 +156,25 @@ suggestion, the monthly insight (`smart_card_slot.dart`).
   saved rate): the relief page, year summary, PDF and Ask Keihi count RM.
 - **Export:** the year summary PDF's receipt table has a "Paid in" column ("USD 12.00 at 4.45", or "RM").
 
+### 10. Currency converter (`screens/converter/converter_page.dart`, `models/converter.dart`)
+- **Entry:** the Ledger's first quick tile, **Currency** (it replaced Budget). The budget is opened from the home
+  header instead: the budget ring and the "Budget RM ..." line open Budgets (the rest of the card still opens the
+  transactions); Settings > Budget and currency is unchanged; with no budget the header's "Set a monthly budget"
+  button stays.
+- **Screen:** From (typed, up to 2 decimals) and To (read-only, follows after 300 ms), each with a round code badge,
+  code and name; a swap button (a short overshooting turn, instant with reduce animations); the rate line ("1 USD = RM
+  4.42") with its source and date, "Last updated ..." for a cached rate, "Offline. Using the rate from <date>" when
+  the internet could not be reached, and Refresh. No rate at all: the worried mascot and "Connect to the internet to
+  get a rate" with Try again; typing never waits. The result is read aloud as "100 US dollars is 442 ringgit".
+- **Rates:** `FxService.lookup` for each side (RM is never fetched), so any pair is the cross rate through RM, with
+  the older date and "BNM" only when both sides are BNM. The picker has search, Recent (last 5), Popular and every
+  currency Keihi supports (`kCurrencies`, MYR included).
+- **Add as expense:** opens the existing Add expense sheet (`ReviewPage.manual(prefill:)`) with the foreign side
+  (From, or To when From is RM): its amount, the RM amount and the exact rate with its source and date, in the
+  existing currency fields. Nothing is saved until the user saves. Copy result and Reset are tonal.
+- **Stored:** nothing in Firestore. On the phone only: `converter:pair` (the last pair, first time USD to MYR) and
+  `converter:recent`.
+
 ## Duplicates, privacy and Teach Keihi (fix/duplicates-privacy-learned)
 
 ### Duplicate controls
@@ -201,4 +220,5 @@ imported PDFs, Google's servers, the names of tax relief items in Ask Keihi).
 ## Device-only storage
 `services/device_store.dart` keeps a small JSON file in the app's private folder for state that belongs to the
 phone, not the account: which budget alerts were already notified, whether the app lock is on, the monthly bill
-reminders, the last typed exchange rate per currency and the fetched exchange rates.
+reminders, the last typed exchange rate per currency, the fetched exchange rates and the converter's last pair
+and recent currencies.
