@@ -1,0 +1,1 @@
+Continue the visual upgrade. Read CLAUDE.md (if it exists) and docs/visual-upgrade-progress.md, check git log and git status and the current branch, and carry on with the next unticked item of the phase I was running. Do not redo finished items. Do not stop until that phase is finished and its tag is created.
