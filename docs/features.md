@@ -6,8 +6,8 @@ new is under `users/{uid}/...`, covered by the existing owner-only rule in `fire
 `GeminiService.askJson`, which runs the same model chain (`GeminiService.chain`) as scanning, so quota cooldowns are
 shared; only compact text is sent (no photos, no email, no uid).
 
-The Ledger shows at most the **Ask Keihi** bar and **one smart card**, in this order: a budget alert, (later) a
-recurring bill suggestion, the monthly insight (`smart_card_slot.dart`).
+The Ledger shows at most the **Ask Keihi** bar and **one smart card**, in this order: a budget alert, a monthly bill
+suggestion, the monthly insight (`smart_card_slot.dart`).
 
 ## Phase 1
 
@@ -107,6 +107,25 @@ recurring bill suggestion, the monthly insight (`smart_card_slot.dart`).
 - **Android setup:** `MainActivity` extends `FlutterFragmentActivity` (needed by the fingerprint prompt) and
   `USE_BIOMETRIC` is in `AndroidManifest.xml`.
 
+## Phase 3
+
+### 8. Monthly bill suggestions
+- **Rule** (`services/recurring.dart`, pure Dart): receipts grouped by `Repo.storeKey` (so "UNIFI." and "Unifi" are
+  one store); a bill is monthly when last month and the months right before it (3 or more in a row) each have a
+  receipt within 10% of last month's amount and within 5 days of its day. Not suggested when this month already
+  has a receipt within 10% of the usual amount. The card shows from 5 days before the usual day.
+- **Card:** "Looks like a monthly bill: Unifi, about RM 131.67" with **Add for this month** (Add expense filled in
+  with the store, amount, category, payment and this month's day, source `'recurring'`; nothing is saved until the
+  user saves it), **Remind me monthly** (a local notification at 9:00 on that day each month, on the 28th for the
+  29th to 31st; then "Reminder on"), **Not recurring** (with Undo), and the close button (hidden for this month).
+- **Fields:** `users/{uid}/recurringDismissed/{storeKey}` = `{notRecurring: true, at}` or `{snoozedMonth: "yyyy-MM"}`;
+  transaction `source` = `'recurring'` (counts as typed in, like Add expense). No background jobs: everything is
+  worked out when the Ledger is shown.
+- **Reminders** are kept per account on the phone (`DeviceStore` key `monthlyReminders:<uid>`), put back after
+  sign-in and cleared on logout, like warranty reminders.
+- Delete account now also removes `insights` and `recurringDismissed`.
+
 ## Device-only storage
 `services/device_store.dart` keeps a small JSON file in the app's private folder for state that belongs to the
-phone, not the account: which budget alerts were already notified, and whether the app lock is on.
+phone, not the account: which budget alerts were already notified, whether the app lock is on, and the monthly
+bill reminders.

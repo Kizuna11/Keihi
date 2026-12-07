@@ -1,16 +1,21 @@
-// Picks the Ledger's one smart card for this month (budget alert, then the monthly insight) and shows it; nothing when there is none.
+// Picks the Ledger's one smart card for this month (budget alert, then a monthly bill, then the monthly insight) and shows it; nothing when there is none.
 import 'package:flutter/material.dart';
 import '../../models/budgets.dart';
 import '../../models/month_stats.dart';
 import '../../models/txn.dart';
+import '../../services/recurring.dart';
+import '../../services/reminders.dart';
 import '../../services/repo.dart';
 import '../../utils/format.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/sheet.dart';
 import '../../widgets/smart_card.dart';
 import '../profile/budgets_page.dart';
+import '../scan/review_page.dart';
 import 'insight_card.dart';
+import 'recurring_card.dart';
 import 'transactions_page.dart';
 
 /// The card to show, if any: the fullest category budget alert of the current month.
@@ -29,16 +34,33 @@ bool showInsightCard(Map<String, dynamic>? profile, List<Txn> all, DateTime now)
     MonthStats(all, monthOf(now), now).count >= kInsightMinReceipts &&
     profile?['insightDismissed'] != monthKey(monthOf(now));
 
-class SmartCardSlot extends StatelessWidget {
+class SmartCardSlot extends StatefulWidget {
   final Map<String, dynamic>? profile;
   final List<Txn> all;
   const SmartCardSlot({super.key, required this.profile, required this.all});
 
   @override
-  Widget build(BuildContext context) {
+  State<SmartCardSlot> createState() => _SmartCardSlotState();
+}
+
+class _SmartCardSlotState extends State<SmartCardSlot> {
+  // Monthly bills closed for a month or marked "Not recurring" (users/{uid}/recurringDismissed).
+  final _dismissed = Repo.recurringDismissed();
+  String? _reminderKey;
+  Future<bool>? _reminderOn;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<Map<String, Map<String, dynamic>>>(
+        stream: _dismissed,
+        builder: (c, d) => _card(context, d.data ?? const {}),
+      );
+
+  Widget _card(BuildContext context, Map<String, Map<String, dynamic>> dismissed) {
+    final profile = widget.profile, all = widget.all;
     final now = DateTime.now();
     final alert = topBudgetAlert(profile, all, now);
     final month = monthOf(now);
+    final bill = alert == null ? recurringSuggestion(all, now, dismissed, monthKey(month)) : null;
     // In priority order; only the first that has something shows.
     final Widget card = alert != null
         ? BudgetAlertCard(
@@ -47,6 +69,8 @@ class SmartCardSlot extends StatelessWidget {
             onClose: () => Repo.dismissBudgetAlert(monthKey(now), alert.category, alert.threshold),
             onOpen: () => openPage(context, const BudgetsPage()),
           )
+        : bill != null
+            ? _recurring(context, bill, now)
         : showInsightCard(profile, all, now)
             ? InsightSmartCard(
                 key: ValueKey('insight-${monthKey(month)}'),
@@ -57,6 +81,43 @@ class SmartCardSlot extends StatelessWidget {
               )
             : const SizedBox.shrink(key: ValueKey('none'));
     return FadeSwitcher(child: card);
+  }
+
+  Widget _recurring(BuildContext context, RecurringBill bill, DateTime now) {
+    final uid = Repo.uid;
+    if (_reminderKey != bill.key) {
+      _reminderKey = bill.key;
+      _reminderOn = Reminders.instance.hasMonthly(uid, bill.key);
+    }
+    return FutureBuilder<bool>(
+      key: ValueKey('recurring-${bill.key}'),
+      future: _reminderOn,
+      builder: (c, r) => RecurringCard(
+        bill: bill,
+        reminderOn: r.data ?? false,
+        // A filled-in Add expense; nothing is saved until the user saves it.
+        onAdd: () => showKeihiSheet<void>(context,
+            tall: true, builder: (_) => ReviewPage.manual(prefill: bill.draftFor(now), source: 'recurring')),
+        onRemind: () async {
+          await Reminders.instance.askPermission();
+          await Reminders.instance.remindMonthly(uid, bill);
+          if (!mounted) return;
+          setState(() => _reminderOn = Future.value(true));
+          showSnack(this.context,
+              'Keihi will remind you on the ${ordinal(monthlyReminderDay(bill.day))} of each month.');
+        },
+        onNotRecurring: () async {
+          final hadReminder = r.data ?? false;
+          Repo.dismissRecurring(bill.key);
+          Reminders.instance.stopMonthly(uid, bill.key);
+          showSnack(context, "${bill.store} won't be suggested again", actionLabel: 'Undo', onAction: () {
+            Repo.undoDismissRecurring(bill.key);
+            if (hadReminder) Reminders.instance.remindMonthly(uid, bill);
+          });
+        },
+        onClose: () => Repo.dismissRecurring(bill.key, month: monthKey(monthOf(now))),
+      ),
+    );
   }
 }
 

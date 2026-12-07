@@ -30,6 +30,8 @@ class _HomeShellState extends State<HomeShell> {
     Repo.clearOldReceiptText();
     // Warranty reminders: this account's only (another account's are removed). Not awaited.
     Repo.txns().first.then(Reminders.instance.syncWarranties, onError: (_) {});
+    // Monthly bill reminders set on this phone for this account (logging out cleared them). Not awaited.
+    Reminders.instance.syncMonthly(Repo.uid);
     // Home-screen shortcuts: one picked before login (or before this screen existed) is handled now.
     pendingShortcut.addListener(_openShortcut);
     // Share to Keihi: images shared before login (or before this screen existed) are read now.

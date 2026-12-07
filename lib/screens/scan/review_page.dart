@@ -34,8 +34,11 @@ class ReviewPage extends StatefulWidget {
   final String? storeAlias; // the user's earlier correction of parsed.store, if any
   final bool usedPhotoAnyway; // the user chose "Use anyway" on the photo quality dialog
   final bool focusStore; // editing: start in the store name (long press on a row, to fix a merchant quickly)
-  /// Saved with a new receipt: 'scan', 'shared' (Share to Keihi) or 'manual'. Editing keeps the stored one.
+  /// Saved with a new receipt: 'scan', 'shared' (Share to Keihi), 'manual' or 'recurring'. Editing keeps the
+  /// stored one.
   final String source;
+  /// Add expense filled in from a monthly bill suggestion (store, amount, date, category, payment).
+  final Txn? prefill;
 
   const ReviewPage(
       {super.key,
@@ -47,14 +50,14 @@ class ReviewPage extends StatefulWidget {
       this.usedPhotoAnyway = false,
       this.source = 'scan'})
       : existing = null,
+        prefill = null,
         notice = null,
         focusStore = false;
 
   /// Quick manual entry ("Add expense"): the same form, empty, with no AI, OCR or duplicate check.
   /// [pdf] and [notice] are set when an imported PDF couldn't be read by any AI model.
-  const ReviewPage.manual({super.key, this.pdf, this.notice})
-      : source = 'manual',
-        parsed = null,
+  const ReviewPage.manual({super.key, this.pdf, this.notice, this.prefill, this.source = 'manual'})
+      : parsed = null,
         existing = null,
         rawText = '',
         image = null,
@@ -64,6 +67,7 @@ class ReviewPage extends StatefulWidget {
 
   const ReviewPage.edit(Txn this.existing, {super.key, this.focusStore = false})
       : source = 'scan', // not used: the stored source is kept
+        prefill = null,
         parsed = null,
         rawText = '',
         image = null,
@@ -85,12 +89,13 @@ class _ReviewPageState extends State<ReviewPage> {
   bool get _isManualEntry => _manual || (_existing?.isManual ?? false);
 
   late final _store =
-      TextEditingController(text: _existing?.store ?? widget.storeAlias ?? _parsed?.store ?? '');
-  late final _amount = TextEditingController(text: formatAmountInput(_existing?.amount ?? _parsed?.total));
+      TextEditingController(text: _existing?.store ?? widget.storeAlias ?? _parsed?.store ?? widget.prefill?.store ?? '');
+  late final _amount =
+      TextEditingController(text: formatAmountInput(_existing?.amount ?? _parsed?.total ?? widget.prefill?.amount));
   late final _note = TextEditingController(text: _existing?.note ?? '');
-  late DateTime _date = _clampDate(_existing?.date ?? _parsed?.date);
-  late String _category = _existing?.category ?? _parsed?.category ?? 'Others';
-  late String _payment = _existing?.payment ?? _parsed?.payment ?? '';
+  late DateTime _date = _clampDate(_existing?.date ?? _parsed?.date ?? widget.prefill?.date);
+  late String _category = _existing?.category ?? _parsed?.category ?? widget.prefill?.category ?? 'Others';
+  late String _payment = _existing?.payment ?? _parsed?.payment ?? widget.prefill?.payment ?? '';
   late bool _needsReview = _existing?.needsReview ?? false;
   late DateTime? _warrantyUntil = _existing?.warrantyUntil; // optional; reminders 7 days before
   String _aiFeedback = ''; // UC06 (AI feedback): 'good', 'bad' or '' (not answered); new scans only

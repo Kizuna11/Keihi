@@ -66,7 +66,7 @@ class TxnItem {
 }
 
 /// The stored values of Txn.source; anything else (or none) reads as 'scan', as before.
-const kTxnSources = {'scan', 'manual', 'shared'};
+const kTxnSources = {'scan', 'manual', 'shared', 'recurring'};
 
 class Txn {
   final String? id;
@@ -82,8 +82,9 @@ class Txn {
   final double? serviceCharge;
   final double? discount;
   final List<TxnItem> items;
-  /// How it was added: 'scan' (a receipt photo), 'manual' (Add expense) or 'shared' (a photo shared to Keihi
-  /// from another app, read like a scan). Older documents have no source and count as 'scan'.
+  /// How it was added: 'scan' (a receipt photo), 'manual' (Add expense), 'shared' (a photo shared to Keihi
+  /// from another app, read like a scan) or 'recurring' (Add expense started from a monthly bill suggestion).
+  /// Older documents have no source and count as 'scan'.
   final String source;
   final String note; // optional, typed by the user; '' if none
   /// The user saved it with "Save and check later" and hasn't marked it as checked yet. Missing = false.
@@ -114,7 +115,8 @@ class Txn {
     this.warrantyUntil,
   });
 
-  bool get isManual => source == 'manual';
+  /// Typed in, not read from a receipt: Add expense, also when started from a monthly bill suggestion.
+  bool get isManual => source == 'manual' || source == 'recurring';
 
   /// The same transaction under [newId] (after Repo.add gave it one).
   Txn withId(String newId) => Txn(

@@ -142,7 +142,12 @@ class Repo {
   /// Throws FirebaseAuthException 'requires-recent-login' if the sign-in is old.
   static Future<void> deleteAccount() async {
     final batch = _db.batch();
-    for (final d in [...(await _txns.get()).docs, ...(await _stores.get()).docs]) {
+    for (final d in [
+      ...(await _txns.get()).docs,
+      ...(await _stores.get()).docs,
+      ...(await _profile.collection('insights').get()).docs,
+      ...(await _recurringDismissed.get()).docs,
+    ]) {
       batch.delete(d.reference);
     }
     batch.delete(_profile);
@@ -187,6 +192,22 @@ class Repo {
       (await _profile.collection('insights').doc(month).get()).data();
   static Future<void> writeInsight(String month, Map<String, dynamic> m) =>
       _profile.collection('insights').doc(month).set(m);
+
+  /// Recurring bill suggestions the user closed for a month (`snoozedMonth`) or marked "Not recurring"
+  /// (`notRecurring`), at users/{uid}/recurringDismissed/{storeKey}.
+  static CollectionReference<Map<String, dynamic>> get _recurringDismissed => _profile.collection('recurringDismissed');
+
+  static Stream<Map<String, Map<String, dynamic>>> recurringDismissed() =>
+      _recurringDismissed.snapshots().map((s) => {for (final d in s.docs) d.id: d.data()});
+
+  /// [month] closes it for that month only; without it, the store is "Not recurring" for good.
+  static Future<void> dismissRecurring(String key, {String? month}) => _recurringDismissed.doc(key).set(
+      month == null ? {'notRecurring': true, 'at': FieldValue.serverTimestamp()} : {'snoozedMonth': month},
+      SetOptions(merge: true));
+
+  /// Undo of "Not recurring".
+  static Future<void> undoDismissRecurring(String key) =>
+      _recurringDismissed.doc(key).update({'notRecurring': FieldValue.delete()});
 
   /// Closes a category's budget alert for this month at [threshold] (optional `budgetAlertsDismissed`).
   static Future<void> dismissBudgetAlert(String month, String category, int threshold) => saveProfile({

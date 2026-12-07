@@ -25,6 +25,8 @@ class _FakeBackend implements NotificationBackend {
   @override
   Future<void> scheduleAt(int id, DateTime when, String title, String body) async => scheduled[id] = when;
   @override
+  Future<void> scheduleMonthly(int id, DateTime first, String title, String body) async => scheduled[id] = first;
+  @override
   Future<void> cancel(int id) async => scheduled.remove(id);
   @override
   Future<List<int>> pendingIds() async => scheduled.keys.toList();

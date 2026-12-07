@@ -1,10 +1,11 @@
-// Local notifications (flutter_local_notifications): warranty reminders 7 days before the end date, and budget alerts. Nothing leaves the phone.
+// Local notifications (flutter_local_notifications): warranty reminders 7 days before the end date, budget alerts and monthly bill reminders. Nothing leaves the phone.
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../models/budgets.dart';
 import '../models/txn.dart';
 import 'device_store.dart';
+import 'recurring.dart';
 
 /// What the app needs from the notification plugin; tests pass a fake.
 abstract class NotificationBackend {
@@ -12,24 +13,43 @@ abstract class NotificationBackend {
   Future<bool> requestPermission();
   Future<void> showNow(int id, String title, String body);
   Future<void> scheduleAt(int id, DateTime when, String title, String body);
+  /// Every month on [first]'s day of the month and time, starting at [first].
+  Future<void> scheduleMonthly(int id, DateTime first, String title, String body);
   Future<void> cancel(int id);
   Future<List<int>> pendingIds();
   Future<void> cancelAll();
 }
 
-/// Warranty reminders use ids in this range (one per receipt); budget alerts have their own range.
-const kWarrantyIdBase = 0x10000000, kBudgetIdBase = 0x20000000;
+/// Warranty reminders use ids in this range (one per receipt); budget alerts and monthly bills have their own.
+const kWarrantyIdBase = 0x10000000, kBudgetIdBase = 0x20000000, kMonthlyIdBase = 0x30000000;
 
-/// A stable id for a receipt's reminder (FNV-1a of its Firestore id, in the warranty range).
-int warrantyIdOf(String txnId) {
+int _fnv(String s) {
   var h = 0x811c9dc5;
-  for (final c in txnId.codeUnits) {
+  for (final c in s.codeUnits) {
     h = ((h ^ c) * 0x01000193) & 0xFFFFFFFF;
   }
-  return kWarrantyIdBase | (h & 0x0FFFFFFF);
+  return h & 0x0FFFFFFF;
 }
 
+/// A stable id for a receipt's reminder (FNV-1a of its Firestore id, in the warranty range).
+int warrantyIdOf(String txnId) => kWarrantyIdBase | _fnv(txnId);
+
 bool isWarrantyId(int id) => id & 0xF0000000 == kWarrantyIdBase;
+
+/// A stable id for a store's monthly bill reminder.
+int monthlyIdOf(String storeKey) => kMonthlyIdBase | _fnv(storeKey);
+
+bool isMonthlyId(int id) => id & 0xF0000000 == kMonthlyIdBase;
+
+/// The reminder's day: a bill on the 29th to 31st is reminded on the 28th, so it comes every month.
+int monthlyReminderDay(int day) => day.clamp(1, 28);
+
+/// The first monthly reminder: 9:00 on that day of this month, or of next month when that has passed.
+DateTime monthlyReminderStart(int day, DateTime now) {
+  final d = monthlyReminderDay(day);
+  final at = DateTime(now.year, now.month, d, 9);
+  return at.isAfter(now) ? at : DateTime(now.year, now.month + 1, d, 9);
+}
 
 /// 9:00 in the morning, 7 days before the warranty ends. Null when that time has passed.
 DateTime? warrantyReminderTime(DateTime until, DateTime now) {
@@ -105,6 +125,58 @@ class Reminders {
     } catch (_) {}
   }
 
+  static String _monthlyKey(String uid) => 'monthlyReminders:$uid';
+
+  Future<Map<String, dynamic>> _monthly(String uid) async =>
+      Map.of(await _store.get<Map<String, dynamic>>(_monthlyKey(uid)) ?? const {});
+
+  /// True when this account has a monthly reminder for the store on this phone.
+  Future<bool> hasMonthly(String uid, String storeKey) async => (await _monthly(uid)).containsKey(storeKey);
+
+  /// "Remind me monthly" on a recurring bill: on its day each month, on this phone (kept per account).
+  Future<void> remindMonthly(String uid, RecurringBill b, {DateTime? now}) async {
+    final all = await _monthly(uid)..[b.key] = {'store': b.store, 'amount': b.amount, 'day': b.day};
+    await _store.set(_monthlyKey(uid), all);
+    await _scheduleMonthly(b.key, b.store, b.amount, b.day, now ?? DateTime.now());
+  }
+
+  Future<void> stopMonthly(String uid, String storeKey) async {
+    final all = await _monthly(uid)..remove(storeKey);
+    await _store.set(_monthlyKey(uid), all.isEmpty ? null : all);
+    await _init();
+    try {
+      await _backend.cancel(monthlyIdOf(storeKey));
+    } catch (_) {}
+  }
+
+  /// After sign-in: this account's monthly reminders are put back (logging out cleared them all), others go.
+  Future<void> syncMonthly(String uid, {DateTime? now}) async {
+    final all = await _monthly(uid);
+    await _init();
+    try {
+      final keep = {for (final k in all.keys) monthlyIdOf(k)};
+      for (final id in await _backend.pendingIds()) {
+        if (isMonthlyId(id) && !keep.contains(id)) await _backend.cancel(id);
+      }
+    } catch (_) {}
+    for (final MapEntry(:key, :value) in all.entries) {
+      if (value is! Map) continue;
+      await _scheduleMonthly(key, '${value['store'] ?? ''}', ((value['amount'] as num?) ?? 0).toDouble(),
+          ((value['day'] as num?) ?? 1).toInt(), now ?? DateTime.now());
+    }
+  }
+
+  Future<void> _scheduleMonthly(String key, String store, double amount, int day, DateTime now) async {
+    await _init();
+    try {
+      await _backend.cancel(monthlyIdOf(key));
+      await _backend.scheduleMonthly(monthlyIdOf(key), monthlyReminderStart(day, now), 'Monthly bill: $store',
+          'About RM ${amount.toStringAsFixed(2)} is usually paid around now. Add it in Keihi once it is paid.');
+    } catch (e) {
+      debugPrint('Monthly reminder: $e');
+    }
+  }
+
   /// A budget alert as a notification, once per account, month, category and threshold on this phone.
   Future<void> budgetAlert(String uid, DateTime month, BudgetAlert a) async {
     final key = 'budgetNotified:$uid:${monthKey(month)}:${a.category}:${a.threshold}';
@@ -123,7 +195,7 @@ class PluginBackend implements NotificationBackend {
   final _plugin = FlutterLocalNotificationsPlugin();
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails('reminders', 'Reminders',
-        channelDescription: 'Warranty and return reminders, and budget alerts', importance: Importance.defaultImportance),
+        channelDescription: 'Warranty and return reminders, budget alerts and monthly bills', importance: Importance.defaultImportance),
   );
 
   @override
@@ -151,6 +223,18 @@ class PluginBackend implements NotificationBackend {
         notificationDetails: _details,
         // Inexact: no exact-alarm permission needed; a reminder a few minutes late is fine.
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+
+  @override
+  Future<void> scheduleMonthly(int id, DateTime first, String title, String body) => _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: tz.TZDateTime.from(first.toUtc(), tz.UTC),
+        notificationDetails: _details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        // Repeats on the same day of the month and time (in UTC: for Malaysia, 9:00 is 01:00 the same day).
+        matchDateTimeComponents: DateTimeComponents.dayOfMonthAndTime,
       );
 
   @override
