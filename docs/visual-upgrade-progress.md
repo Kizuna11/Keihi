@@ -18,7 +18,7 @@ Phase 2: screens and flows
 - [x] 8 Receipt-paper detail
 - [x] 9 Chart restyle
 - [x] 10 Empty and loading states
-- [ ] 11 Scan viewfinder
+- [x] 11 Scan viewfinder
 - [ ] 12 Sign-in and sign-up animation
 - [ ] 13 Greetings
 - [ ] 14 Collapsing home header and swipe actions
@@ -109,6 +109,12 @@ Phase 3
   stores empty state has no button: that page can't switch to the Scan tab, and "Scan and save a receipt" is in
   the line. Switches use the existing FadeSwitcher (an AnimatedSwitcher, instant with reduce animations).
   The Ask Keihi sending state keeps its mascot and line, with a shimmering answer under it.
+- Item 11: Keihi captures with the system document scanner, camera or gallery, so the effect is on the
+  processing screen over the captured photo (`lib/widgets/scan_viewfinder.dart`): accent corner brackets with a
+  dark edge (visible on light paper and dark tables) that draw in, a scanning line with a soft glow while the text
+  is read and the AI runs (steps 1 and 2), and a check that pops in at step 3 ("Checking the numbers"), just
+  before the review opens. The review page is pushed as before; nothing waits for the animation. A PDF has no
+  photo, so it keeps its file tile. Capture, picking and the pipeline are unchanged.
 
 ## Hard-coded colours not replaced
 

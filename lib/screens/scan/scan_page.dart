@@ -19,6 +19,7 @@ import '../../theme/keihi_theme.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/floating_nav.dart';
 import '../../widgets/mascot.dart';
+import '../../widgets/scan_viewfinder.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/privacy_notice.dart';
 import '../../widgets/sheet.dart';
@@ -391,7 +392,12 @@ class ScanPageState extends State<ScanPage> {
         if (_image != null)
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.file(_image!, height: 280, fit: BoxFit.cover),
+            // Brackets and a scanning line over the captured photo while it is read; a check once the AI has answered.
+            child: ScanViewfinder(
+              scanning: _step == 1 || _step == 2,
+              done: _step == 3,
+              child: Image.file(_image!, height: 280, width: double.infinity, fit: BoxFit.cover),
+            ),
           ),
         if (_pdfName case final name?)
           ListTile(leading: const Icon(Icons.picture_as_pdf_outlined, size: 40), title: Text(name)),
