@@ -98,22 +98,25 @@ class _ReviewPageState extends State<ReviewPage> {
       TextEditingController(text: _existing?.store ?? widget.storeAlias ?? _parsed?.store ?? widget.prefill?.store ?? '');
   late final _amount = TextEditingController(
       // Another currency: empty until the rate is in (then it follows the amount on the receipt and the rate).
-      text: formatAmountInput(_existing?.amount ?? (_foreign ? null : _parsed?.total ?? widget.prefill?.amount)));
+      text: formatAmountInput(_existing?.amount ??
+          (_foreign ? (widget.prefill?.isForeign == true ? widget.prefill!.amount : null) : _parsed?.total ?? widget.prefill?.amount)));
 
   // Another currency: the receipt's currency, its amount and the rate; the Total (RM) follows them, and typing
   // the Total instead works out the rate (see ForeignAmounts).
-  late String _currency = _existing?.currency ?? _parsed?.currency ?? kHomeCurrency;
+  // A saved receipt, or a draft in another currency (from the converter), brings its currency, amount and rate.
+  Txn? get _fxSeed => _existing ?? (widget.prefill?.isForeign == true ? widget.prefill : null);
+  late String _currency = _fxSeed?.currency ?? _parsed?.currency ?? kHomeCurrency;
   bool get _foreign => isForeign(_currency);
   late final _original = TextEditingController(
-      text: formatAmountInput(_existing?.originalAmount ?? (_foreign ? _parsed?.total : null)));
-  late final _rate = TextEditingController(text: _existing?.fxRate != null ? formatRate(_existing!.fxRate!) : '');
+      text: formatAmountInput(_fxSeed?.originalAmount ?? (_foreign ? _parsed?.total : null)));
+  late final _rate = TextEditingController(text: _fxSeed?.fxRate != null ? formatRate(_fxSeed!.fxRate!) : '');
   late final _fx = ForeignAmounts(
       original: _original,
       rate: _rate,
       ringgit: _amount,
-      source: _existing?.fxRate != null ? _existing!.fxRateSource : '',
-      rateDate: _existing?.fxRateDate,
-      savedRate: _existing?.isForeign == true ? _existing!.fxRate : null);
+      source: _fxSeed?.fxRate != null ? _fxSeed!.fxRateSource : '',
+      rateDate: _fxSeed?.fxRateDate,
+      savedRate: _fxSeed?.isForeign == true ? _fxSeed!.fxRate : null);
   bool _rateLoading = false, _rateMissing = false, _filledLastTyped = false;
   int _rateRequest = 0; // only the newest request may fill the rate
   double? get _ringgit => _fx.ringgitValue;

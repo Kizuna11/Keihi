@@ -157,7 +157,13 @@ void main() {
   });
 
   test('no tile repeats a control already on the Ledger ("See all" opens the transactions)', () {
-    expect([for (final a in ledgerQuickActions) a.$3], ['Budget', 'Add expense', 'Tax relief', 'Export']);
+    expect([for (final a in ledgerQuickActions) a.$3], ['Currency', 'Add expense', 'Tax relief', 'Export']);
+    expect([for (final a in ledgerQuickActions) a.$1], [
+      LedgerDestination.currency,
+      LedgerDestination.addExpense,
+      LedgerDestination.taxRelief,
+      LedgerDestination.export,
+    ], reason: 'four different places; the budget opens from the ring and the Budget line');
     expect(LedgerDestination.values.map((d) => d.name), isNot(contains('transactions')));
   });
 }

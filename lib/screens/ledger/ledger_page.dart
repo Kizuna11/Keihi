@@ -25,6 +25,8 @@ import '../../widgets/stat_card.dart';
 import '../../widgets/system_bars.dart';
 import '../../widgets/transaction_tile.dart';
 import '../ask/ask_keihi_page.dart';
+import '../converter/converter_page.dart';
+import '../profile/budgets_page.dart';
 import '../profile/edit_details_sheet.dart';
 import '../scan/review_page.dart';
 import 'relief_page.dart';
@@ -133,6 +135,7 @@ class _LedgerPageState extends State<LedgerPage> {
                           budget: budget,
                           trend: MonthTrend.of(all, _month, now),
                           onSetBudget: () => showEditDetails(context, focusBudget: true),
+                          onBudget: () => openPage(context, const BudgetsPage()),
                           onTap: seeAll),
                     ]),
                     // The rest sits on a rounded sheet that overlaps the header.
@@ -146,7 +149,7 @@ class _LedgerPageState extends State<LedgerPage> {
                         QuickActions([
                           for (final (to, icon, label) in ledgerQuickActions)
                             QuickAction(icon, label, switch (to) {
-                              LedgerDestination.budget => () => showEditDetails(context, focusBudget: true),
+                              LedgerDestination.currency => () => openPage(context, const ConverterPage()),
                               LedgerDestination.addExpense => () => _addExpense(context),
                               LedgerDestination.taxRelief => () => openPage(context, ReliefPage(year: _month.year)),
                               LedgerDestination.export => () => openPage(context, YearSummaryPage(year: _month.year)),

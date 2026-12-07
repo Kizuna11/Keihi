@@ -14,10 +14,13 @@ class BudgetCard extends StatelessWidget {
   final double budget;
   final VoidCallback onSetBudget, onTap;
 
+  /// The ring and the "Budget RM ..." line open the budgets screen (the rest of the card opens the transactions).
+  final VoidCallback? onBudget;
+
   /// Against the same days of last month; null hides the chip (nothing last month).
   final MonthTrend? trend;
   const BudgetCard(
-      {super.key, required this.st, required this.budget, required this.onSetBudget, required this.onTap, this.trend});
+      {super.key, required this.st, required this.budget, required this.onSetBudget, required this.onTap, this.trend, this.onBudget});
 
   @override
   Widget build(BuildContext context) {
@@ -63,11 +66,14 @@ class BudgetCard extends StatelessWidget {
             ),
             if (budget > 0) ...[
               const SizedBox(width: Space.m),
-              BudgetRing(
-                  spent: spent,
-                  budget: budget,
-                  color: BudgetStatus.of(spent, budget).color(context, normal: brand.heroNumber),
-                  onHero: onHero),
+              _OpensBudgets(
+                onTap: onBudget,
+                child: BudgetRing(
+                    spent: spent,
+                    budget: budget,
+                    color: BudgetStatus.of(spent, budget).color(context, normal: brand.heroNumber),
+                    onHero: onHero),
+              ),
             ],
           ]),
           const SizedBox(height: Space.m),
@@ -80,7 +86,16 @@ class BudgetCard extends StatelessWidget {
                       style: money(tt.bodyMedium)?.copyWith(color: onHero, fontWeight: FontWeight.w700)),
                 ),
               ]),
-              Text('Budget ${formatMoney(budget)}', style: money(tt.bodyMedium)?.copyWith(color: muted)),
+              _OpensBudgets(
+                onTap: onBudget,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(child: Text('Budget ${formatMoney(budget)}', style: money(tt.bodyMedium)?.copyWith(color: muted))),
+                    if (onBudget != null) Icon(Icons.chevron_right, size: 18, color: muted),
+                  ]),
+                ),
+              ),
             ]),
           ] else
             OutlinedButton.icon(
@@ -155,6 +170,27 @@ class BudgetRing extends StatelessWidget {
               textAlign: TextAlign.center, style: tt.labelMedium?.copyWith(color: onHero, fontWeight: FontWeight.w700)),
         ),
       ]),
+    );
+  }
+}
+
+/// A part of the card that opens the budgets screen, read as "Open budgets" after its own label.
+class _OpensBudgets extends StatelessWidget {
+  final VoidCallback? onTap;
+  final Widget child;
+  const _OpensBudgets({required this.onTap, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (onTap == null) return child;
+    return Semantics(
+      button: true,
+      hint: 'Opens budgets',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: Radii.small,
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: Space.xs), child: child),
+      ),
     );
   }
 }
