@@ -16,7 +16,7 @@ Phase 1: colour and systems
 
 Phase 2: screens and flows
 - [x] 8 Receipt-paper detail
-- [ ] 9 Chart restyle
+- [x] 9 Chart restyle
 - [ ] 10 Empty and loading states
 - [ ] 11 Scan viewfinder
 - [ ] 12 Sign-in and sign-up animation
@@ -95,6 +95,11 @@ Phase 3
   Undo is on the list's swipe, as before. Item prices on another currency's receipt are in that currency (as
   saved), the TOTAL line is RM. Paper: white on the off-white page, `surfaceContainerHigh` in dark mode.
   `PhysicalShape` with the zigzag clipper gives the shadow along the torn edges.
+- Item 9: the bars use the accent as a soft gradient (60% to 20% towards the surface), the highlighted or tapped day
+  a solid `primary` gradient (amber with yellow, so it is visible on white). The tap-to-show tooltip was already
+  there; it now has rounded corners, a margin and stays inside the chart. The donut has the month total inside,
+  starts at 12 o'clock and has a colour key per legend row; at large text the legend moves under the donut. Both
+  cards end with a plain-language summary; with no data they show only that line. Data and maths unchanged.
 
 ## Hard-coded colours not replaced
 
