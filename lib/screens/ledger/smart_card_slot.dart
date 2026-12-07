@@ -1,0 +1,75 @@
+// Picks the Ledger's one smart card for this month (budget alert first) and shows it; nothing when there is none.
+import 'package:flutter/material.dart';
+import '../../models/budgets.dart';
+import '../../models/month_stats.dart';
+import '../../models/txn.dart';
+import '../../services/repo.dart';
+import '../../utils/format.dart';
+import '../../widgets/dialogs.dart';
+import '../../widgets/mascot.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/smart_card.dart';
+import '../profile/budgets_page.dart';
+
+/// The card to show, if any: the fullest category budget alert of the current month.
+BudgetAlert? topBudgetAlert(Map<String, dynamic>? profile, List<Txn> all, DateTime now) {
+  final st = MonthStats(all, monthOf(now), now);
+  final alerts = budgetAlerts(
+      budgets: categoryBudgetsOf(profile), spent: st.byCat, dismissed: dismissedAlerts(profile, monthOf(now)));
+  return alerts.isEmpty ? null : alerts.first;
+}
+
+class SmartCardSlot extends StatelessWidget {
+  final Map<String, dynamic>? profile;
+  final List<Txn> all;
+  const SmartCardSlot({super.key, required this.profile, required this.all});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final alert = topBudgetAlert(profile, all, now);
+    return FadeSwitcher(
+      child: alert == null
+          ? const SizedBox.shrink(key: ValueKey('none'))
+          : BudgetAlertCard(
+              key: ValueKey('budget-${alert.category}-${alert.threshold}'),
+              alert: alert,
+              onClose: () => Repo.dismissBudgetAlert(monthKey(now), alert.category, alert.threshold),
+              onOpen: () => openPage(context, const BudgetsPage()),
+            ),
+    );
+  }
+}
+
+/// "Food budget: 85% used" with this month's numbers and a bar.
+class BudgetAlertCard extends StatelessWidget {
+  final BudgetAlert alert;
+  final VoidCallback onClose, onOpen;
+  const BudgetAlertCard({super.key, required this.alert, required this.onClose, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final over = alert.threshold >= 100;
+    return SmartCard(
+      mood: over ? MascotExpression.worried : MascotExpression.idle,
+      title: over ? '${alert.category} budget used up' : '${alert.category} budget: ${alert.percent}% used',
+      body: '${formatMoney(alert.spent)} of ${formatMoney(alert.limit)} this month'
+          '${over ? ', ${formatMoney(alert.spent - alert.limit)} over' : ''}.',
+      extra: ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: LinearProgressIndicator(
+          value: (alert.spent / alert.limit).clamp(0, 1).toDouble(),
+          minHeight: 6,
+          color: over ? cs.error : cs.primary,
+          backgroundColor: cs.surface.withValues(alpha: 0.6),
+        ),
+      ),
+      onClose: onClose,
+      actions: [
+        TextButton(onPressed: onClose, child: const Text('Got it')),
+        FilledButton.tonal(onPressed: onOpen, child: const Text('Budgets')),
+      ],
+    );
+  }
+}

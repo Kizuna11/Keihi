@@ -26,6 +26,7 @@ import '../../widgets/transaction_tile.dart';
 import '../profile/edit_details_sheet.dart';
 import '../scan/review_page.dart';
 import 'relief_page.dart';
+import 'smart_card_slot.dart';
 import 'transactions_page.dart';
 
 class LedgerPage extends StatefulWidget {
@@ -98,6 +99,8 @@ class _LedgerPageState extends State<LedgerPage> {
                     Transform.translate(
                       offset: Offset(0, -Radii.l),
                       child: _Sheet(children: [
+                        // At most one smart card (budget alert first); nothing when there is none.
+                        SmartCardSlot(profile: p.data, all: all),
                         // Shortcuts to four different existing places (Scan is in the navigation already).
                         QuickActions([
                           for (final (to, icon, label) in ledgerQuickActions)

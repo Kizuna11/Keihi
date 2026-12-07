@@ -171,6 +171,19 @@ class Repo {
   static Stream<Map<String, dynamic>> profile() => _profile.snapshots().map((d) => d.data() ?? {});
   static Future<void> saveProfile(Map<String, dynamic> m) => _profile.set(m, SetOptions(merge: true));
 
+  /// Category budgets (optional `categoryBudgets`, category -> RM) and the overall `monthlyBudget`. The map is
+  /// replaced as a whole (mergeFields), so a budget that was cleared is really removed.
+  static Future<void> saveBudgets(double monthly, Map<String, double> byCategory) => _profile.set(
+      {'monthlyBudget': monthly, 'categoryBudgets': byCategory},
+      SetOptions(mergeFields: ['monthlyBudget', 'categoryBudgets']));
+
+  /// Closes a category's budget alert for this month at [threshold] (optional `budgetAlertsDismissed`).
+  static Future<void> dismissBudgetAlert(String month, String category, int threshold) => saveProfile({
+        'budgetAlertsDismissed': {
+          month: {category: threshold}
+        }
+      });
+
   /// Privacy: removes the receipt OCR text that older versions saved on each transaction. Runs once per account
   /// (profile `rawTextCleared`); errors are ignored, so it is simply tried again next time.
   static Future<void> clearOldReceiptText() async {

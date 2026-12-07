@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import '../../memory/store_memory.dart';
+import '../../models/budgets.dart';
 import '../../models/txn.dart';
 import '../../services/ai_feedback.dart';
 import '../../services/gemini_service.dart' show kGeminiModels;
@@ -22,7 +23,7 @@ import '../auth/change_password_page.dart';
 import '../ledger/relief_page.dart';
 import '../onboarding/intro_page.dart';
 import 'appearance_page.dart';
-import 'edit_details_sheet.dart';
+import 'budgets_page.dart';
 import 'learned_stores_page.dart';
 import 'privacy_page.dart';
 import 'profile_sections.dart';
@@ -92,8 +93,12 @@ class SettingsView extends StatelessWidget {
           row(SettingsRow(
             icon: Icons.account_balance_wallet_outlined,
             title: 'Budget and currency',
-            subtitle: budget > 0 ? '${formatMoney(budget)} a month · Ringgit (RM)' : 'No monthly budget · Ringgit (RM)',
-            onTap: () => showEditDetails(context, focusBudget: true),
+            subtitle: [
+              budget > 0 ? '${formatMoney(budget)} a month' : 'No monthly budget',
+              if (categoryBudgetsOf(profile).isNotEmpty) plural(categoryBudgetsOf(profile).length, 'category budget'),
+              'Ringgit (RM)',
+            ].join(' · '),
+            onTap: () => openPage(context, const BudgetsPage()),
           )),
           row(SettingsRow(
             icon: Icons.category_outlined,
