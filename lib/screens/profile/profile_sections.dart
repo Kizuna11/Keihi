@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/constants.dart';
 import '../../services/ai_feedback.dart';
 import '../../services/repo.dart';
+import '../../models/budget_status.dart';
 import '../../theme/keihi_theme.dart';
 import '../../widgets/budget_card.dart';
 import '../../widgets/category_style.dart';
@@ -34,7 +35,6 @@ class ProfileHeader extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final pct = BudgetRing.percent(spent, budget);
-    final over = budget > 0 && spent > budget;
     final handle = handleOf(email);
     return Semantics(
       button: true,
@@ -63,7 +63,7 @@ class ProfileHeader extends StatelessWidget {
                       strokeWidth: 3,
                       strokeCap: StrokeCap.round,
                       backgroundColor: cs.outlineVariant.withValues(alpha: 0.6),
-                      color: over ? cs.error : cs.primary,
+                      color: BudgetStatus.of(spent, budget).color(c, normal: cs.primary),
                     ),
                   ),
                 Center(child: _Avatar(profile: profile, name: name)),

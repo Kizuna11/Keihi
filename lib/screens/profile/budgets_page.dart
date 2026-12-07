@@ -5,6 +5,7 @@ import '../../models/month_stats.dart';
 import '../../models/txn.dart';
 import '../../services/reminders.dart';
 import '../../services/repo.dart';
+import '../../models/budget_status.dart';
 import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
@@ -181,7 +182,7 @@ class _BudgetField extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: (spent / limit).clamp(0, 1).toDouble(),
                     minHeight: 8,
-                    color: over ? cs.error : (spent >= limit * 0.8 ? cs.tertiary : cs.primary),
+                    color: BudgetStatus.of(spent, limit).color(context, normal: cs.primary),
                   ),
                 ),
               const SizedBox(height: Space.xs),

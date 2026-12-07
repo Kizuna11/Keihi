@@ -8,7 +8,7 @@ If a session is interrupted, read this file first and continue with the next unt
 Phase 1: colour and systems
 - [x] 1 Three-colour system
 - [x] 2 Category colour system
-- [ ] 3 Smarter budget ring
+- [x] 3 Smarter budget ring
 - [ ] 4 Trend on the total
 - [ ] 5 Day grouping
 - [ ] 6 Header contrast
@@ -57,6 +57,11 @@ Phase 3
   sat too close to the amber/yellow accent, and the old violet Shopping was one of the stray purples).
 - Item 2: Ask Keihi answers are plain text with no category drawing, so there was nothing to colour there.
 - Item 2: category budget bars keep a status colour for the bar (item 3); the category is shown by its icon.
+- Item 3: four states, not three: between 85% and 100% the ring is red but the budget is not over yet, so it says
+  "Almost at limit"; "Over budget" is only shown when more is spent than the budget. Below 60% the ring keeps the
+  header's brand colour (the total's colour). The status line sits under the ring, and the ring's Semantics label
+  is "Budget used: N%. <status>". The same thresholds colour the category budget bars (Budgets page), the
+  budget alert card's bar and the Profile ring (which used 80% before). `lib/models/budget_status.dart`.
 
 ## Hard-coded colours not replaced
 

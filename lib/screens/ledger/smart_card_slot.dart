@@ -1,5 +1,6 @@
 // Picks the Ledger's one smart card for this month (budget alert, then a monthly bill, then the monthly insight) and shows it; nothing when there is none.
 import 'package:flutter/material.dart';
+import '../../models/budget_status.dart';
 import '../../models/budgets.dart';
 import '../../models/month_stats.dart';
 import '../../models/txn.dart';
@@ -141,7 +142,7 @@ class BudgetAlertCard extends StatelessWidget {
         child: LinearProgressIndicator(
           value: (alert.spent / alert.limit).clamp(0, 1).toDouble(),
           minHeight: 6,
-          color: over ? cs.error : cs.primary,
+          color: BudgetStatus.of(alert.spent, alert.limit).color(context, normal: cs.primary),
           backgroundColor: cs.surface.withValues(alpha: 0.6),
         ),
       ),

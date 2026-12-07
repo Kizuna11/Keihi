@@ -1,5 +1,6 @@
 // The month's total spent (counting up) and a ring for the monthly budget, shown in the Ledger's header (on the brand gradient).
 import 'package:flutter/material.dart';
+import '../models/budget_status.dart';
 import '../models/month_stats.dart';
 import '../theme/keihi_theme.dart';
 import '../utils/format.dart';
@@ -15,7 +16,6 @@ class BudgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final brand = context.brand;
     final spent = st.total;
@@ -55,7 +55,11 @@ class BudgetCard extends StatelessWidget {
             ),
             if (budget > 0) ...[
               const SizedBox(width: Space.m),
-              BudgetRing(spent: spent, budget: budget, color: over ? cs.error : brand.heroNumber, onHero: onHero),
+              BudgetRing(
+                  spent: spent,
+                  budget: budget,
+                  color: BudgetStatus.of(spent, budget).color(context, normal: brand.heroNumber),
+                  onHero: onHero),
             ],
           ]),
           const SizedBox(height: Space.m),
@@ -83,8 +87,9 @@ class BudgetCard extends StatelessWidget {
   }
 }
 
-/// How much of the budget is used: a ring that fills as the month goes on (full, in the error colour, when over),
-/// with the percentage inside.
+/// How much of the budget is used: a ring that fills as the month goes on, with the percentage inside and a short
+/// status below ("On track", "Getting close", "Almost at limit", "Over budget"). [color] is the status colour
+/// (BudgetStatus.color); a change of status fades the ring to its new colour.
 class BudgetRing extends StatelessWidget {
   final double spent, budget;
   final Color color, onHero;
@@ -99,13 +104,15 @@ class BudgetRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final fraction = budget <= 0 ? 0.0 : (spent / budget).clamp(0, 1).toDouble();
     final pct = percent(spent, budget);
+    final status = BudgetStatus.of(spent, budget);
     final tt = Theme.of(context).textTheme;
     return Semantics(
-      label: 'Budget used: $pct%',
+      label: 'Budget used: $pct%. ${status.label}',
       excludeSemantics: true,
-      child: SizedBox.square(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox.square(
         dimension: size,
-        child: TweenAnimationBuilder<double>(
+        child: StatusColorBuilder(color: color, builder: (context, ringColor) => TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: fraction),
           duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : CountUpMoney.duration,
           curve: Motion.curve,
@@ -115,7 +122,7 @@ class BudgetRing extends StatelessWidget {
               strokeWidth: 9,
               strokeCap: StrokeCap.round,
               backgroundColor: onHero.withValues(alpha: 0.18),
-              color: color,
+              color: ringColor,
             ),
             Center(
               child: Padding(
@@ -130,8 +137,16 @@ class BudgetRing extends StatelessWidget {
               ),
             ),
           ]),
+        )),
         ),
-      ),
+        const SizedBox(height: Space.xs),
+        // The status in words, so colour is never the only cue. INK-based text on the header (see heroText).
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: size + Space.l),
+          child: Text(status.label,
+              textAlign: TextAlign.center, style: tt.labelMedium?.copyWith(color: onHero, fontWeight: FontWeight.w700)),
+        ),
+      ]),
     );
   }
 }
