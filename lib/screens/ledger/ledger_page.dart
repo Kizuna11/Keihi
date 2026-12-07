@@ -23,6 +23,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/system_bars.dart';
 import '../../widgets/transaction_tile.dart';
+import '../profile/edit_details_sheet.dart';
 import '../scan/review_page.dart';
 import 'relief_page.dart';
 import 'transactions_page.dart';
@@ -87,7 +88,11 @@ class _LedgerPageState extends State<LedgerPage> {
                           month: _month,
                           onChanged: (m) => setState(() => _month = m!),
                           foreground: context.brand.onHero),
-                      BudgetCard(st: st, budget: budget, onSetBudget: widget.onProfile, onTap: seeAll),
+                      BudgetCard(
+                          st: st,
+                          budget: budget,
+                          onSetBudget: () => showEditDetails(context, focusBudget: true),
+                          onTap: seeAll),
                     ]),
                     // The rest sits on a rounded sheet that overlaps the header.
                     Transform.translate(
@@ -97,7 +102,7 @@ class _LedgerPageState extends State<LedgerPage> {
                         QuickActions([
                           for (final (to, icon, label) in ledgerQuickActions)
                             QuickAction(icon, label, switch (to) {
-                              LedgerDestination.budget => widget.onProfile,
+                              LedgerDestination.budget => () => showEditDetails(context, focusBudget: true),
                               LedgerDestination.addExpense => () => _addExpense(context),
                               LedgerDestination.taxRelief => () => openPage(context, ReliefPage(year: _month.year)),
                               LedgerDestination.transactions => seeAll,

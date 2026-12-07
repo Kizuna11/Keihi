@@ -5,7 +5,7 @@ import 'motion.dart';
 
 /// Where the Ledger's quick tiles go. Four different places, and not the Scan tab, which is in the navigation.
 enum LedgerDestination {
-  budget, // Profile, where the monthly budget is set (Details)
+  budget, // the Edit details sheet, with the cursor in the monthly budget
   addExpense, // the Add expense sheet
   taxRelief, // the Tax relief page
   transactions, // the Transactions page

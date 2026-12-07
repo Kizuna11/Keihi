@@ -16,7 +16,6 @@ import '../../widgets/profile_stats.dart';
 import '../../widgets/quick_actions.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/settings_row.dart';
-import '../../widgets/soft_field.dart';
 import '../auth/change_password_page.dart';
 import '../ledger/relief_page.dart';
 import '../onboarding/intro_page.dart';
@@ -35,7 +34,7 @@ class PhotoHeader extends StatelessWidget {
       Center(
         child: Semantics(
           button: true,
-          label: 'Change profile photo',
+          label: 'Edit details',
           child: GestureDetector(
             onTap: onTap,
             child: Stack(children: [
@@ -90,40 +89,6 @@ class ProfileQuickTiles extends StatelessWidget {
         QuickAction(
             Icons.savings_outlined, labels[1], () => openPage(context, ReliefPage(year: DateTime.now().year))),
       ]);
-}
-
-/// Name and monthly budget, saved with the Save button.
-class DetailsSection extends StatelessWidget {
-  final TextEditingController name, budget;
-  final VoidCallback onSave;
-  const DetailsSection({super.key, required this.name, required this.budget, required this.onSave});
-
-  @override
-  Widget build(BuildContext context) {
-    return SectionCard(
-      title: 'Details',
-      child: Column(children: [
-        // Soft filled fields (see softFieldDecoration); same controllers, keyboard and saving as before.
-        TextField(
-            controller: name,
-            textCapitalization: TextCapitalization.words,
-            decoration:
-                softFieldDecoration(context, label: 'Name', prefixIcon: const Icon(Icons.person_outline))),
-        const SizedBox(height: Space.m),
-        TextField(
-            controller: budget,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: money(Theme.of(context).textTheme.bodyLarge),
-            decoration: softFieldDecoration(context,
-                label: 'Monthly budget',
-                helperText: 'Leave empty for no budget',
-                prefixIcon: const RmPrefix(),
-                prefixIconConstraints: RmPrefix.constraints)),
-        const SizedBox(height: Space.m),
-        SizedBox(width: double.infinity, child: FilledButton(onPressed: onSave, child: const Text('Save'))),
-      ]),
-    );
-  }
 }
 
 /// Built-in categories (fixed) and the user's own (removable), with an Add chip.
