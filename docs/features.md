@@ -127,16 +127,30 @@ suggestion, the monthly insight (`smart_card_slot.dart`).
 
 ### 9. Receipts in other currencies
 - **Fields (transaction, all optional):** `currency` (ISO code; missing = `"MYR"`), `originalAmount` (in that
-  currency) and `fxRate` (RM for 1 unit). `amount` stays the RM figure, so every total, budget, chart and insight is
+  currency), `fxRate` (RM for 1 unit), `fxRateDate` (`"yyyy-MM-dd"`, the day the rate applies to) and
+  `fxRateSource` (`BNM`, `Blended` or `Typed`; missing for a typed rate's date and for receipts saved earlier). `amount` stays the RM figure, so every total, budget, chart and insight is
   unchanged; these fields are written only for another currency and removed on edit when it is changed back to RM.
 - **AI:** the receipt schema has an optional `currency` (ISO 4217); the prompt asks for the amounts as printed,
   never converted. Anything unusable, "RM" or a missing code reads as MYR (`models/currency.dart`, `currencyOf`).
+- **Rates (`services/fx_service.dart`):** `FxService.getRate(code, date)` asks the free Frankfurter API (no key,
+  `dart:io` HttpClient) for `/v2/rate/<code>/MYR?date=...&providers=BNM`; Bank Negara Malaysia first, the blended rate
+  when BNM has none for that currency or only one over 7 days old. Weekends and holidays give the nearest earlier
+  published day. Never called for MYR. Cached on the phone (`DeviceStore` `fx:<code>:<yyyy-MM-dd>`): a past day
+  forever, today for 12 hours; 6 s timeout; on any error the cached rate for that day, else the newest cached rate
+  for that currency (`fx:<code>:latest`), else null. Only the currency code and the date are sent.
 - **Review screen:** for a foreign receipt, a Currency card under the Total: the amount on the receipt, an
-  editable rate ("1 USD in RM") and "Original: USD 12.00, rate 4.45, RM 53.40". The Total (RM) is worked out from
-  them. Until the user changes the rate or taps "Rate is right", a note says the rate is a guess. The starting rate is
-  the last rate used for that currency on this phone (`DeviceStore` key `fxRate:<code>`), else a rough built-in
-  guess; nothing is fetched from the internet. An RM receipt has a "Paid in another currency?" button instead; "Change"
-  picks the currency, MYR goes back to ringgit. The number checks compare the receipt's own currency.
+  editable rate ("1 USD in RM"), a chip with where it came from ("BNM, 7 Dec 2026", "Market rate, ...", "Rate you
+  entered"), "Original: USD 12.00, rate 4.42, RM 53.04" and a note that card and e-wallet charges add the bank's
+  margin. The rate is fetched in the background (a shimmering chip; saving waits only for a rate, never for the
+  screen). The three numbers are linked (`screens/scan/foreign_amounts.dart`): editing the original or the rate
+  updates the Total; typing the Total works out rate = RM / original. A typed rate is never replaced by a fetched
+  one; a new date fetches again unless the rate was set by hand. Offline with nothing cached: "No rate available.
+  Enter one" with Try again, and the last typed rate for that currency (`DeviceStore` `fxRate:<code>`, saved only
+  for typed rates) is filled in. A saved receipt keeps its RM amount and exact rate until they are edited. An RM
+  receipt has a "Paid in another currency?" button instead; "Change" picks the currency, MYR goes back to ringgit.
+  The number checks compare the receipt's own currency.
+- **Detail and export:** the paper receipt shows "Paid USD 12.00 at 4.42 (BNM, 7 Dec 2026)"; the tax relief PDF's
+  Paid in cell has the currency, original amount, rate and the rate's source and date. Keihi has no CSV export.
 - **Lists:** the row shows the original amount in a smaller line under the RM amount.
 - **Tax relief:** item prices stay in the receipt's currency, so relief sums use `Txn.rmOf(item)` (converted at the
   saved rate): the relief page, year summary, PDF and Ask Keihi count RM.
@@ -187,4 +201,4 @@ imported PDFs, Google's servers, the names of tax relief items in Ask Keihi).
 ## Device-only storage
 `services/device_store.dart` keeps a small JSON file in the app's private folder for state that belongs to the
 phone, not the account: which budget alerts were already notified, whether the app lock is on, the monthly bill
-reminders and the last exchange rate per currency.
+reminders, the last typed exchange rate per currency and the fetched exchange rates.

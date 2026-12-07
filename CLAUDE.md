@@ -6,6 +6,7 @@ Keihi: an Android app that scans printed Malaysian receipts, tracks spending and
 - Flutter, Material 3, Figtree font; Android only (`android/`, no iOS/web).
 - Firebase Auth (email and password), Cloud Firestore, ML Kit text recognition + document scanner (on-device OCR).
 - Gemini through Firebase AI Logic (`firebase_ai`); `ModelChain` tries `kGeminiModels` in order, last working model first, quota-hit models cool down 60 s.
+- Exchange rates: `fx_service.dart`, the free Frankfurter API (BNM first), no key, cached on the phone; only the currency and date are sent.
 - Groq (`groq_service.dart`): off (`kUseGroq = false`); its key only comes from `--dart-define` at build time, never in source.
 
 ## Folder map (lib/)
@@ -20,7 +21,7 @@ Keihi: an Android app that scans printed Malaysian receipts, tracks spending and
 ## Firestore
 - Rules: `firestore.rules` (root). Each user's data is private: only `users/{uid}/...`, owner only. `reliefs/{year}`: read-only for signed-in users.
 - `users/{uid}` profile: name, monthlyBudget, themeMode, themeColor, customCategories; optional photo (base64), textScale, uiStyle, onboardingDone, privacyNoticeSeen, categoryBudgets, budgetAlertsDismissed, insightDismissed, rawTextCleared.
-- `users/{uid}/transactions`: store, amount (RM), date, category, payment, receiptNo, serviceCharge, discount, items[name, qty, price, relief; optional discount, reliefSource], source, note, needsReview, createdAt; optional aiFeedback, aiSource, warrantyUntil, currency, originalAmount, fxRate.
+- `users/{uid}/transactions`: store, amount (RM), date, category, payment, receiptNo, serviceCharge, discount, items[name, qty, price, relief; optional discount, reliefSource], source, note, needsReview, createdAt; optional aiFeedback, aiSource, warrantyUntil, currency, originalAmount, fxRate, fxRateDate (yyyy-MM-dd), fxRateSource (BNM / Blended / Typed).
 - `users/{uid}/stores/{key}`: from, to, category, items, scans; optional aliases, notSame, updatedAt.
 - `users/{uid}/insights/{yyyy-MM}`, `users/{uid}/recurringDismissed/{storeKey}`.
 
