@@ -1,4 +1,4 @@
-// The "Ask Keihi" search-style bar at the top of the Ledger; it opens the Ask Keihi chat.
+// The "Ask Keihi" bar at the top of the Ledger (a sparkle and the prompt, the whole pill is one button); it opens the Ask Keihi chat.
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
 import 'motion.dart';
@@ -35,7 +35,6 @@ class AskKeihiBar extends StatelessWidget {
                       child: Text('Ask Keihi about your spending',
                           style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
                     ),
-                    Icon(Icons.search, color: cs.onSurfaceVariant),
                   ]),
                 ),
               ),
