@@ -88,7 +88,7 @@ class _HomeShellState extends State<HomeShell> {
         // The pages scroll behind the floating navigation; it sets their bottom padding (MediaQuery.padding).
         extendBody: true,
         body: IndexedStack(index: _tabIndex, children: [
-          LedgerPage(onScan: () => setState(() => _tabIndex = 1), onProfile: () => setState(() => _tabIndex = 2)),
+          LedgerPage(onScan: () => setState(() => _tabIndex = 1)),
           ScanPage(key: _scan),
           ProfilePage(onBack: () => setState(() => _tabIndex = 0)),
         ]),

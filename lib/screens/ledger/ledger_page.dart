@@ -33,8 +33,8 @@ import 'transactions_page.dart';
 import 'year_summary_page.dart';
 
 class LedgerPage extends StatefulWidget {
-  final VoidCallback onScan, onProfile;
-  const LedgerPage({super.key, required this.onScan, required this.onProfile});
+  final VoidCallback onScan;
+  const LedgerPage({super.key, required this.onScan});
 
   @override
   State<LedgerPage> createState() => _LedgerPageState();
@@ -87,7 +87,7 @@ class _LedgerPageState extends State<LedgerPage> {
                   return ListView(padding: EdgeInsets.zero, children: [
                     // Header: who, which month, and the month total first.
                     _Hero(children: [
-                      _Greeting(name: name, profile: p.data, onProfile: widget.onProfile),
+                      _Greeting(name: name, profile: p.data),
                       MonthBar(
                           month: _month,
                           onChanged: (m) => setState(() => _month = m!),
@@ -189,12 +189,11 @@ class _Sheet extends StatelessWidget {
       );
 }
 
-/// Profile photo (opens Profile) and "Hi, name".
+/// Profile photo and "Hi, name". The photo is only a picture: Profile is a tab in the navigation.
 class _Greeting extends StatelessWidget {
   final String name;
   final Map<String, dynamic>? profile;
-  final VoidCallback onProfile;
-  const _Greeting({required this.name, required this.profile, required this.onProfile});
+  const _Greeting({required this.name, required this.profile});
 
   @override
   Widget build(BuildContext context) {
@@ -202,21 +201,15 @@ class _Greeting extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.s),
       child: Row(children: [
-        Semantics(
-          button: true,
-          label: 'Profile',
-          child: InkResponse(
-            onTap: onProfile,
-            radius: 28,
-            child: Padding(padding: const EdgeInsets.all(Space.xs), child: ProfileAvatar(profile, radius: 22)),
-          ),
+        ExcludeSemantics(
+          child: Padding(padding: const EdgeInsets.all(Space.xs), child: ProfileAvatar(profile, radius: 22)),
         ),
         const SizedBox(width: Space.s),
         Expanded(
           child: Text(name.isEmpty ? 'Hi there' : 'Hi, $name',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(color: onHero)),
         ),
-        // Keihi's mascot says hi too (decorative), and is happy for a moment when a save's coin lands.
+        // Keihi's mascot says hi too (decoration only, no tap), and is happy for a moment when a save's coin lands.
         ValueListenableBuilder<bool>(
           valueListenable: CoinPop.celebrating,
           builder: (_, happy, _) =>
