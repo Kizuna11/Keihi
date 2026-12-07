@@ -14,6 +14,7 @@ import '../../widgets/month_bar.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/transaction_tile.dart';
 import 'insight_card.dart';
+import '../../widgets/amount_text.dart';
 
 /// Transactions filtered by month (or all time) and category, with the total for the filter at the top.
 class TransactionsPage extends StatefulWidget {
@@ -162,7 +163,7 @@ class DayHeader extends StatelessWidget {
         child: Row(children: [
           Expanded(child: Text(group.label, style: style)),
           const SizedBox(width: Space.s),
-          Text(formatMoney(group.total), style: money(style)),
+          AmountText(group.total, style: style),
         ]),
       ),
     );
@@ -197,7 +198,7 @@ class _TotalCard extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(formatMoney(total), style: money(tt.headlineLarge)?.copyWith(color: brand.heroNumber)),
+              child: AmountText(total, style: tt.headlineLarge?.copyWith(color: brand.heroNumber)),
             ),
             Text(
                 '${plural(list.length, 'receipt')}'

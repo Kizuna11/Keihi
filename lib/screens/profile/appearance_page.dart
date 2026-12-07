@@ -5,7 +5,6 @@ import '../../models/constants.dart';
 import '../../services/repo.dart';
 import '../../theme/appearance.dart';
 import '../../theme/keihi_theme.dart';
-import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/large_title.dart';
@@ -14,6 +13,7 @@ import '../../widgets/settings_group.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/sun_moon_toggle.dart';
 import 'appearance_editor.dart';
+import '../../widgets/amount_text.dart';
 
 /// Reads the saved settings from the signed-in user's profile and shows [AppearanceView].
 class AppearancePage extends StatefulWidget {
@@ -214,7 +214,7 @@ class _PreviewCard extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(formatMoney(1248.60), style: money(tt.headlineMedium)?.copyWith(color: brand.heroNumber)),
+                child: AmountText(1248.60, style: tt.headlineMedium?.copyWith(color: brand.heroNumber)),
               ),
             ]),
           ),
@@ -222,7 +222,7 @@ class _PreviewCard extends StatelessWidget {
             leading: const CategoryAvatar('Food'),
             title: const Text('Kedai Runcit Aman', maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: const Text('Food · Today'),
-            trailing: Text(formatMoney(12.50), style: money(tt.titleMedium)),
+            trailing: AmountText(12.50, style: tt.titleMedium),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),

@@ -14,6 +14,7 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/large_title.dart';
 import '../../widgets/settings_group.dart';
 import '../../services/app_lock.dart';
+import '../../widgets/amount_text.dart';
 
 class YearSummaryPage extends StatefulWidget {
   final int year;
@@ -122,7 +123,7 @@ class YearSummaryView extends StatelessWidget {
               FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(formatMoney(s.claimed), style: money(tt.headlineMedium))),
+                  child: AmountText(s.claimed, style: tt.headlineMedium)),
               Text('${formatMoney(s.counted)} counted up to each cap · ${plural(s.itemCount, 'item')}',
                   style: money(tt.bodyMedium)?.copyWith(color: cs.onSurfaceVariant)),
             ]),

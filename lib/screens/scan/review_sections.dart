@@ -8,6 +8,7 @@ import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/mascot.dart';
+import '../../widgets/amount_text.dart';
 
 /// Thumbnail of the scanned receipt; tap to open it full screen with zoom.
 class ReceiptPhoto extends StatelessWidget {
@@ -324,10 +325,13 @@ class _ItemTile extends StatelessWidget {
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
           if (item.discount > 0)
-            Text(formatMoney(item.fullPrice),
-                style: money(Theme.of(context).textTheme.labelMedium)
+            AmountText(item.fullPrice,
+                weight: FontWeight.w500, // the crossed-out price stays light
+                style: Theme.of(context)
+                    .textTheme
+                    .labelMedium
                     ?.copyWith(color: cs.onSurfaceVariant, decoration: TextDecoration.lineThrough)),
-          Text(formatMoney(item.price), style: money(Theme.of(context).textTheme.bodyMedium)),
+          AmountText(item.price, style: Theme.of(context).textTheme.bodyMedium),
         ]),
         IconButton(icon: const Icon(Icons.close, size: 18), tooltip: 'Remove', onPressed: onRemove),
       ]),

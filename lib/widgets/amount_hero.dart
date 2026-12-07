@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
 import '../utils/format.dart';
+import 'amount_text.dart';
 
 /// Wraps the amount in a list row and the Total field of the same saved transaction ([id]). During the page
 /// change a plain amount moves and grows between the two (the field itself appears when it lands). No hero for
@@ -29,8 +30,9 @@ class AmountHero extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(formatMoney(amount),
-                    style: money(TextStyle.lerp(tt.titleSmall, tt.displaySmall, Motion.curve.transform(animation.value)))
-                        ?.copyWith(color: Theme.of(flight).colorScheme.onSurface)),
+                    style: AmountText.styleOf(
+                            TextStyle.lerp(tt.titleSmall, tt.displaySmall, Motion.curve.transform(animation.value)))
+                        .copyWith(color: Theme.of(flight).colorScheme.onSurface)),
               ),
             ),
           ),

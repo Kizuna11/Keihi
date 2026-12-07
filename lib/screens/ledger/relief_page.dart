@@ -12,6 +12,7 @@ import '../../widgets/relief_card.dart';
 import '../../widgets/section_card.dart';
 import '../scan/review_page.dart';
 import 'year_summary_page.dart';
+import '../../widgets/amount_text.dart';
 
 /// Every tagged item for a year, grouped by relief, with the YA limits.
 class ReliefPage extends StatefulWidget {
@@ -202,7 +203,7 @@ class ReliefCardPage extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text('${storeLabel(t.store)} • ${formatDay(t.date)}'),
-            trailing: Text(formatMoney(t.rmOf(i)), style: money(tt.titleSmall)),
+            trailing: AmountText(t.rmOf(i), style: tt.titleSmall),
             onTap: () => openPage(context, ReviewPage.edit(t)),
           ),
       ]),
@@ -310,7 +311,7 @@ class _ReliefSection extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text('${storeLabel(t.store)} • ${formatDay(t.date)}'),
-            trailing: Text(formatMoney(t.rmOf(i)), style: money(Theme.of(context).textTheme.titleSmall)),
+            trailing: AmountText(t.rmOf(i), style: Theme.of(context).textTheme.titleSmall),
             onTap: () => openPage(context, ReviewPage.edit(t)),
           ),
       ]),

@@ -14,6 +14,7 @@ import '../utils/format.dart';
 import 'amount_hero.dart';
 import 'category_style.dart';
 import 'dialogs.dart';
+import 'amount_text.dart';
 
 class TransactionTile extends StatelessWidget {
   final Txn t;
@@ -74,7 +75,7 @@ class TransactionTile extends StatelessWidget {
                 AmountHero(
                     id: t.id,
                     amount: t.amount,
-                    child: Text(formatMoney(t.amount), style: money(Theme.of(context).textTheme.titleSmall))),
+                    child: AmountText(t.amount, style: Theme.of(context).textTheme.titleSmall)),
                 if (t.isForeign)
                   Text(formatOriginal(t.currency, t.originalAmount!),
                       style: money(Theme.of(context).textTheme.labelSmall)

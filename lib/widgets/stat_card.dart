@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
 import '../models/month_stats.dart';
 import '../utils/format.dart';
+import 'amount_text.dart';
 import 'trend_chip.dart';
 
 class StatGrid extends StatelessWidget {
@@ -77,7 +78,7 @@ class StatCard extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(value, style: money(Theme.of(context).textTheme.titleLarge)),
+          child: Text(value, style: AmountText.styleOf(Theme.of(context).textTheme.titleLarge)),
         ),
         if (footer case final f?) ...[const SizedBox(height: Space.xs), f],
       ]),

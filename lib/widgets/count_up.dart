@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
 import '../utils/format.dart';
+import 'amount_text.dart';
 
 /// Shows [value] as money, counting up to it. Screen readers always hear the final amount, and with
 /// "reduce animations" on the final amount shows at once.
@@ -19,7 +20,7 @@ class CountUpMoney extends StatelessWidget {
             tween: Tween(begin: 0, end: value),
             duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration,
             curve: Motion.curve,
-            builder: (_, v, _) => Text(formatMoney(v), style: style),
+            builder: (_, v, _) => Text(formatMoney(v), style: AmountText.styleOf(style)),
           ),
         ),
       );

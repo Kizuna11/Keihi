@@ -12,7 +12,7 @@ Phase 1: colour and systems
 - [x] 4 Trend on the total
 - [x] 5 Day grouping
 - [x] 6 Header contrast
-- [ ] 7 Number styling
+- [x] 7 Number styling
 
 Phase 2
 - [ ] 8 Receipt-paper detail
@@ -77,6 +77,11 @@ Phase 3
   4.1:1 on the deep end. `BrandColors.onHeroMuted` now starts at 80% and is raised in 5% steps until it reaches
   4.5:1 on both ends (`mutedOn` in `lib/theme/contrast.dart`); `onHero` and the total go through `readableOn`, which
   keeps the colour when it passes and otherwise picks INK or cream. Checked for all 7 accents in light and dark.
+- Item 7: `AmountText` (lib/widgets/amount_text.dart) is used for every amount shown on its own (list rows, day
+  headers, totals, the donut legend, relief rows, review item prices, the Appearance preview); the count-up, the
+  amount Hero flight and stat values use `AmountText.styleOf`. Amounts inside sentences ("RM 20.00 left", "of RM
+  500.00") keep the existing `money()` style (tabular, the sentence's weight), since bolding part of a sentence
+  would read oddly. `formatMoney` is unchanged. Crossed-out original prices stay w500.
 
 ## Hard-coded colours not replaced
 

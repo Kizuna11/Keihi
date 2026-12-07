@@ -3,9 +3,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
 import '../models/month_stats.dart';
-import '../utils/format.dart';
 import 'category_style.dart';
 import 'section_card.dart';
+import 'amount_text.dart';
 
 class CategoryCard extends StatelessWidget {
   final MonthStats st;
@@ -39,7 +39,7 @@ class CategoryCard extends StatelessWidget {
                       style: money(Theme.of(context).textTheme.labelMedium)
                           ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                   const SizedBox(width: Space.s),
-                  Text(formatMoney(e.value), style: money(const TextStyle(fontWeight: FontWeight.w600))),
+                  AmountText(e.value),
                 ]),
               ),
           ]),
