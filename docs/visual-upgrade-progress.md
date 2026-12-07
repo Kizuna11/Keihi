@@ -25,7 +25,7 @@ Phase 2: screens and flows
 
 Phase 3
 - [x] 15 Keihi recap
-- [ ] 16 Streaks and badges
+- [x] 16 Streaks and badges
 
 ## Baseline
 
@@ -161,6 +161,23 @@ Phase 3
   without motion. Over budget, the closing page is supportive ("Next month is a fresh start", winking mascot), not
   worried. The Done button uses the page's text colour as its fill, because the brand yellow would vanish on the
   yellow gradient. The smart card order is in `SmartCardSlot` (Firebase-backed), so it is not unit tested.
+- Item 16: streaks and badges are worked out from the data on every build (`lib/models/badges.dart`); no Firestore
+  field. The streak is `receiptStreak` from item 13 (ending today, or yesterday while today has no receipt yet);
+  the card also shows the best run ever (`longestStreak`). Badge rules: First scan = any receipt that is not typed
+  in (source not manual/recurring); 7-day streak = any run of 7 days, even an old one, so a badge never relocks;
+  30 receipts = 30 saved; Tax relief finder = any item with a relief tag; Under budget = a finished month (before
+  this one) with receipts and a total at or under the monthly budget. Keihi keeps only the current budget, so past
+  months are checked against it, and no budget (0) means locked. Store teacher = 5 learned stores, counted after
+  grouping (duplicates count once). The card is on Profile between "What Keihi has learned" and "Insights": a
+  flame (filled and tinted while a streak runs), "N-day streak" with the best run or a hint, "N of 6 badges" and 6
+  medals (tinted with a primary ring when unlocked, greyed with a lock when not; tap one for its hint; 48 dp; each
+  read as "title, unlocked" or "title, locked. hint"). The "just unlocked" moment is a dialog with the happy
+  mascot and the new badges popping in (elastic scale, none with reduce animations); several new badges share one
+  dialog. Ids already celebrated are saved on this phone only (DeviceStore `badgesSeen:<uid>`) before the dialog
+  shows, so it is once per badge even if the app closes. It waits until the receipts and stores have loaded and
+  only runs while Profile is the visible tab: Profile in the HomeShell IndexedStack now sits in a `TickerMode`
+  that is on only for that tab (it also stops hidden Profile animations). On a new phone or after reinstalling,
+  existing badges are celebrated once more (the brief keeps this off Firestore).
 
 ## Hard-coded colours not replaced
 

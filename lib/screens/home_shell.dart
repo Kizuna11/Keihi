@@ -99,7 +99,8 @@ class _HomeShellState extends State<HomeShell> {
         body: IndexedStack(index: _tabIndex, children: [
           LedgerPage(onScan: () => setState(() => _tabIndex = 1)),
           ScanPage(key: _scan),
-          const ProfilePage(),
+          // Tickers off while hidden, so Profile's badge moment only shows on Profile.
+          TickerMode(enabled: _tabIndex == 2, child: const ProfilePage()),
         ]),
         bottomNavigationBar: FloatingNav(
           selectedIndex: _tabIndex,

@@ -5,6 +5,7 @@ import '../../memory/store_groups.dart';
 import '../../memory/store_memory.dart';
 import '../../models/month_stats.dart';
 import '../../models/txn.dart';
+import '../../services/device_store.dart';
 import '../../services/repo.dart';
 import '../../theme/keihi_theme.dart';
 import '../../widgets/dialogs.dart';
@@ -26,6 +27,8 @@ import '../../utils/format.dart';
 import '../../widgets/settings_row.dart';
 import '../../widgets/sheet.dart';
 import '../recap/recap_page.dart';
+import '../../models/badges.dart';
+import '../../widgets/streak_badges_card.dart';
 
 /// The Profile tab. Everything comes from the signed-in user's own profile, transactions and learned stores.
 /// It is a root tab, so it has no back arrow; the phone's back button returns to the Ledger (HomeShell).
@@ -68,6 +71,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   stores: m.data ?? const [],
                   loadingTxns: !t.hasData && !t.hasError,
                   loadingStores: !m.hasData && !m.hasError,
+                  badgesSeenKey: 'badgesSeen:${Repo.uid}',
                   email: FirebaseAuth.instance.currentUser?.email,
                   onEdit: () => showEditDetails(context),
                 ),
@@ -88,6 +92,10 @@ class ProfileView extends StatelessWidget {
 
   /// While the first transactions or learned stores load, their sections shimmer instead of showing zeros.
   final bool loadingTxns, loadingStores;
+
+  /// Where the celebrated badges are remembered: this phone only, per account.
+  final String badgesSeenKey;
+  final DeviceStore? badgeStore; // tests
   const ProfileView(
       {super.key,
       required this.profile,
@@ -96,7 +104,9 @@ class ProfileView extends StatelessWidget {
       this.email,
       required this.onEdit,
       this.loadingTxns = false,
-      this.loadingStores = false});
+      this.loadingStores = false,
+      this.badgesSeenKey = 'badgesSeen',
+      this.badgeStore});
 
   @override
   Widget build(BuildContext context) {
@@ -143,6 +153,14 @@ class ProfileView extends StatelessWidget {
         ],
       ),
       const SizedBox(height: Space.l),
+      StreakBadgesCard(
+        streak: receiptStreak(txns, now),
+        best: longestStreak(txns),
+        badges: badgesFor(all: txns, stores: stores, monthlyBudget: budget, now: now),
+        ready: !loadingTxns && !loadingStores,
+        seenKey: badgesSeenKey,
+        store: badgeStore,
+      ),
       SettingsGroup(label: 'Insights', children: [
         SettingsRow(
           icon: Icons.auto_stories_outlined,
