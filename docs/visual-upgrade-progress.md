@@ -36,6 +36,7 @@ Phase 3
 - The untracked `docs/prompts/` was committed on `docs/claude-md` as "wip: before visual upgrade".
 
 - Phase 2 start (2026-12-08): analyze no issues, 648 passed, 0 failed (same as the end of phase 1).
+- After phase 2 (tag `visual-phase2`): analyze no issues, 698 passed, 0 failed (50 new tests, no existing test changed).
 
 ## Decisions
 
@@ -160,3 +161,7 @@ Phase 3
 - Category budget bars and relief progress bars on the Tax relief / Year summary pages use `primary` and
   `tertiary` (now amber) for "full"; they are relief caps, not budgets, so the ring thresholds were not applied.
 - `lib/theme/keihi_theme.dart` still has the shadow colours as literals inside `Shadows` (tokens by design).
+- Deleting from the edit screen still uses the confirm dialog with no Undo (as before); Undo is offered on the list's
+  swipe and the new TalkBack Delete action.
+- The welcome on sign-in uses the Firebase display name; accounts created before registration saved one show
+  "Welcome back" without a name.

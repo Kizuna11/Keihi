@@ -264,3 +264,51 @@ resets the look to the defaults on the login screen.
 - **After:** `AmountText` shows an RM amount (still `formatMoney`) in tabular figures at weight 700 or heavier;
   the count-up, the amount Hero and the stat values share its style. **Why:** digits keep their width, so a count-up
   doesn't jitter and columns of amounts line up; amounts stand out from their labels.
+
+## Visual upgrade, phase 2: screens and flows (branch design/visual-upgrade)
+
+### Motion rules for this phase
+Every animation here is short (150 to 350 ms, one spring), only decorates something that is already happening, and
+is instant with "reduce animations" on. None of them is awaited: saving, scanning, signing in and navigation run at
+their own speed and the motion follows.
+
+### Receipt-paper detail (`widgets/receipt_paper.dart`)
+- **Before:** opening a saved receipt showed only the edit form. **After:** the receipt first appears as paper (torn
+  zigzag edges, a soft shadow along them, dashed separators, dotted leaders from each item to its price, a bold
+  TOTAL, a decorative barcode from the id), following the form below as it is edited. **Why:** people recognise
+  their receipt at a glance; the form stays for changes, so nothing was lost.
+
+### Charts
+- **Before:** flat bars and a small pie. **After:** rounded accent bars with a soft gradient, light dashed grid
+  lines, the tap-to-show tooltip with rounded corners; a donut with the month total inside and a colour-keyed
+  legend; a sentence under each chart ("Highest: 3 Dec, RM 40.00..."). **Why:** the summary makes the chart readable
+  for screen readers and for anyone who doesn't read charts; no data shows just that line.
+
+### Empty and loading states
+- **Before:** spinners, and a different empty message on every screen. **After:** an own shimmer over placeholder
+  shapes of the real layout, and one `EmptyState` (a mascot mood, one friendly line, at most one action) for no
+  receipts, no results, no learned stores, no insights and offline. **Why:** a skeleton shows what is coming and
+  feels faster than a spinner; one empty-state pattern always offers the next step.
+
+### Scan viewfinder (`widgets/scan_viewfinder.dart`)
+- **After:** over the captured photo, accent corner brackets draw in, a scanning line moves while the text is read
+  and the AI runs, and a check pops in when the receipt has been read. **Why:** the wait feels like progress; the
+  three step rows still say exactly what is happening.
+
+### Sign in and sign up
+- **After:** the form card slides up on a spring with its fields one after another; a green tick when the email
+  looks right; while signing in the form dims and "Signing you in..." shows with the reading mascot, then "Welcome
+  back, Aina" (or "Welcome to Keihi, Aina!") with the happy mascot during the existing fade into the app.
+  **Why:** a clear "it's working" and a personal hello, without ever making sign-in slower.
+
+### Greetings (`models/greetings.dart`)
+- **Before:** "Hi, Aina". **After:** "Good morning / afternoon / evening, Aina" or "Still up, Aina?" by device time,
+  with a subline from the user's own data, in priority order: over budget, close to budget, receipts today, a
+  streak, "No receipts today yet. Tap Scan", or a neutral line; the mascot's mood matches. All strings are in one
+  file. **Why:** the first line on the home screen says something useful about today, without an AI call.
+
+### Collapsing header and swipe actions
+- **After:** once the big total scrolls away, a compact bar keeps the total and a small budget ring in view (tap
+  to go back to the top). Rows swipe right for Edit and left for Delete with Undo, and both are TalkBack actions.
+  **Why:** the most important number never leaves the screen, and the two common row actions are one gesture away
+  for everyone.
