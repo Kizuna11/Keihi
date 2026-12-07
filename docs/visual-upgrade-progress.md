@@ -21,7 +21,7 @@ Phase 2: screens and flows
 - [x] 11 Scan viewfinder
 - [x] 12 Sign-in and sign-up animation
 - [x] 13 Greetings
-- [ ] 14 Collapsing home header and swipe actions
+- [x] 14 Collapsing home header and swipe actions
 
 Phase 3
 - [ ] 15 Keihi recap
@@ -139,6 +139,14 @@ Phase 3
   expression was reused. The entrance plays once per app run (a static flag), and the part of the day is checked
   again when the app resumes. `HomeGreeting` replaces the Ledger's "Hi, name" row; the photo and the coin-landing
   happy moment are kept.
+- Item 14: the Ledger stays one ListView (greeting, avatar, month picker and the big total scroll as before); a
+  `CompactTotalBar` (`lib/widgets/compact_total_bar.dart`) slides down at the top once the header has scrolled
+  away, with the same MonthStats total, a 28 dp ring in the budget status colour, and "Back to the top" on tap
+  (instant with reduce animations). It hides again as soon as the header comes back. A ValueNotifier drives it,
+  so scrolling doesn't rebuild the page. Rows: swipe right reveals Edit (tonal) and opens the existing edit
+  screen, the row snapping back (`confirmDismiss` returns false; a shorter 220 ms movement); swipe left reveals
+  Delete (red) with the existing delete and Undo, unchanged. Both are TalkBack custom actions on the row. The
+  Android back gesture is untouched (no PopScope or edge handlers).
 
 ## Hard-coded colours not replaced
 

@@ -9,6 +9,7 @@ import '../../utils/format.dart';
 import '../../widgets/ask_keihi_bar.dart';
 import '../../widgets/budget_card.dart';
 import '../../widgets/category_card.dart';
+import '../../widgets/compact_total_bar.dart';
 import '../../widgets/daily_chart.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/floating_nav.dart';
@@ -42,6 +43,40 @@ class LedgerPage extends StatefulWidget {
 
 class _LedgerPageState extends State<LedgerPage> {
   DateTime _month = monthOf(DateTime.now());
+
+  // The big header collapses into the compact bar once it has scrolled away (see CompactTotalBar).
+  final _scroll = ScrollController();
+  final _heroKey = GlobalKey();
+  final _collapsed = ValueNotifier(false);
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    final hero = _heroKey.currentContext?.size?.height;
+    if (hero == null || !_scroll.hasClients) return;
+    final bar = CompactTotalBar.height + MediaQuery.paddingOf(context).top;
+    _collapsed.value = _scroll.offset > hero - bar - Radii.l;
+  }
+
+  void _toTop() {
+    if (!_scroll.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(0);
+    } else {
+      _scroll.animateTo(0, duration: Motion.medium, curve: Motion.curve);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _collapsed.dispose();
+    super.dispose();
+  }
 
   static void _addExpense(BuildContext context) =>
       showKeihiSheet<void>(context, tall: true, builder: (_) => const ReviewPage.manual());
@@ -79,9 +114,10 @@ class _LedgerPageState extends State<LedgerPage> {
                   final sparkEnd = st.isCurrent ? now : DateTime(_month.year, _month.month + 1, 0);
                   final budget = ((p.data?['monthlyBudget']) as num?)?.toDouble() ?? 0;
                   void seeAll() => openPage(context, TransactionsPage(month: _month));
-                  return ListView(padding: EdgeInsets.zero, children: [
+                  return Stack(children: [
+                    ListView(controller: _scroll, padding: EdgeInsets.zero, children: [
                     // Header: who, which month, and the month total first.
-                    _Hero(children: [
+                    _Hero(key: _heroKey, children: [
                       HomeGreeting(
                           profile: p.data,
                           all: all,
@@ -144,6 +180,18 @@ class _LedgerPageState extends State<LedgerPage> {
                         ReliefCard(all: all, year: _month.year),
                       ]),
                     ),
+                  ]),
+                    // The total and a small ring stay in view once the header has scrolled away.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _collapsed,
+                        builder: (c, collapsed, _) =>
+                            CompactTotalBar(st: st, budget: budget, visible: collapsed, onTap: _toTop),
+                      ),
+                    ),
                   ]);
                 },
               );
@@ -158,7 +206,7 @@ class _LedgerPageState extends State<LedgerPage> {
 /// The brand gradient behind the greeting, month picker and month total. It starts under the status bar.
 class _Hero extends StatelessWidget {
   final List<Widget> children;
-  const _Hero({required this.children});
+  const _Hero({super.key, required this.children});
 
   @override
   Widget build(BuildContext context) {
