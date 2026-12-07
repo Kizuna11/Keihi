@@ -30,6 +30,7 @@ import '../scan/review_page.dart';
 import 'relief_page.dart';
 import 'smart_card_slot.dart';
 import 'transactions_page.dart';
+import 'year_summary_page.dart';
 
 class LedgerPage extends StatefulWidget {
   final VoidCallback onScan, onProfile;
@@ -111,7 +112,7 @@ class _LedgerPageState extends State<LedgerPage> {
                               LedgerDestination.budget => () => showEditDetails(context, focusBudget: true),
                               LedgerDestination.addExpense => () => _addExpense(context),
                               LedgerDestination.taxRelief => () => openPage(context, ReliefPage(year: _month.year)),
-                              LedgerDestination.transactions => seeAll,
+                              LedgerDestination.export => () => openPage(context, YearSummaryPage(year: _month.year)),
                             }),
                         ]),
                         const SizedBox(height: Space.s),

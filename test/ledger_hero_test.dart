@@ -141,7 +141,7 @@ void main() {
             data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(2)),
             child: Scaffold(
                 body: QuickActions([
-              for (final l in ['Budget', 'Add expense', 'Tax relief', 'All transactions'])
+              for (final l in ['Budget', 'Add expense', 'Tax relief', 'Export'])
                 QuickAction(Icons.circle, l, () {}),
             ])))));
     expect(t.takeException(), isNull);
@@ -154,5 +154,10 @@ void main() {
     expect({for (final a in ledgerQuickActions) a.$2}, hasLength(4), reason: 'distinct icons');
     expect([for (final a in ledgerQuickActions) a.$3], isNot(contains('Scan')));
     expect([for (final a in ledgerQuickActions) a.$1], LedgerDestination.values);
+  });
+
+  test('no tile repeats a control already on the Ledger ("See all" opens the transactions)', () {
+    expect([for (final a in ledgerQuickActions) a.$3], ['Budget', 'Add expense', 'Tax relief', 'Export']);
+    expect(LedgerDestination.values.map((d) => d.name), isNot(contains('transactions')));
   });
 }

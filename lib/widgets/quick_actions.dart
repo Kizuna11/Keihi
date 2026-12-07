@@ -1,4 +1,4 @@
-// Rows of quick-action tiles, and the Ledger's four: Budget, Add expense, Tax relief and All transactions (existing screens).
+// Rows of quick-action tiles, and the Ledger's four: Budget, Add expense, Tax relief and Export (existing screens).
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
 import 'motion.dart';
@@ -8,7 +8,7 @@ enum LedgerDestination {
   budget, // the Edit details sheet, with the cursor in the monthly budget
   addExpense, // the Add expense sheet
   taxRelief, // the Tax relief page
-  transactions, // the Transactions page
+  export, // the tax relief Year summary, with Export PDF (All transactions is already "See all" on the Ledger)
 }
 
 /// The Ledger's quick tiles, in order: icon, label and where each goes.
@@ -16,7 +16,7 @@ const ledgerQuickActions = [
   (LedgerDestination.budget, Icons.account_balance_wallet_outlined, 'Budget'),
   (LedgerDestination.addExpense, Icons.add, 'Add expense'),
   (LedgerDestination.taxRelief, Icons.savings_outlined, 'Tax relief'),
-  (LedgerDestination.transactions, Icons.receipt_long_outlined, 'All transactions'),
+  (LedgerDestination.export, Icons.ios_share_outlined, 'Export'),
 ];
 
 class QuickAction {
