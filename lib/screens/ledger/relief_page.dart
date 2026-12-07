@@ -11,6 +11,7 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/relief_card.dart';
 import '../../widgets/section_card.dart';
 import '../scan/review_page.dart';
+import 'year_summary_page.dart';
 
 /// Every tagged item for a year, grouped by relief, with the YA limits.
 class ReliefPage extends StatefulWidget {
@@ -30,6 +31,11 @@ class _ReliefPageState extends State<ReliefPage> {
     final year = widget.year;
     return Scaffold(
       appBar: AppBar(title: Text('Tax relief $year'), actions: [
+        IconButton(
+          tooltip: 'Year summary',
+          icon: const Icon(Icons.summarize_outlined),
+          onPressed: () => openPage(context, YearSummaryPage(year: year)),
+        ),
         IconButton(
           tooltip: _cards ? 'Show as a list' : 'Show as cards',
           icon: Icon(_cards ? Icons.view_list_outlined : Icons.view_carousel_outlined),
