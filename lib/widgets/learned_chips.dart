@@ -53,8 +53,9 @@ class LearnedChips extends StatelessWidget {
     final s = summary;
     if (s.isEmpty) return empty ?? const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // No "+N more" for stores: Manage (the section's header) lists them all.
       if (s.stores.isNotEmpty)
-        _Group('Learned stores', s.stores.length, [
+        _Group('Learned stores', 0, [
           for (final e in s.stores.take(LearnedSummary.maxChips))
             _chip(context,
                 icon: e.category.isEmpty ? const Icon(Icons.storefront_outlined, size: 18) : CategoryIcon(e.category),

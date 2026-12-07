@@ -84,13 +84,22 @@ class _HomeShellState extends State<HomeShell> {
   int _tabIndex = 0;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PopScope(
+        // Scan and Profile are root tabs without a back arrow: the phone's back button returns to the Ledger.
+        canPop: _tabIndex == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _tabIndex != 0) setState(() => _tabIndex = 0);
+        },
+        child: _scaffold(),
+      );
+
+  Widget _scaffold() => Scaffold(
         // The pages scroll behind the floating navigation; it sets their bottom padding (MediaQuery.padding).
         extendBody: true,
         body: IndexedStack(index: _tabIndex, children: [
           LedgerPage(onScan: () => setState(() => _tabIndex = 1)),
           ScanPage(key: _scan),
-          ProfilePage(onBack: () => setState(() => _tabIndex = 0)),
+          const ProfilePage(),
         ]),
         bottomNavigationBar: FloatingNav(
           selectedIndex: _tabIndex,

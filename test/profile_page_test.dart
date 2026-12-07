@@ -64,7 +64,7 @@ void main() {
     });
   });
 
-  testWidgets('header, stats card and chips; "+N more" past 8', (t) async {
+  testWidgets('header, stats card and chips; at most 8 store chips and no "+N more" (Manage lists them all)', (t) async {
     final many = [for (var i = 0; i < 11; i++) StoreMemory(key: 's$i', from: 'Store $i', category: 'Food', scans: 20 - i)];
     await t.pumpWidget(_wrap(_view(stores: many)));
     expect(find.text('Aina'), findsOneWidget);
@@ -73,11 +73,31 @@ void main() {
       expect(find.text(l), findsOneWidget);
     }
     expect(find.text('WHAT KEIHI HAS LEARNED'), findsOneWidget);
-    expect(find.text('See all'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('+3 more'), 150);
+    expect(find.text('Manage'), findsOneWidget);
+    expect(find.text('See all'), findsNothing);
+    await t.scrollUntilVisible(find.text('Store 7 → Food'), 150);
     expect(find.text('Store 0 → Food'), findsOneWidget);
     expect(find.text('Store 8 → Food'), findsNothing);
+    expect(find.textContaining('more'), findsNothing);
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('at scroll position zero the avatar and its arc are fully below the app bar (text x$scale)', (t) async {
+      await t.pumpWidget(MaterialApp(
+        theme: keihiTheme(KeihiColors.yellow, Brightness.light),
+        home: MediaQuery(
+          data: MediaQueryData(
+              size: const Size(360, 780), padding: const EdgeInsets.only(top: 32), textScaler: TextScaler.linear(scale)),
+          child: Scaffold(appBar: AppBar(title: const Text('Profile')), body: _view()),
+        ),
+      ));
+      await t.pumpAndSettle();
+      final bar = t.getRect(find.byType(AppBar));
+      final ring = t.getRect(find.byType(CircularProgressIndicator));
+      expect(ring.top, greaterThanOrEqualTo(bar.bottom + 16));
+      expect(t.getRect(find.byType(CircleAvatar).first).top, greaterThan(ring.top));
+    });
+  }
 
   testWidgets('nothing learned: a friendly empty state', (t) async {
     await t.pumpWidget(_wrap(_view(txns: const [], stores: const [])));

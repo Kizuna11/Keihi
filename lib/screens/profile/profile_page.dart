@@ -19,10 +19,9 @@ import 'profile_sections.dart';
 import 'settings_page.dart';
 
 /// The Profile tab. Everything comes from the signed-in user's own profile, transactions and learned stores.
+/// It is a root tab, so it has no back arrow; the phone's back button returns to the Ledger (HomeShell).
 class ProfilePage extends StatefulWidget {
-  /// The back arrow: goes to the Ledger tab.
-  final VoidCallback? onBack;
-  const ProfilePage({super.key, this.onBack});
+  const ProfilePage({super.key});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -39,9 +38,7 @@ class _ProfilePageState extends State<ProfilePage> {
         child: Scaffold(
           appBar: AppBar(
             centerTitle: true,
-            leading: widget.onBack == null
-                ? null
-                : IconButton(tooltip: 'Back to Ledger', icon: const BackButtonIcon(), onPressed: widget.onBack),
+            automaticallyImplyLeading: false,
             title: const Text('Profile'),
             actions: [
               IconButton(
@@ -86,15 +83,15 @@ class ProfileView extends StatelessWidget {
     final month = MonthStats(txns, monthOf(now), now);
     final budget = ((profile['monthlyBudget'] as num?) ?? 0).toDouble();
     final cs = Theme.of(context).colorScheme;
-    // Bottom: room for the floating navigation (navBottomInset).
-    return ListView(padding: EdgeInsets.only(top: Space.s, bottom: navBottomInset(context)), children: [
+    // Top: room so the avatar and its arc sit clear of the app bar. Bottom: room for the floating navigation.
+    return ListView(padding: EdgeInsets.only(top: Space.l, bottom: navBottomInset(context)), children: [
       ProfileHeader(profile: profile, email: email, spent: month.total, budget: budget, onEdit: onEdit),
       const SizedBox(height: Space.m),
       ProfileStatsRow(ProfileStats.of(txns, now)),
       const SizedBox(height: Space.l),
       SettingsGroup(
         label: 'What Keihi has learned',
-        trailing: TextButton(onPressed: () => openPage(context, const LearnedStoresPage()), child: const Text('See all')),
+        trailing: TextButton(onPressed: () => openPage(context, const LearnedStoresPage()), child: const Text('Manage')),
         padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0),
         children: [
           LearnedChips(
