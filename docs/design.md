@@ -200,3 +200,67 @@ The only data additions are two optional profile fields, `textScale` and `uiStyl
 exactly as before (Default text, Rounded). `themeMode` and `themeColor` are read and saved as before. Everything on
 Profile and Settings comes from the signed-in user's own profile, transactions and learned stores; logging out
 resets the look to the defaults on the login screen.
+
+## Visual upgrade, phase 1: colour and systems (branch design/visual-upgrade)
+
+### The three-colour rule
+"Two colours that get along, one that gets clicked." Every screen is built from three roles in
+`lib/theme/keihi_theme.dart`:
+
+| Role | Light | Dark | Use |
+|---|---|---|---|
+| SURFACE (`KeihiColors.surface`, `surfaceDark`) | off-white #FDFDFB | #1C1B1A | page backgrounds |
+| INK (`KeihiColors.ink`, `cream`) | charcoal #3F3D3B | cream #EDEAE4 | text and icons, text on accent fills |
+| ACCENT (`KeihiColors.accent`, or the chosen themeColor) | yellow #FDC93A | the same | the one solid fill per screen |
+
+- **Before:** quick-action tiles, settings and Privacy icon tiles, the profile avatar and the Ask Keihi question
+  bubble were solid yellow (`primaryContainer`), so the main action had to compete with eight other yellow blocks;
+  stat icons, "See all" and other links were accent-coloured text; the Material seed added its own hues (a green
+  tertiary for yellow, lavender containers for Indigo and Purple).
+  **After:** a solid accent fill only on a screen's main action (Scan, Save, Review, Sign in, Get started, Apply).
+  Tiles, chips, stat icons and tonal buttons use the accent *tint* (16% over the surface, 22% in dark mode;
+  `BrandColors.tint`, also the scheme's `secondaryContainer`) with INK icons; selected chips add a 1.5 dp ring.
+  Links are INK at weight 700. The tertiary roles are the amber status colour.
+  **Why:** the eye goes to the one solid accent, so the main action is found at once; yellow text on off-white is
+  1.5:1 and unreadable, INK on the tint is above 10:1.
+- Green (`good`), amber (`warn`) and red (`error`) are for status only: the budget ring and bars, the trend chip,
+  errors and success. Category colours appear only inside category icons, chips and charts.
+- The accent setting changes only the accent; SURFACE and INK are the same for every accent.
+- Contrast (tested in `test/palette_test.dart`): INK on ACCENT 7.0:1, INK on SURFACE 10.6:1, cream on the dark
+  surface 14.3:1; every accent's tint, fill and accent text reach 4.5:1 in both modes.
+- The theme and `BrandColors` have value equality, so rebuilding the theme no longer animates a theme change.
+
+### Category colours (`lib/theme/category_style.dart`)
+- **Before:** bright colours in the widget file, one value for both modes; Food was orange (close to the accent)
+  and Shopping violet. **After:** one map with a muted light and dark colour and an icon per category, and ten muted
+  fallbacks chosen by a stable hash of the name for custom categories. Every colour is 3:1 or more on the page and
+  cards in its mode, below 0.7 saturation and outside the yellow hue band. **Why:** categories should be told apart
+  without looking like the thing to tap; the icon and label always go with the colour.
+
+### Budget ring
+- **Before:** the ring was the header colour until over budget, then red. **After:** brand colour below 60% used,
+  amber from 60% to 85%, red above 85%, fading between states, with a status line under it ("On track", "Getting
+  close", "Almost at limit", "Over budget") that screen readers hear with the percentage. The same thresholds colour
+  the category budget bars, the budget alert bar and the Profile ring. The budget maths is unchanged.
+  **Why:** a warning before the limit, in words as well as colour.
+
+### Trend on the total and the sparkline
+- **After:** under the month total, a chip with the change against the same number of days of last month ("down
+  12% vs last month"), hidden when last month has nothing to compare. A drop is green, a rise INK (not alarming).
+  The Daily average card has a 14-day sparkline. **Why:** "is this a lot?" is answered next to the number.
+
+### Day grouping
+- **Before:** one long list. **After:** the Transactions list sits under "Today", "Yesterday" and date headers, each
+  with that day's total (a heading for screen readers). Filters, swipe to delete with Undo and the totals are
+  unchanged; the Ledger's Recent transactions stays a short list. **Why:** receipts are remembered by day.
+
+### Header contrast
+- **Before:** secondary header text ("9 receipts", "Budget RM 500.00") was INK at 80%: 4.1:1 on the deep end of the
+  yellow gradient. **After:** `BrandColors.onHeroMuted` is raised until it reaches 4.5:1 on both ends of the
+  gradient, and all header text goes through `readableOn`/`mutedOn` (`lib/theme/contrast.dart`), checked for every
+  accent in both modes. **Why:** WCAG AA for normal text, on the whole gradient and not only its light end.
+
+### Number styling
+- **After:** `AmountText` shows an RM amount (still `formatMoney`) in tabular figures at weight 700 or heavier;
+  the count-up, the amount Hero and the stat values share its style. **Why:** digits keep their width, so a count-up
+  doesn't jitter and columns of amounts line up; amounts stand out from their labels.

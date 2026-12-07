@@ -30,6 +30,9 @@ Phase 3
 ## Baseline
 
 - 2026-12-08, before item 1: `flutter analyze` no issues; `flutter test` 584 passed, 0 failed.
+- After phase 1 (tag `visual-phase1`): `flutter analyze` no issues; `flutter test` 648 passed, 0 failed (64 new
+  tests, no new failures; one existing test was updated: the category contrast check in
+  `chart_and_skeleton_test.dart` now checks the dark variant on dark backgrounds).
 - The untracked `docs/prompts/` was committed on `docs/claude-md` as "wip: before visual upgrade".
 
 ## Decisions
@@ -90,4 +93,8 @@ Phase 3
 - `lib/screens/profile/appearance_page.dart:359`: the selected style card's shadow.
 
 ## Noticed but not changed
-
+- The empty Ledger's "Scan a receipt" button is tonal (FilledButton.tonal). It is that state's main action, but
+  the Scan button in the navigation is already the solid accent on the same screen, so it was left tonal.
+- Category budget bars and relief progress bars on the Tax relief / Year summary pages use `primary` and
+  `tertiary` (now amber) for "full"; they are relief caps, not budgets, so the ring thresholds were not applied.
+- `lib/theme/keihi_theme.dart` still has the shadow colours as literals inside `Shadows` (tokens by design).
