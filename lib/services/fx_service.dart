@@ -45,6 +45,17 @@ String rateSourceLabel(String source, DateTime? date) => switch (source) {
       _ => 'Saved rate',
     };
 
+/// Where a looked-up rate came from: just fetched, still fresh in the phone's cache, an older cached rate because
+/// the internet could not be reached, or none at all.
+enum FxOrigin { fresh, cache, offline, none }
+
+class FxLookup {
+  final FxRate? rate;
+  final FxOrigin origin;
+  final DateTime? fetchedAt; // when it was fetched (for "Last updated")
+  const FxLookup(this.rate, this.origin, this.fetchedAt);
+}
+
 /// One GET: the status code and the body. Swapped for a fake in tests.
 typedef FxFetch = Future<(int, String)> Function(Uri uri);
 
@@ -92,29 +103,41 @@ class FxService {
 
   /// RM per 1 [currency] for a receipt dated [date], or null when there is no rate (offline with nothing cached,
   /// or an unknown code). Never asks the internet for MYR. Never throws.
-  Future<FxRate?> getRate(String currency, DateTime date) async {
+  Future<FxRate?> getRate(String currency, DateTime date) async => (await lookup(currency, date)).rate;
+
+  /// [getRate] with where the rate came from (the converter says "Last updated" or "Offline"). [refresh] asks the
+  /// internet even when today's rate is still in the cache.
+  Future<FxLookup> lookup(String currency, DateTime date, {bool refresh = false}) async {
     final code = currency.trim().toUpperCase();
     final now = _now();
     final today = DateTime(now.year, now.month, now.day);
     var day = DateTime(date.year, date.month, date.day);
     if (day.isAfter(today)) day = today; // no rates for the future
-    if (code == kHomeCurrency) return FxRate(1, day, bnm);
-    if (!RegExp(r'^[A-Z]{3}$').hasMatch(code)) return null;
+    if (code == kHomeCurrency) return FxLookup(FxRate(1, day, bnm), FxOrigin.fresh, now);
+    if (!RegExp(r'^[A-Z]{3}$').hasMatch(code)) return const FxLookup(null, FxOrigin.none, null);
 
     final isToday = day == today;
     final cached = await _cached(code, day);
-    if (cached != null && (!isToday || now.difference(cached.$2) < todayTtl)) return cached.$1;
+    if (cached != null && !refresh && (!isToday || now.difference(cached.$2) < todayTtl)) {
+      return FxLookup(cached.$1, FxOrigin.cache, cached.$2);
+    }
 
     try {
       final fresh = await _download(code, day).timeout(timeout);
       if (fresh != null) {
         await _save(code, day, fresh, now);
-        return fresh;
+        return FxLookup(fresh, FxOrigin.fresh, now);
       }
     } catch (_) {
       // Offline, a timeout or a bad answer: fall back to the cache below.
     }
-    return cached?.$1 ?? FxRate.fromJson(await _device.get<Map<String, dynamic>>(_latestKey(code)));
+    if (cached != null) return FxLookup(cached.$1, FxOrigin.offline, cached.$2);
+    final latest = await _device.get<Map<String, dynamic>>(_latestKey(code));
+    final r = FxRate.fromJson(latest);
+    final at = latest?['fetchedAt'];
+    return r == null
+        ? const FxLookup(null, FxOrigin.none, null)
+        : FxLookup(r, FxOrigin.offline, at is int ? DateTime.fromMillisecondsSinceEpoch(at) : null);
   }
 
   /// BNM first; the blended rate when BNM has none for that currency or day.
