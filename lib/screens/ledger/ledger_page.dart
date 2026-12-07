@@ -91,7 +91,7 @@ class _LedgerPageState extends State<LedgerPage> {
                     ]),
                     // The rest sits on a rounded sheet that overlaps the header.
                     Transform.translate(
-                      offset: const Offset(0, -Radii.l),
+                      offset: Offset(0, -Radii.l),
                       child: _Sheet(children: [
                         // Shortcuts to four different existing places (Scan is in the navigation already).
                         QuickActions([

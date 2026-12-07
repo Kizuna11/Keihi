@@ -1,7 +1,15 @@
-// Small motion helpers: staggered list entrance, a press-scale for buttons and cards, and a fade between states.
+// Small motion helpers: spring presets, staggered list entrance, a press-scale for buttons and cards, and a fade between states.
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
+
+/// Spring presets for things that move between two states (a toggle's thumb). Run with
+/// `controller.animateWith(SpringSimulation(Springs.snappy, from, to, velocity))`; jump straight to the end when
+/// animations are reduced.
+abstract final class Springs {
+  /// Quick, with a small overshoot: a toggle's thumb.
+  static const snappy = SpringDescription(mass: 1, stiffness: 500, damping: 26);
+}
 
 /// Runs one staggered entrance for the [Stagger] items below it, once, when it first appears. Items built later
 /// (scrolled back into view, or a new receipt arriving) just show. Give it a key to replay it, e.g. per month.

@@ -2,6 +2,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'appearance.dart';
 import 'opaque_page_transitions.dart';
 
 /// Brand colours, taken from the app icon (a white winking face on yellow, charcoal outline).
@@ -25,28 +26,48 @@ abstract final class Space {
 }
 
 /// One corner radius scale: small (inputs, chips, tiles), medium (cards), large (sheets, hero, nav pill).
+/// The values follow the user's UI style ([UiStyle]: Rounded 12 / 20 / 28 is the default). The app sets [style]
+/// before it builds the theme, and a style change rebuilds everything that reads the theme, so widgets just use
+/// these tokens.
 abstract final class Radii {
-  static const double s = 12, m = 20, l = 28;
-  static const small = BorderRadius.all(Radius.circular(s));
-  static const medium = BorderRadius.all(Radius.circular(m));
-  static const large = BorderRadius.all(Radius.circular(l));
-  static const sheetTop = BorderRadius.vertical(top: Radius.circular(l));
+  static UiStyle style = UiStyle.rounded;
+  static double get s => style.s;
+  static double get m => style.m;
+  static double get l => style.l;
+  static BorderRadius get small => BorderRadius.all(Radius.circular(s));
+  static BorderRadius get medium => BorderRadius.all(Radius.circular(m));
+  static BorderRadius get large => BorderRadius.all(Radius.circular(l));
+  static BorderRadius get sheetTop => BorderRadius.vertical(top: Radius.circular(l));
 }
 
 /// Soft shadows (an offset and a blur, never a hard edge). Light mode only needs a hint; dark mode
-/// separates surfaces with tone, so its shadow is darker but rarely visible.
+/// separates surfaces with tone, so its shadow is darker but rarely visible. Soft UI style lifts things a little
+/// more; Crisp keeps them close to the page.
 abstract final class Shadows {
-  static List<BoxShadow> floating(Brightness b) => b == Brightness.light
-      ? const [
-          BoxShadow(color: Color(0x1A3F3D3B), offset: Offset(0, 6), blurRadius: 20),
-          BoxShadow(color: Color(0x0D3F3D3B), offset: Offset(0, 1), blurRadius: 4),
-        ]
-      : const [BoxShadow(color: Color(0x66000000), offset: Offset(0, 6), blurRadius: 20)];
+  static List<BoxShadow> floating(Brightness b) => switch ((Radii.style, b)) {
+        (UiStyle.crisp, Brightness.light) => const [BoxShadow(color: Color(0x143F3D3B), offset: Offset(0, 2), blurRadius: 8)],
+        (UiStyle.crisp, Brightness.dark) => const [BoxShadow(color: Color(0x4D000000), offset: Offset(0, 2), blurRadius: 8)],
+        (UiStyle.soft, Brightness.light) => const [
+            BoxShadow(color: Color(0x1F3F3D3B), offset: Offset(0, 10), blurRadius: 32),
+            BoxShadow(color: Color(0x0D3F3D3B), offset: Offset(0, 2), blurRadius: 6),
+          ],
+        (UiStyle.soft, Brightness.dark) => const [BoxShadow(color: Color(0x73000000), offset: Offset(0, 10), blurRadius: 32)],
+        (_, Brightness.light) => const [
+            BoxShadow(color: Color(0x1A3F3D3B), offset: Offset(0, 6), blurRadius: 20),
+            BoxShadow(color: Color(0x0D3F3D3B), offset: Offset(0, 1), blurRadius: 4),
+          ],
+        (_, Brightness.dark) => const [BoxShadow(color: Color(0x66000000), offset: Offset(0, 6), blurRadius: 20)],
+      };
 
   /// A lighter one for the navigation dock: it only needs to lift off the page a little.
-  static List<BoxShadow> subtle(Brightness b) => b == Brightness.light
-      ? const [BoxShadow(color: Color(0x123F3D3B), offset: Offset(0, 2), blurRadius: 12)]
-      : const [BoxShadow(color: Color(0x40000000), offset: Offset(0, 2), blurRadius: 12)];
+  static List<BoxShadow> subtle(Brightness b) => switch ((Radii.style, b)) {
+        (UiStyle.crisp, Brightness.light) => const [BoxShadow(color: Color(0x0F3F3D3B), offset: Offset(0, 1), blurRadius: 4)],
+        (UiStyle.crisp, Brightness.dark) => const [BoxShadow(color: Color(0x33000000), offset: Offset(0, 1), blurRadius: 4)],
+        (UiStyle.soft, Brightness.light) => const [BoxShadow(color: Color(0x183F3D3B), offset: Offset(0, 4), blurRadius: 18)],
+        (UiStyle.soft, Brightness.dark) => const [BoxShadow(color: Color(0x4D000000), offset: Offset(0, 4), blurRadius: 18)],
+        (_, Brightness.light) => const [BoxShadow(color: Color(0x123F3D3B), offset: Offset(0, 2), blurRadius: 12)],
+        (_, Brightness.dark) => const [BoxShadow(color: Color(0x40000000), offset: Offset(0, 2), blurRadius: 12)],
+      };
 }
 
 /// Durations for the few animations (sheets, nav highlight, collapsible areas).
@@ -216,13 +237,16 @@ TextTheme _textTheme(TextTheme base) => base
     )
     .apply(fontFamily: 'Figtree');
 
-/// The whole app theme for [accent] (from kThemeColors) in light or dark.
+/// The whole app theme for [accent] (from kThemeColors) in light or dark, in the current UI style
+/// ([Radii.style]): Rounded is the look described in docs/design.md; Soft has larger corners and cards lifted by a
+/// soft shadow instead of a border; Crisp has small corners, a firmer border and buttons with corners, not pills.
 ThemeData keihiTheme(Color accent, Brightness b) {
+  final style = Radii.style;
   final cs = keihiScheme(accent, b);
   final brand = _brandColors(accent, cs);
   final base = ThemeData(colorScheme: cs, useMaterial3: true, fontFamily: 'Figtree');
   final tt = _textTheme(base.textTheme);
-  const pill = StadiumBorder();
+  final OutlinedBorder pill = style == UiStyle.crisp ? RoundedRectangleBorder(borderRadius: Radii.small) : const StadiumBorder();
   const minButton = Size(64, 48);
   return base.copyWith(
     textTheme: tt,
@@ -243,9 +267,16 @@ ThemeData keihiTheme(Color accent, Brightness b) {
     ),
     cardTheme: CardThemeData(
       color: cs.surfaceContainerLow,
-      elevation: 0,
+      elevation: style == UiStyle.soft ? 2 : 0,
+      shadowColor: style == UiStyle.soft ? Shadows.subtle(b).first.color : null,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: Radii.medium, side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.6))),
+      shape: RoundedRectangleBorder(
+          borderRadius: Radii.medium,
+          side: switch (style) {
+            UiStyle.soft => BorderSide.none,
+            UiStyle.crisp => BorderSide(color: cs.outlineVariant),
+            UiStyle.rounded => BorderSide(color: cs.outlineVariant.withValues(alpha: 0.6)),
+          }),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -279,7 +310,7 @@ ThemeData keihiTheme(Color accent, Brightness b) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: cs.surfaceContainerLowest,
-      border: const OutlineInputBorder(borderRadius: Radii.small),
+      border: OutlineInputBorder(borderRadius: Radii.small),
       enabledBorder: OutlineInputBorder(borderRadius: Radii.small, borderSide: BorderSide(color: cs.outline)),
       focusedBorder: OutlineInputBorder(borderRadius: Radii.small, borderSide: BorderSide(color: cs.primary, width: 2)),
     ),
@@ -294,17 +325,17 @@ ThemeData keihiTheme(Color accent, Brightness b) {
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: cs.outline,
-      shape: const RoundedRectangleBorder(borderRadius: Radii.sheetTop),
+      shape: RoundedRectangleBorder(borderRadius: Radii.sheetTop),
       clipBehavior: Clip.antiAlias,
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: _isLight(b) ? cs.surface : cs.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: Radii.large),
+      shape: RoundedRectangleBorder(borderRadius: Radii.large),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      shape: const RoundedRectangleBorder(borderRadius: Radii.small),
+      shape: RoundedRectangleBorder(borderRadius: Radii.small),
       backgroundColor: cs.inverseSurface,
       contentTextStyle: tt.bodyMedium?.copyWith(color: cs.onInverseSurface),
     ),

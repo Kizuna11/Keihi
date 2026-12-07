@@ -57,15 +57,15 @@ class _PulseState extends State<Pulse> with SingleTickerProviderStateMixin {
 class SkeletonBox extends StatelessWidget {
   final double? width;
   final double height;
-  final BorderRadius radius;
+  final BorderRadius? radius; // null: Radii.small
   final Color? color;
-  const SkeletonBox({super.key, this.width, required this.height, this.radius = Radii.small, this.color});
+  const SkeletonBox({super.key, this.width, required this.height, this.radius, this.color});
 
   @override
   Widget build(BuildContext context) => Container(
         width: width,
         height: height,
-        decoration: BoxDecoration(color: color ?? Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: radius),
+        decoration: BoxDecoration(color: color ?? Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: radius ?? Radii.small),
       );
 }
 
@@ -119,14 +119,14 @@ class LedgerSkeleton extends StatelessWidget {
               ),
             ),
             Transform.translate(
-              offset: const Offset(0, -Radii.l),
+              offset: Offset(0, -Radii.l),
               child: Container(
                 decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: Radii.sheetTop),
                 padding: const EdgeInsets.fromLTRB(Space.m, Space.l, Space.m, 0),
                 child: Column(children: [
-                  const Row(children: [
+                  Row(children: [
                     Expanded(child: SkeletonBox(height: 88, radius: Radii.medium)),
-                    SizedBox(width: Space.s),
+                    const SizedBox(width: Space.s),
                     Expanded(child: SkeletonBox(height: 88, radius: Radii.medium)),
                   ]),
                   const SizedBox(height: Space.l),
