@@ -50,6 +50,7 @@ class SettingsPage extends StatelessWidget {
               // Duplicates of one store count once (see store_groups.dart).
               storeCount: groupStores(m.data ?? const []).length,
               email: FirebaseAuth.instance.currentUser?.email,
+              uid: FirebaseAuth.instance.currentUser?.uid,
             ),
           ),
         ),
@@ -63,11 +64,12 @@ class SettingsView extends StatelessWidget {
   final List<Txn> txns;
   final int storeCount;
   final String? email; // the signed-in account, under Log out
+  final String? uid; // the signed-in account, for the researcher-only results row
 
   /// Shows the AI model row; on in debug builds only.
   final bool debug;
   const SettingsView(
-      {super.key, required this.profile, required this.txns, required this.storeCount, this.email, this.debug = kDebugMode});
+      {super.key, required this.profile, required this.txns, required this.storeCount, this.email, this.uid, this.debug = kDebugMode});
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +173,7 @@ class SettingsView extends StatelessWidget {
             )),
         ]),
         // User testing (feature_flags.dart); nothing shows when it is off.
-        const HelpImproveGroup(),
+        HelpImproveGroup(uid: uid),
         SettingsGroup(label: 'Account', children: [
           row(SettingsRow(
             icon: Icons.password,

@@ -3,15 +3,22 @@
 import 'package:flutter/material.dart';
 import '../../config/feature_flags.dart';
 import '../../models/user_testing_text.dart';
+import '../../widgets/dialogs.dart';
 import '../../widgets/settings_group.dart';
 import '../../widgets/settings_row.dart';
 import 'expert_review_page.dart';
 import 'quick_feedback_page.dart';
+import 'results_page.dart';
 import 'usability_test_page.dart';
 
 class HelpImproveGroup extends StatelessWidget {
   final bool enabled;
-  const HelpImproveGroup({super.key, this.enabled = kUserTestingEnabled});
+
+  /// The signed-in account; the results row shows only when it is [researcherUid].
+  final String? uid;
+  final String researcherUid;
+  const HelpImproveGroup(
+      {super.key, this.enabled = kUserTestingEnabled, this.uid, this.researcherUid = kResearcherUid});
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +43,13 @@ class HelpImproveGroup extends StatelessWidget {
         subtitle: UtText.expertSubtitle,
         onTap: () => openTesting(context, const ExpertReviewPage()),
       ),
+      if (uid != null && uid == researcherUid)
+        SettingsRow(
+          icon: Icons.insights_outlined,
+          title: UtText.resultsTitle,
+          subtitle: UtText.resultsSubtitle,
+          onTap: () => openPage(context, const ResultsPage()),
+        ),
     ]);
   }
 }

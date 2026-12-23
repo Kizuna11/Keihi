@@ -7,7 +7,7 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed.
 - [x] Phase 2: usability test (tasks, satisfaction questions, PSSUQ behind a flag, open questions), quick feedback, scoring
 - [x] Phase 3: expert review (Nielsen's 10 heuristics, severity 0 to 4)
 - [x] Phase 4: storage (userTesting collection, offline note, daily limit), rules snippet in docs/user-testing-rules.md
-- [ ] Phase 5: researcher results screen, Chapter 4 tables, CSV
+- [x] Phase 5: researcher results screen, Chapter 4 tables, CSV
 - [ ] Phase 6: gentle prompt after the 3rd scan
 - [ ] Finish: analyze, tests, CLAUDE.md line, report
 
@@ -30,3 +30,7 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed.
 - Rules: in docs/user-testing-rules.md as the complete file (existing rules + userTesting). firestore.rules in the
   project is not changed (nothing deployed); the doc says to copy it there before any CLI deploy. Issues are capped
   at 30 per review so the rules can check each one's severity.
+- Results: filters apply to every card (group, role, age, alone or watched). Chapter 4 tables are tab-separated text
+  (pastes into Word or Excel as a table). CSV: one row per quick and usability response, one row per heuristic issue
+  (or one "none" row), shared with the same share sheet code as Export PDF. Bars are LinearProgressIndicator in the
+  secondary tone (no chart package, no accent fill).
