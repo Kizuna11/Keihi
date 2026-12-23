@@ -6,7 +6,6 @@ import '../../models/user_testing.dart';
 import '../../models/user_testing_text.dart';
 import '../../services/user_testing.dart';
 import '../../theme/keihi_theme.dart';
-import '../../widgets/dialogs.dart';
 import '../../widgets/motion.dart';
 import 'tester_setup.dart';
 import 'testing_widgets.dart';
@@ -24,7 +23,6 @@ class _UsabilityTestPageState extends State<UsabilityTestPage> {
   final _ut = UserTesting.instance;
   Map<int, TaskResult> _results = {};
   Set<int> _running = {};
-  String _code = '';
   bool _loaded = false;
 
   @override
@@ -36,12 +34,10 @@ class _UsabilityTestPageState extends State<UsabilityTestPage> {
   Future<void> _load() async {
     final results = await _ut.taskResults();
     final running = {for (var n = 1; n <= UtText.tasks.length; n++) if (await _ut.isRunning(n)) n};
-    final code = await _ut.code() ?? '';
     if (mounted) {
       setState(() {
         _results = results;
         _running = running;
-        _code = code;
         _loaded = true;
       });
     }
@@ -70,23 +66,15 @@ class _UsabilityTestPageState extends State<UsabilityTestPage> {
     await _load();
   }
 
-  Future<void> _changeTester() async {
-    final ok = await confirmDialog(context,
-        title: UtText.changeTesterTitle, body: UtText.changeTesterBody, confirmLabel: UtText.changeTester);
-    if (!ok || !mounted) return;
-    await _ut.resetTester();
-    if (!mounted) return;
-    final nav = Navigator.of(context);
-    if (!await ensureTester(context)) {
-      nav.pop();
-      return;
-    }
-    await _load();
-  }
-
   Future<void> _questions() async {
-    final sent = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => QuestionnairePage(tasks: _results)));
-    if (sent == true && mounted) Navigator.pop(context);
+    final r = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => QuestionnairePage(tasks: _results)));
+    if (!mounted || r == null) return;
+    if (r == QuestionnairePage.nextPerson) {
+      // The next tester starts from the intro.
+      await Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const TestIntroPage()));
+    } else {
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -111,16 +99,6 @@ class _UsabilityTestPageState extends State<UsabilityTestPage> {
                       padding: const EdgeInsets.fromLTRB(Space.s, Space.xs, Space.s, 0),
                       child: Text(UtText.tasksSubtitle, style: tt.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
                     ),
-                    Row(children: [
-                      const SizedBox(width: Space.s),
-                      Expanded(
-                          child: Text('${UtText.testingAs} $_code',
-                              style: tt.labelLarge?.copyWith(color: cs.onSurfaceVariant))),
-                      TextButton(
-                          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                          onPressed: _changeTester,
-                          child: const Text(UtText.changeTester)),
-                    ]),
                     StaggerScope(
                       child: Column(children: [
                         for (var n = 1; n <= UtText.tasks.length; n++)
@@ -184,6 +162,7 @@ class _TaskCard extends StatelessWidget {
     final (title, body) = UtText.tasks[n - 1];
     final r = result;
     const tall = Size(48, 48);
+    final big = FilledButton.styleFrom(minimumSize: const Size.fromHeight(56));
     return Card(
       margin: const EdgeInsets.only(top: Space.m),
       child: Padding(
@@ -211,16 +190,13 @@ class _TaskCard extends StatelessWidget {
               Text(UtText.running, style: tt.labelLarge),
             ]),
             const SizedBox(height: Space.s),
-            Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-              FilledButton.tonal(style: FilledButton.styleFrom(minimumSize: tall), onPressed: onDone, child: const Text(UtText.imDone)),
-              TextButton(style: TextButton.styleFrom(minimumSize: tall), onPressed: onCancel, child: const Text(UtText.cancel)),
-            ]),
-          ] else
-            Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-              FilledButton.tonal(style: FilledButton.styleFrom(minimumSize: tall), onPressed: onStart, child: const Text(UtText.start)),
-              if (onSkip != null)
-                TextButton(style: TextButton.styleFrom(minimumSize: tall), onPressed: onSkip, child: const Text(UtText.skipRegistered)),
-            ]),
+            FilledButton.tonal(style: big, onPressed: onDone, child: const Text(UtText.imDone)),
+            TextButton(style: TextButton.styleFrom(minimumSize: tall), onPressed: onCancel, child: const Text(UtText.cancel)),
+          ] else ...[
+            FilledButton.tonal(style: big, onPressed: onStart, child: const Text(UtText.start)),
+            if (onSkip != null)
+              TextButton(style: TextButton.styleFrom(minimumSize: tall), onPressed: onSkip, child: const Text(UtText.skipRegistered)),
+          ],
         ]),
       ),
     );
@@ -283,11 +259,9 @@ class _TaskQuestionsPageState extends State<TaskQuestionsPage> {
         ),
         FlowStep(
           question: UtText.taskComment,
-          skipLabel: UtText.skip,
-          body: (c, next) => TextAnswer(
+          body: (c, next) => OptionalText(
               initial: _comment,
               maxLength: 200,
-              hint: UtText.openHint,
               onDone: (s) {
                 _comment = s;
                 next();
@@ -328,11 +302,15 @@ Map<String, dynamic> usabilityAnswers(
   };
 }
 
-/// The statements, one per screen, then the open questions; sends on the last one and shows the thank-you.
+/// The statements, one per screen (PSM1 first, then the usability statements), then the open questions, then the
+/// thank-you with the optional About you card. The response is sent from the thank-you (Done, Next person or Back),
+/// so it carries About you. Pops [done] or [nextPerson].
 class QuestionnairePage extends StatefulWidget {
   final Map<int, TaskResult> tasks;
   final bool includePssuq;
   const QuestionnairePage({super.key, required this.tasks, this.includePssuq = kIncludePssuq});
+
+  static const done = 'done', nextPerson = 'next';
 
   @override
   State<QuestionnairePage> createState() => _QuestionnairePageState();
@@ -343,18 +321,67 @@ class _QuestionnairePageState extends State<QuestionnairePage> {
   final _sus = List<int?>.filled(UtText.sus.length, null);
   final _pssuq = List<int?>.filled(UtText.pssuq.length, null);
   final _open = List<String>.filled(3, '');
-  SendOutcome? _sent;
-  bool _sending = false;
+  bool _finished = false, _sending = false, _showAbout = true;
+  AboutYou _about = (role: null, ageGroup: null, watched: null);
 
-  Future<void> _send() async {
+  Future<void> _send({required bool next}) async {
     if (_sending) return;
     setState(() => _sending = true);
+    final ut = UserTesting.instance;
+    final messenger = ScaffoldMessenger.of(context);
+    await ut.setAbout(_showAbout ? _about : (role: null, ageGroup: null, watched: null));
     final tasks = [for (var n = 1; n <= UtText.tasks.length; n++) ?widget.tasks[n]];
     final answers = usabilityAnswers(
         tasks: tasks, psm1: _psm1, sus: _sus, pssuq: widget.includePssuq ? _pssuq : null, open: _open);
-    final o = await UserTesting.instance.submit('usability', answers);
-    if (o != SendOutcome.limit) await UserTesting.instance.clearTasks();
-    if (mounted) setState(() => _sent = o);
+    final o = await ut.submit('usability', answers);
+    if (o != SendOutcome.limit) await ut.clearTasks();
+    if (next) await ut.resetTester();
+    // Only say something when it was not simply sent.
+    if (o != SendOutcome.sent && o != SendOutcome.disabled) messenger.showSnackBar(SnackBar(content: Text(sendMessage(o))));
+    if (mounted) Navigator.pop(context, next ? QuestionnairePage.nextPerson : QuestionnairePage.done);
+  }
+
+  Widget _thanks(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _send(next: false);
+      },
+      child: Scaffold(
+        appBar: AppBar(automaticallyImplyLeading: false),
+        body: SafeArea(
+          top: false,
+          child: ListView(padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l), children: [
+            const Center(child: DoneCheck()),
+            const SizedBox(height: Space.m),
+            Text(UtText.thanksTitle, style: tt.headlineMedium, textAlign: TextAlign.center),
+            const SizedBox(height: Space.l),
+            if (_showAbout) ...[
+              AboutYouCard(
+                value: _about,
+                onChanged: (a) => setState(() => _about = a),
+                onSkip: () => setState(() => _showAbout = false),
+              ),
+              const SizedBox(height: Space.l),
+            ],
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              onPressed: _sending ? null : () => _send(next: false),
+              child: const Text(UtText.done),
+            ),
+            const SizedBox(height: Space.s),
+            Center(
+              child: TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+                onPressed: _sending ? null : () => _send(next: true),
+                child: const Text(UtText.nextPerson),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 
   FlowStep _agree(String q, List<int?> into, int i) => FlowStep(
@@ -392,11 +419,9 @@ class _QuestionnairePageState extends State<QuestionnairePage> {
 
   FlowStep _openStep(int i) => FlowStep(
         question: UtText.open[i],
-        skipLabel: UtText.skip,
-        body: (c, next) => TextAnswer(
+        body: (c, next) => OptionalText(
             initial: _open[i],
             maxLength: 300,
-            hint: UtText.openHint,
             nextLabel: i == 2 ? UtText.finish : UtText.next,
             onDone: (s) {
               _open[i] = s;
@@ -406,14 +431,8 @@ class _QuestionnairePageState extends State<QuestionnairePage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_sent != null) {
-      return Scaffold(
-        appBar: AppBar(automaticallyImplyLeading: false),
-        body: SafeArea(child: ThanksView(outcome: _sent!, onDone: () => Navigator.pop(context, true))),
-      );
-    }
-    if (_sending) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    return StepFlow(onFinished: _send, steps: [
+    if (_finished) return _thanks(context);
+    return StepFlow(onFinished: () => setState(() => _finished = true), steps: [
       for (var i = 0; i < UtText.psm1.length; i++) _agree(UtText.psm1[i], _psm1, i),
       for (var i = 0; i < UtText.sus.length; i++) _agree(UtText.sus[i], _sus, i),
       if (widget.includePssuq)
@@ -421,10 +440,4 @@ class _QuestionnairePageState extends State<QuestionnairePage> {
       for (var i = 0; i < 3; i++) _openStep(i),
     ]);
   }
-}
-
-/// Shows [page] after the consent, code and About you steps (when they are still needed).
-Future<void> openTesting(BuildContext context, Widget page) async {
-  if (!await ensureTester(context) || !context.mounted) return;
-  await openPage(context, page);
 }

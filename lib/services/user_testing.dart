@@ -1,5 +1,6 @@
 // User testing on this phone: consent, tester code, About you, task timers and answers, the daily limit, and sending.
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/services.dart';
 import '../config/feature_flags.dart';
 import '../models/user_testing.dart';
@@ -64,7 +65,25 @@ class UserTesting {
     await _store.set(_aboutAsked, true);
   }
 
-  /// A new tester on this phone: the code, About you and unsent task answers are cleared (consent is asked again).
+  /// The tester's code, made up on this phone the first time (T and 7 random letters or digits): testers never type
+  /// or see one, and it is not linked to the account.
+  Future<String> ensureCode() async {
+    final have = await code();
+    if (have != null) return have;
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final r = Random.secure();
+    final c = 'T${List.generate(7, (_) => chars[r.nextInt(chars.length)]).join()}';
+    await _store.set(_code, c);
+    return c;
+  }
+
+  /// "Start" on the short test's intro: the agreement (with the date) and a code.
+  Future<void> startTest() async {
+    await giveConsent();
+    await ensureCode();
+  }
+
+  /// "Next person": the code, the agreement, About you and unsent task answers are cleared.
   Future<void> resetTester() async {
     for (final k in [_consent, _code, _about, _aboutAsked, _starts, _results]) {
       await _store.set(k, null);
@@ -112,7 +131,7 @@ class UserTesting {
     final a = await about();
     final doc = <String, dynamic>{
       'type': type,
-      'participantCode': normaliseParticipantCode(code ?? '') ?? await this.code() ?? '',
+      'participantCode': normaliseParticipantCode(code ?? '') ?? await ensureCode(),
       'appVersion': kAppVersion,
       'deviceModel': await _deviceModel(),
       'group': kTesterGroup,

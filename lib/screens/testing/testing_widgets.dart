@@ -259,6 +259,59 @@ class _TextAnswerState extends State<TextAnswer> {
       ]);
 }
 
+/// An optional text answer with no typing unless the tester asks for it: a big Skip and "Add a comment"; the second
+/// shows the text box and Next. Skip answers with an empty string.
+class OptionalText extends StatefulWidget {
+  final String initial;
+  final int maxLength;
+  final String nextLabel;
+  final ValueChanged<String> onDone;
+  const OptionalText(
+      {super.key, this.initial = '', required this.maxLength, this.nextLabel = UtText.next, required this.onDone});
+
+  @override
+  State<OptionalText> createState() => _OptionalTextState();
+}
+
+class _OptionalTextState extends State<OptionalText> {
+  late bool _typing = widget.initial.isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) => _typing
+      ? TextAnswer(initial: widget.initial, maxLength: widget.maxLength, hint: UtText.openHint, nextLabel: widget.nextLabel, onDone: widget.onDone)
+      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          BigChoice(label: UtText.skip, icon: Icons.arrow_forward_rounded, onTap: () => widget.onDone('')),
+          const SizedBox(height: Space.s),
+          BigChoice(label: UtText.addComment, icon: Icons.edit_outlined, onTap: () => setState(() => _typing = true)),
+        ]);
+}
+
+/// A big check mark on a soft circle, for "Thank you!". It pops in, or just shows when animations are reduced.
+class DoneCheck extends StatelessWidget {
+  const DoneCheck({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final mark = Container(
+      width: 88,
+      height: 88,
+      decoration: BoxDecoration(color: cs.secondaryContainer, shape: BoxShape.circle),
+      child: Icon(Icons.check_rounded, size: 52, color: context.brand.good),
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return ExcludeSemantics(child: mark);
+    return ExcludeSemantics(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.6, end: 1),
+        duration: Motion.medium,
+        curve: Curves.easeOutBack,
+        builder: (c, v, child) => Transform.scale(scale: v, child: child),
+        child: mark,
+      ),
+    );
+  }
+}
+
 /// A small dot that softly pulses while a task runs (still when animations are reduced). No clock is shown.
 class PulsingDot extends StatefulWidget {
   const PulsingDot({super.key});

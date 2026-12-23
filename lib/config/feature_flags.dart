@@ -6,6 +6,9 @@ const kUserTestingEnabled = true;
 /// Adds the optional 16-statement questionnaire (PSSUQ) after the 10 usability statements. Off to keep the test short.
 const kIncludePssuq = false;
 
+/// Shows "Expert review" under Help improve Keihi, for evaluators' phones. Off for normal testers.
+const kEvaluatorMode = false;
+
 /// Which round this build is for: 'alpha' (developer, peers, supervisor) or 'beta' (real target users).
 /// Set here by the researcher, never asked; attached to every response.
 const kTesterGroup = 'beta';

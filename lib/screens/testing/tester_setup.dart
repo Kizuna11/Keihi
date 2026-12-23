@@ -1,168 +1,28 @@
-// Before any user-testing screen: the consent card, the tester code and the optional About you card (asked once).
+// The short test's one intro screen (it is the agreement, kept on the phone with the date) and the optional
+// About you card shown at the very end.
 import 'package:flutter/material.dart';
-import '../../models/user_testing.dart';
 import '../../models/user_testing_text.dart';
 import '../../services/user_testing.dart';
 import '../../theme/keihi_theme.dart';
-import '../../widgets/large_title.dart';
-import '../../widgets/settings_group.dart';
+import '../../widgets/dialogs.dart';
+import '../../widgets/mascot.dart';
+import 'usability_test_page.dart';
 
-/// Shows whatever is still missing (consent, code, About you) and stores it on the phone. False when the tester
-/// backed out.
-Future<bool> ensureTester(BuildContext context) async {
-  final ut = UserTesting.instance;
-  final nav = Navigator.of(context);
-  if (await ut.consentDate() == null) {
-    final ok = await nav.push<bool>(MaterialPageRoute(builder: (_) => const ConsentPage()));
-    if (ok != true) return false;
-    await ut.giveConsent();
-  }
-  if (await ut.code() == null) {
-    final code = await nav.push<String>(MaterialPageRoute(builder: (_) => const TesterCodePage()));
-    if (code == null) return false;
-    await ut.setCode(code);
-  }
-  if (!await ut.aboutAsked()) {
-    final about = await nav.push<AboutYou>(MaterialPageRoute(builder: (_) => const AboutYouPage()));
-    if (about == null) return false;
-    await ut.setAbout(about);
-  }
-  return true;
+/// Opens the short test: the intro the first time (until "Next person"), then straight to the tasks.
+Future<void> openShortTest(BuildContext context) async {
+  final agreed = await UserTesting.instance.consentDate() != null;
+  if (!context.mounted) return;
+  await openPage(context, agreed ? const UsabilityTestPage() : const TestIntroPage());
 }
 
-const _consentIcons = [Icons.touch_app_outlined, Icons.block_outlined, Icons.school_outlined, Icons.front_hand_outlined];
+/// "5 small tasks, then a few questions..." and one Start button, which records the agreement.
+class TestIntroPage extends StatelessWidget {
+  const TestIntroPage({super.key});
 
-/// The consent card, in the same style as the Privacy screen. Pops true on "I agree and continue".
-class ConsentPage extends StatelessWidget {
-  const ConsentPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return LargeTitlePage(
-      title: UtText.consentTitle,
-      subtitle: UtText.consentSubtitle,
-      bottomBar: Padding(
-        padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
-        child: FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text(UtText.consentAgree),
-        ),
-      ),
-      children: [
-        for (final (i, (label, text)) in UtText.consentGroups.indexed)
-          SettingsGroup(label: label, children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.m),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                ExcludeSemantics(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: Radii.small),
-                    child: SizedBox.square(
-                        dimension: 40, child: Icon(_consentIcons[i], size: 22, color: cs.onSecondaryContainer)),
-                  ),
-                ),
-                const SizedBox(width: Space.m),
-                Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyLarge)),
-              ]),
-            ),
-          ]),
-      ],
-    );
-  }
-}
-
-/// Asks for the tester code (letters and digits, up to 8). Pops it in capitals.
-class TesterCodePage extends StatefulWidget {
-  const TesterCodePage({super.key});
-
-  @override
-  State<TesterCodePage> createState() => _TesterCodePageState();
-}
-
-class _TesterCodePageState extends State<TesterCodePage> {
-  final _c = TextEditingController();
-  bool _showError = false;
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  void _go() {
-    final code = normaliseParticipantCode(_c.text);
-    if (code == null) return setState(() => _showError = true);
-    Navigator.pop(context, code);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tt = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(),
-      body: SafeArea(
-        top: false,
-        child: ListView(padding: const EdgeInsets.all(Space.l), children: [
-          Semantics(header: true, child: Text(UtText.codeTitle, style: tt.headlineSmall)),
-          const SizedBox(height: Space.s),
-          Text(UtText.codeBody, style: tt.bodyLarge),
-          const SizedBox(height: Space.l),
-          TextField(
-            controller: _c,
-            autofocus: true,
-            maxLength: 8,
-            textCapitalization: TextCapitalization.characters,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _go(),
-            onChanged: (_) {
-              if (_showError) setState(() => _showError = false);
-            },
-            decoration: InputDecoration(labelText: UtText.codeLabel, errorText: _showError ? UtText.codeError : null),
-          ),
-          const SizedBox(height: Space.m),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-            onPressed: _go,
-            child: const Text(UtText.codeContinue),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
-/// The optional About you card: three rows of chips on one screen, and a big Skip. Pops the answers (all null
-/// after Skip).
-class AboutYouPage extends StatefulWidget {
-  const AboutYouPage({super.key});
-
-  @override
-  State<AboutYouPage> createState() => _AboutYouPageState();
-}
-
-class _AboutYouPageState extends State<AboutYouPage> {
-  String? _role, _age, _watched;
-
-  Widget _row(String label, List<(String, String)> options, String? value, ValueChanged<String?> set) {
-    final tt = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.l),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Semantics(header: true, child: Text(label, style: tt.titleMedium)),
-        const SizedBox(height: Space.s),
-        Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-          for (final (key, text) in options)
-            ChoiceChip(
-              label: Text(text),
-              selected: value == key,
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-              onSelected: (on) => setState(() => set(on ? key : null)),
-            ),
-        ]),
-      ]),
-    );
+  Future<void> _start(BuildContext context) async {
+    await UserTesting.instance.startTest();
+    if (!context.mounted) return;
+    await Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const UsabilityTestPage()));
   }
 
   @override
@@ -175,30 +35,76 @@ class _AboutYouPageState extends State<AboutYouPage> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
             child: ListView(padding: const EdgeInsets.all(Space.l), children: [
-              Semantics(header: true, child: Text(UtText.aboutTitle, style: tt.headlineSmall)),
-              const SizedBox(height: Space.s),
-              Text(UtText.aboutBody, style: tt.bodyLarge),
+              const Center(child: Mascot(size: 80, expression: MascotExpression.wink)),
               const SizedBox(height: Space.l),
-              _row(UtText.roleLabel, UtText.roles, _role, (v) => _role = v),
-              _row(UtText.ageLabel, UtText.ages, _age, (v) => _age = v),
-              _row(UtText.watchedLabel, UtText.watched, _watched, (v) => _watched = v),
+              Semantics(header: true, child: Text(UtText.introTitle, style: tt.headlineSmall, textAlign: TextAlign.center)),
+              const SizedBox(height: Space.m),
+              for (final line in UtText.introLines)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.s),
+                  child: Text(line, style: tt.bodyLarge, textAlign: TextAlign.center),
+                ),
             ]),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.m),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                onPressed: () => Navigator.pop<AboutYou>(context, (role: _role, ageGroup: _age, watched: _watched)),
-                child: const Text(UtText.aboutDone),
-              ),
-              const SizedBox(height: Space.s),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                onPressed: () => Navigator.pop<AboutYou>(context, (role: null, ageGroup: null, watched: null)),
-                child: const Text(UtText.skip),
-              ),
-            ]),
+            child: FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              onPressed: () => _start(context),
+              child: const Text(UtText.introStart),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// "Help us read the results (optional)": three rows of chips and a Skip button.
+class AboutYouCard extends StatelessWidget {
+  final AboutYou value;
+  final ValueChanged<AboutYou> onChanged;
+  final VoidCallback onSkip;
+  const AboutYouCard({super.key, required this.value, required this.onChanged, required this.onSkip});
+
+  Widget _row(BuildContext context, String label, List<(String, String)> options, String? current, AboutYou Function(String?) set) {
+    final tt = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.m),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: tt.titleSmall),
+        const SizedBox(height: Space.xs),
+        Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+          for (final (key, text) in options)
+            ChoiceChip(
+              label: Text(text),
+              selected: current == key,
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              onSelected: (on) => onChanged(set(on ? key : null)),
+            ),
+        ]),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, Space.s),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Semantics(header: true, child: Text(UtText.aboutTitle, style: Theme.of(context).textTheme.titleMedium)),
+          const SizedBox(height: Space.m),
+          _row(context, UtText.roleLabel, UtText.roles, v.role, (x) => (role: x, ageGroup: v.ageGroup, watched: v.watched)),
+          _row(context, UtText.ageLabel, UtText.ages, v.ageGroup, (x) => (role: v.role, ageGroup: x, watched: v.watched)),
+          _row(context, UtText.watchedLabel, UtText.watched, v.watched,
+              (x) => (role: v.role, ageGroup: v.ageGroup, watched: x)),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(64, 48)), onPressed: onSkip, child: const Text(UtText.skip)),
           ),
         ]),
       ),

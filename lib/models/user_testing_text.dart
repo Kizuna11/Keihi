@@ -4,40 +4,30 @@
 abstract final class UtText {
   // Settings > Help improve Keihi
   static const section = 'Help improve Keihi';
-  static const quickTitle = 'Quick feedback';
-  static const quickSubtitle = 'One tap, then Send';
+  static const quickTitle = 'Share feedback';
+  static const quickSubtitle = 'Takes 20 seconds';
   static const testTitle = 'Take the short test';
-  static const testSubtitle = 'Try a few tasks, then answer quick questions';
+  static const testSubtitle = 'About 5 minutes';
   static const expertTitle = 'Expert review';
   static const expertSubtitle = 'For evaluators';
   static const resultsTitle = 'Results (researcher)';
   static const resultsSubtitle = 'Totals for your report';
 
-  // Consent
-  static const consentTitle = 'Before you start';
-  static const consentSubtitle = 'Please read this. It only takes a moment.';
-  static const consentGroups = <(String, String)>[
-    ('What we collect', 'Your taps on the questions, how each task went, how long tasks took, and any comments you type.'),
-    ("What we don't collect", 'No receipts, photos or amounts. No name and no email address.'),
-    ('How it is used', 'Only for a final year project report, and only as totals.'),
-    ('Your choice', 'Taking part is voluntary. You can stop at any time.'),
+  // The short test: the one intro screen (it is the agreement, kept on the phone with the date)
+  static const introTitle = 'The short test';
+  static const introLines = [
+    '5 small tasks, then a few questions.',
+    'About 5 minutes.',
+    'Your answers are anonymous. No receipts or personal details are sent.',
+    'You can stop any time.',
   ];
-  static const consentAgree = 'I agree and continue';
+  static const introStart = 'Start';
 
-  // Participant code
-  static const codeTitle = 'Your tester code';
-  static const codeBody = 'Use the code you were given, for example P01. Letters and digits only.';
-  static const codeLabel = 'Tester code';
+  // Evaluator code (expert review only; testers never see a code)
   static const codeError = 'Use up to 8 letters or digits';
-  static const codeContinue = 'Continue';
-  static const testingAs = 'Tester';
-  static const changeTester = 'Change';
-  static const changeTesterTitle = 'Change tester?';
-  static const changeTesterBody = 'The next person enters their own code. Unsent task answers on this phone are cleared.';
 
-  // About you
-  static const aboutTitle = 'About you';
-  static const aboutBody = 'Optional. It helps compare groups.';
+  // About you: optional, at the very end of the test
+  static const aboutTitle = 'Help us read the results (optional)';
   static const roleLabel = 'You are';
   static const roles = <(String, String)>[
     ('student', 'Student'),
@@ -49,17 +39,21 @@ abstract final class UtText {
   static const ages = <(String, String)>[('under25', 'Under 25'), ('25plus', '25 and above')];
   static const watchedLabel = 'Who is testing';
   static const watched = <(String, String)>[('alone', 'Me alone'), ('watched', 'With someone watching')];
-  static const aboutDone = 'Continue';
   static const skip = 'Skip';
+  static const nextPerson = 'Next person';
 
   // Steps
   static String stepOf(int i, int n) => '$i of $n';
-  static const back = 'Back';
 
-  // Quick feedback
-  static const quickQuestion = 'How is Keihi for you?';
+  // Share feedback (one screen)
+  static const quickQuestion = 'How is Keihi so far?';
   static const quickFaces = ['Very bad', 'Bad', 'Okay', 'Good', 'Very good'];
-  static const quickAbout = 'About';
+  static const commentHint = 'Anything to add? (optional)';
+  static const send = 'Send';
+  static const anonymousNote = 'Anonymous. No receipts or personal details are sent.';
+
+  /// Quick feedback categories (stored keys). Share feedback has no topic step and sends "other"; the scan prompt
+  /// sends "scanning". The researcher screen names them.
   static const quickCategories = <(String, String)>[
     ('scanning', 'Scanning'),
     ('ledger', 'Ledger'),
@@ -70,25 +64,23 @@ abstract final class UtText {
     ('design', 'Design'),
     ('other', 'Other'),
   ];
-  static const commentHint = 'Anything else? (optional)';
-  static const send = 'Send';
 
   // After sending
   static const thanksTitle = 'Thank you!';
   static const thanksSent = 'Your answers were sent.';
-  static const thanksQueued = 'Saved, will send when you are online.';
-  static const thanksLater = "Saved on this phone. We'll try sending again later.";
-  static const thanksLimit = "That's plenty for today, thank you! Try again tomorrow.";
+  static const thanksQueued = 'Saved. It will send when you are online.';
+  static const thanksLater = "Couldn't send this. Please try again later.";
+  static const thanksLimit = "That's plenty for today. Thank you!";
   static const done = 'Done';
 
   // Usability test: tasks
   static const tasksTitle = 'Try these tasks';
-  static const tasksSubtitle = 'Tap Start, do the task in Keihi, then come back.';
+  static const tasksSubtitle = 'Tap Start, do it in Keihi, then come back.';
   static const tasks = [
-    ('Register a new account', 'Make a new Keihi account with an email and password.'),
+    ('Register a new account', 'Make a new account with an email and password.'),
     ('Scan a receipt', 'Scan a printed receipt with the camera.'),
-    ('Check and save it', 'Check the details Keihi found, fix anything wrong, then save.'),
-    ('Look at your spending', 'Open the Ledger and look at your spending by category.'),
+    ('Check and save it', 'Check the details, fix anything wrong, then save.'),
+    ('Look at your spending', 'Open the Ledger and see spending by category.'),
     ('Set a monthly budget', 'Edit your profile and set a monthly budget.'),
   ];
   static const start = 'Start';
@@ -105,7 +97,8 @@ abstract final class UtText {
   static const stuck = ['No', 'A little', 'Yes'];
   static const easeQuestion = 'How was it?';
   static const easeFaces = ['Very hard', 'Hard', 'Okay', 'Easy', 'Very easy'];
-  static const taskComment = 'Anything to add about this task?';
+  static const taskComment = 'Anything to add?';
+  static const addComment = 'Add a comment';
   static const next = 'Next';
 
   // Questionnaire
@@ -174,8 +167,8 @@ abstract final class UtText {
 
   /// Part 4: open questions, all optional.
   static const open = ['What did you like most?', 'What was confusing or frustrating?', 'What would you add or change?'];
-  static const openHint = 'Type here (optional)';
-  static const finish = 'Send answers';
+  static const openHint = 'Type here';
+  static const finish = 'Finish';
 
   // Scan prompt
   static const scanPromptTitle = 'How was scanning?';

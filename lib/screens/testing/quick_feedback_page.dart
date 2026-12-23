@@ -1,4 +1,5 @@
-// Quick feedback: one face (1 to 5), what it is about, an optional comment, Send, then a thank-you.
+// Share feedback: one screen, five faces; a face shows the optional comment and Send; a thank-you that closes itself.
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../models/user_testing_text.dart';
 import '../../services/user_testing.dart';
@@ -14,7 +15,7 @@ Map<String, dynamic> quickAnswers(int rating, String category, String comment, {
       'source': source,
     };
 
-/// A row of five faces, each at least 56 dp, with a screen-reader label; the chosen face's word shows under it.
+/// A row of five big faces, each at least 60 dp, with a screen-reader label; the chosen face's word shows under it.
 class FaceRow extends StatelessWidget {
   final int? value; // 1 to 5
   final List<String> labels;
@@ -33,8 +34,8 @@ class FaceRow extends StatelessWidget {
             label: labels[i],
             excludeSemantics: true,
             child: IconButton(
-              constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
-              iconSize: 36,
+              constraints: const BoxConstraints(minWidth: 60, minHeight: 60),
+              iconSize: 44,
               style: IconButton.styleFrom(backgroundColor: value == i + 1 ? cs.secondaryContainer : null),
               color: value == i + 1 ? cs.onSecondaryContainer : cs.onSurfaceVariant,
               onPressed: () => onPick(i + 1),
@@ -52,7 +53,9 @@ class FaceRow extends StatelessWidget {
 }
 
 class QuickFeedbackPage extends StatefulWidget {
-  const QuickFeedbackPage({super.key});
+  /// How long the thank-you stays before the page closes itself.
+  final Duration closeAfter;
+  const QuickFeedbackPage({super.key, this.closeAfter = const Duration(seconds: 2)});
 
   @override
   State<QuickFeedbackPage> createState() => _QuickFeedbackPageState();
@@ -60,67 +63,103 @@ class QuickFeedbackPage extends StatefulWidget {
 
 class _QuickFeedbackPageState extends State<QuickFeedbackPage> {
   int? _rating;
-  String _category = UtText.quickCategories.last.$1; // Other
   final _comment = TextEditingController();
   SendOutcome? _sent;
   bool _sending = false;
+  Timer? _close;
 
   @override
   void dispose() {
+    _close?.cancel();
     _comment.dispose();
     super.dispose();
   }
 
   Future<void> _send() async {
     setState(() => _sending = true);
-    final o = await UserTesting.instance.submit('quick', quickAnswers(_rating!, _category, _comment.text));
-    if (mounted) setState(() => _sent = o);
+    // No topic step: stored as "other" (the scan prompt sends "scanning").
+    final o = await UserTesting.instance.submit('quick', quickAnswers(_rating!, 'other', _comment.text));
+    if (!mounted) return;
+    setState(() => _sent = o);
+    _close = Timer(widget.closeAfter, () {
+      if (mounted) Navigator.maybePop(context);
+    });
+  }
+
+  Widget _thanks(TextTheme tt) {
+    final o = _sent!;
+    return Center(
+      key: const ValueKey('thanks'),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Space.l),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const DoneCheck(),
+          const SizedBox(height: Space.m),
+          Text(UtText.thanksTitle, style: tt.headlineMedium, textAlign: TextAlign.center),
+          if (o != SendOutcome.sent && o != SendOutcome.disabled) ...[
+            const SizedBox(height: Space.s),
+            Text(sendMessage(o), style: tt.bodyLarge, textAlign: TextAlign.center),
+          ],
+        ]),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text(UtText.quickTitle)),
+      appBar: AppBar(),
       body: SafeArea(
         top: false,
         child: FadeSwitcher(
           child: _sent != null
-              ? ThanksView(key: const ValueKey('thanks'), outcome: _sent!, onDone: () => Navigator.pop(context))
+              ? _thanks(tt)
               : ListView(key: const ValueKey('form'), padding: const EdgeInsets.all(Space.l), children: [
-                  Semantics(header: true, child: Text(UtText.quickQuestion, style: tt.headlineSmall)),
+                  Semantics(header: true, child: Text(UtText.quickQuestion, style: tt.headlineSmall, textAlign: TextAlign.center)),
                   const SizedBox(height: Space.l),
                   FaceRow(value: _rating, labels: UtText.quickFaces, onPick: (v) => setState(() => _rating = v)),
-                  const SizedBox(height: Space.l),
-                  Semantics(header: true, child: Text(UtText.quickAbout, style: tt.titleMedium)),
-                  const SizedBox(height: Space.s),
-                  Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-                    for (final (key, label) in UtText.quickCategories)
-                      ChoiceChip(
-                        label: Text(label),
-                        selected: _category == key,
-                        materialTapTargetSize: MaterialTapTargetSize.padded,
-                        onSelected: (_) => setState(() => _category = key),
-                      ),
-                  ]),
-                  const SizedBox(height: Space.l),
-                  TextField(
-                    controller: _comment,
-                    maxLength: 300,
-                    minLines: 2,
-                    maxLines: 5,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(hintText: UtText.commentHint),
-                  ),
-                  const SizedBox(height: Space.m),
-                  FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                    onPressed: _sending || _rating == null ? null : _send, // a face first
-                    child: const Text(UtText.send),
+                  // The comment and Send appear once a face is picked.
+                  // (Reduced animations: it just appears.)
+                  _Reveal(
+                    child: _rating == null
+                        ? const SizedBox(width: double.infinity)
+                        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            const SizedBox(height: Space.l),
+                            TextField(
+                              controller: _comment,
+                              maxLength: 300,
+                              minLines: 2,
+                              maxLines: 5,
+                              textCapitalization: TextCapitalization.sentences,
+                              decoration: const InputDecoration(hintText: UtText.commentHint),
+                            ),
+                            const SizedBox(height: Space.m),
+                            FilledButton(
+                              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                              onPressed: _sending ? null : _send,
+                              child: const Text(UtText.send),
+                            ),
+                            const SizedBox(height: Space.s),
+                            Text(UtText.anonymousNote,
+                                textAlign: TextAlign.center, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                          ]),
                   ),
                 ]),
         ),
       ),
     );
   }
+}
+
+/// Grows to fit its child, or changes size at once when animations are reduced.
+class _Reveal extends StatelessWidget {
+  final Widget child;
+  const _Reveal({required this.child});
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? child
+      : AnimatedSize(duration: Motion.medium, curve: Motion.curve, alignment: Alignment.topCenter, child: child);
 }

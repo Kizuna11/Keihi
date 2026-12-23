@@ -1,5 +1,5 @@
-// Settings > Help improve Keihi: Quick feedback (first, highlighted), the short test, Expert review (for evaluators)
-// and, for the researcher's account only, the results. Hidden when kUserTestingEnabled is false.
+// Settings > Help improve Keihi: Share feedback (first, highlighted) and the short test; Expert review only with
+// kEvaluatorMode, the results only for the researcher's account. Hidden when kUserTestingEnabled is false.
 import 'package:flutter/material.dart';
 import '../../config/feature_flags.dart';
 import '../../models/user_testing_text.dart';
@@ -9,7 +9,7 @@ import '../../widgets/settings_row.dart';
 import 'expert_review_page.dart';
 import 'quick_feedback_page.dart';
 import 'results_page.dart';
-import 'usability_test_page.dart';
+import 'tester_setup.dart';
 
 class HelpImproveGroup extends StatelessWidget {
   final bool enabled;
@@ -17,8 +17,15 @@ class HelpImproveGroup extends StatelessWidget {
   /// The signed-in account; the results row shows only when it is [researcherUid].
   final String? uid;
   final String researcherUid;
+
+  /// Shows Expert review (for evaluators).
+  final bool evaluatorMode;
   const HelpImproveGroup(
-      {super.key, this.enabled = kUserTestingEnabled, this.uid, this.researcherUid = kResearcherUid});
+      {super.key,
+      this.enabled = kUserTestingEnabled,
+      this.uid,
+      this.researcherUid = kResearcherUid,
+      this.evaluatorMode = kEvaluatorMode});
 
   @override
   Widget build(BuildContext context) {
@@ -29,20 +36,21 @@ class HelpImproveGroup extends StatelessWidget {
         title: UtText.quickTitle,
         subtitle: UtText.quickSubtitle,
         highlight: true,
-        onTap: () => openTesting(context, const QuickFeedbackPage()),
+        onTap: () => openPage(context, const QuickFeedbackPage()),
       ),
       SettingsRow(
         icon: Icons.checklist_rounded,
         title: UtText.testTitle,
         subtitle: UtText.testSubtitle,
-        onTap: () => openTesting(context, const UsabilityTestPage()),
+        onTap: () => openShortTest(context),
       ),
-      SettingsRow(
-        icon: Icons.fact_check_outlined,
-        title: UtText.expertTitle,
-        subtitle: UtText.expertSubtitle,
-        onTap: () => openTesting(context, const ExpertReviewPage()),
-      ),
+      if (evaluatorMode)
+        SettingsRow(
+          icon: Icons.fact_check_outlined,
+          title: UtText.expertTitle,
+          subtitle: UtText.expertSubtitle,
+          onTap: () => openPage(context, const ExpertReviewPage()),
+        ),
       if (uid != null && uid == researcherUid)
         SettingsRow(
           icon: Icons.insights_outlined,

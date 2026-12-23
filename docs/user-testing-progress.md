@@ -37,3 +37,14 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed. Final: no issu
 - Scan prompt: counts new non-manual receipts saved on this phone (scan, gallery, share, PDF); shows only for a tester
   who agreed and has a code (no consent, no prompt), from the 3rd scan, at most once in 14 days, never after any send.
   Hooked with one line in review_page.dart's save, after the save and never in its way.
+
+## Simpler tester flow (follow-up)
+- [x] Two tiles (Share feedback, Take the short test); Expert review behind kEvaluatorMode
+- [x] Share feedback on one screen, no consent, code or profile; self-closing thank-you
+- [x] One intro screen replaces consent and the code; random code made on Start, never shown
+- [x] Big Start buttons, comments behind "Add a comment" with Skip; PSM1 before SUS; PSSUQ off
+- [x] About you on the thank-you (sent from there); Next person
+- [x] Strings rewritten short; tests updated (809 passed)
+- Decisions: Share feedback stores category "other" (no topic step). The usability response is sent from the
+  thank-you screen (Done, Next person or Back), so it can carry About you. A failed send now says
+  "Couldn't send this. Please try again later." (it is not kept on the phone).

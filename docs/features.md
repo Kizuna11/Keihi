@@ -226,19 +226,24 @@ and recent currencies.
 
 ## User testing (feat/user-testing)
 
-- **Entry:** Settings > Help improve Keihi: Quick feedback (first, highlighted), Take the short test, Expert review
-  (for evaluators) and, for `kResearcherUid` only, Results (researcher). `kUserTestingEnabled = false` in
-  `lib/config/feature_flags.dart` hides all of it and sends nothing.
-- **First time:** a consent card (what is and is not collected, voluntary), a tester code (1 to 8 letters or digits)
-  and an optional About you card (who you are, age group, alone or watched), kept on the phone. The group (Alpha or
-  Beta) is `kTesterGroup`.
-- **Short test:** five tasks (Start, a pulsing dot, "I'm done", then How did it go, Did you get stuck, five faces and
-  an optional comment; time measured silently), then the 8 PSM1 statements and 10 SUS statements as words, one per
-  screen, the optional PSSUQ part (`kIncludePssuq`), and three open questions. Testers never see a number or score.
-- **Quick feedback:** five faces, a topic, an optional comment and Send. After a tester's 3rd saved scan, one
-  "How was scanning?" sheet (at most once in 14 days, never after they have sent anything).
-- **Expert review:** Nielsen's 10 heuristics with guiding questions; per heuristic No issue found or issues with
-  screen, severity 0 to 4 and a recommendation.
+- **Entry:** Settings > Help improve Keihi: Share feedback ("Takes 20 seconds", first, highlighted) and Take the short
+  test ("About 5 minutes"). Expert review only when `kEvaluatorMode` is true; Results (researcher) only for
+  `kResearcherUid`. `kUserTestingEnabled = false` in `lib/config/feature_flags.dart` hides all of it and sends nothing.
+- **Share feedback:** one screen: "How is Keihi so far?" and five faces; a face shows an optional comment, Send and
+  "Anonymous. No receipts or personal details are sent."; a thank-you with a check mark closes itself after 2 s.
+  Stored as quick feedback with category "other".
+- **Short test:** one intro (5 small tasks, about 5 minutes, anonymous, stop any time) and Start, which records the
+  agreement with its date and makes a random tester code (T and 7 letters or digits) that is never shown. Five task
+  cards (big Start, a pulsing dot, "I'm done", then How did it go, Did you get stuck, five faces, and Skip or Add a
+  comment; time measured silently), then the 8 PSM1 statements, the 10 SUS statements (words, one per screen), the
+  optional PSSUQ part (`kIncludePssuq`) and three open questions (Skip or Add a comment).
+- **End:** "Thank you!" with an optional "Help us read the results (optional)" card (who you are, age group, alone or
+  watched; Skip), Done and Next person. The response is sent from here, so it carries those answers; Next person
+  clears the agreement, code and unsent task answers, and the next tester starts at the intro.
+- **Scan prompt:** after a tester's 3rd saved scan, one "How was scanning?" sheet (at most once in 14 days, never after
+  they have sent anything).
+- **Expert review (evaluators):** Nielsen's 10 heuristics with guiding questions; per heuristic No issue found or issues
+  with screen, severity 0 to 4 and a recommendation.
 - **Results:** SUS against 70, PSSUQ subscales, satisfaction against 4.0, completion (strict and with help), time,
   stuck level and ease per task, heuristic issues by severity; filters by group and About you; Chapter 4 tables to
   copy; Share as CSV.

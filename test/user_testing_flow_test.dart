@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:keihi/models/user_testing.dart';
 import 'package:keihi/models/user_testing_text.dart';
 import 'package:keihi/screens/testing/help_improve_group.dart';
+import 'package:keihi/screens/testing/quick_feedback_page.dart';
+import 'package:keihi/screens/testing/tester_setup.dart';
 import 'package:keihi/screens/testing/testing_widgets.dart';
 import 'package:keihi/screens/testing/usability_test_page.dart';
 import 'package:keihi/services/device_store.dart';
@@ -136,90 +138,191 @@ void main() {
     });
   });
 
+  test('the automatic code: T and 7 letters or digits, kept, and new after Next person', () async {
+    final ut = UserTesting.instance;
+    final c = await ut.ensureCode();
+    expect(c, matches(RegExp(r'^T[A-Z0-9]{7}$')));
+    expect(normaliseParticipantCode(c), c, reason: 'the rules accept it');
+    expect(await ut.ensureCode(), c);
+    await ut.startTest();
+    expect(await ut.consentDate(), _now);
+    await ut.resetTester();
+    expect(await ut.consentDate(), isNull);
+    expect(await ut.code(), isNull);
+  });
+
   group('screens', () {
-    testWidgets('Help improve Keihi: Quick feedback first (highlighted), then the short test; hidden when off', (t) async {
-      await t.pumpWidget(_app(const Scaffold(body: SingleChildScrollView(child: HelpImproveGroup()))));
-      final quick = t.getTopLeft(find.text(UtText.quickTitle)).dy;
-      expect(quick, lessThan(t.getTopLeft(find.text(UtText.testTitle)).dy));
-      expect(t.getTopLeft(find.text(UtText.testTitle)).dy, lessThan(t.getTopLeft(find.text(UtText.expertTitle)).dy));
-      expect(find.text(UtText.expertSubtitle), findsOneWidget);
+    Widget settings({bool evaluator = false}) =>
+        _app(Scaffold(body: SingleChildScrollView(child: HelpImproveGroup(evaluatorMode: evaluator))));
+
+    testWidgets('two tiles for testers: Share feedback first, then the short test; Expert review only for evaluators',
+        (t) async {
+      await t.pumpWidget(settings());
+      expect(find.text(UtText.quickTitle), findsOneWidget);
+      expect(find.text('Takes 20 seconds'), findsOneWidget);
+      expect(find.text(UtText.testTitle), findsOneWidget);
+      expect(find.text('About 5 minutes'), findsOneWidget);
+      expect(t.getTopLeft(find.text(UtText.quickTitle)).dy, lessThan(t.getTopLeft(find.text(UtText.testTitle)).dy));
+      expect(find.text(UtText.expertTitle), findsNothing);
+      expect(find.text(UtText.resultsTitle), findsNothing);
+      await t.pumpWidget(settings(evaluator: true));
+      expect(find.text(UtText.expertTitle), findsOneWidget);
       await t.pumpWidget(_app(const Scaffold(body: HelpImproveGroup(enabled: false))));
       expect(find.text(UtText.section.toUpperCase()), findsNothing);
       expect(find.text(UtText.quickTitle), findsNothing);
     });
 
-    testWidgets('first time: consent, code, About you (Skip), then quick feedback sends and says thank you', (t) async {
-      await t.pumpWidget(_app(const Scaffold(body: SingleChildScrollView(child: HelpImproveGroup()))));
+    testWidgets('Share feedback: one screen, a face shows the comment and Send, then a thank-you that closes itself',
+        (t) async {
+      await t.pumpWidget(settings());
       await t.tap(find.text(UtText.quickTitle));
       await t.pumpAndSettle();
-      expect(find.text(UtText.consentTitle), findsWidgets);
-      expect(find.text(UtText.consentGroups.first.$1.toUpperCase()), findsOneWidget);
-      expect(find.text(UtText.consentGroups.first.$2), findsOneWidget);
-      await t.tap(find.text(UtText.consentAgree));
-      await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField), 'p-1');
-      await t.tap(find.text(UtText.codeContinue));
-      await t.pump();
-      expect(find.text(UtText.codeError), findsOneWidget);
-      await t.enterText(find.byType(TextField), 'p01');
-      await t.tap(find.text(UtText.codeContinue));
-      await t.pumpAndSettle();
-      expect(find.text(UtText.aboutTitle), findsOneWidget);
-      await t.tap(find.widgetWithText(OutlinedButton, UtText.skip));
-      await t.pumpAndSettle();
       expect(find.text(UtText.quickQuestion), findsOneWidget);
-      final send = find.widgetWithText(FilledButton, UtText.send);
-      await t.ensureVisible(send);
-      expect(t.widget<FilledButton>(send).onPressed, isNull, reason: 'a face first');
+      expect(find.byType(TextField), findsNothing, reason: 'no consent, code or profile; the comment waits for a face');
+      expect(find.text(UtText.send), findsNothing);
       await t.tap(find.bySemanticsLabel('Good'));
-      await t.tap(find.text('Scanning'));
-      await t.pump();
-      await t.ensureVisible(send);
-      await t.tap(send);
+      await t.pumpAndSettle();
+      expect(find.text(UtText.commentHint), findsOneWidget);
+      expect(find.text(UtText.anonymousNote), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'Nice and quick');
+      await t.tap(find.text(UtText.send));
       await t.pumpAndSettle();
       expect(find.text(UtText.thanksTitle), findsOneWidget);
-      expect(find.text(UtText.thanksSent), findsOneWidget);
-      expect(sent.single['rating'], 4);
-      expect(sent.single['category'], 'scanning');
-      expect(sent.single['participantCode'], 'P01');
-      expect(await UserTesting.instance.consentDate(), isNotNull);
+      expect(find.byType(DoneCheck), findsOneWidget);
+      final d = sent.single;
+      expect((d['rating'], d['category'], d['comment'], d['source']), (4, 'other', 'Nice and quick', 'settings'));
+      expect(d['participantCode'] as String, matches(RegExp(r'^T[A-Z0-9]{7}$')));
+      expect(await UserTesting.instance.consentDate(), isNull);
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(find.text(UtText.thanksTitle), findsNothing, reason: 'closed itself');
+      expect(find.text(UtText.quickTitle), findsOneWidget);
     });
 
-    testWidgets('the questionnaire: one statement per screen, word buttons only, Back, then it sends the scores', (t) async {
-      final tasks = {
-        for (var n = 1; n <= 5; n++)
-          n: TaskResult(n, n == 1 ? TaskOutcome.skipped : TaskOutcome.done, stuck: 0, ease: 4, timeMs: 1000 * n),
-      };
-      await t.pumpWidget(_app(QuestionnairePage(tasks: tasks, includePssuq: false)));
+    testWidgets('the short test: one intro with Start (the agreement), no code; then the tasks; next time straight in',
+        (t) async {
+      await t.pumpWidget(settings());
+      await t.tap(find.text(UtText.testTitle));
+      await t.pumpAndSettle();
+      for (final line in UtText.introLines) {
+        expect(find.text(line), findsOneWidget);
+      }
+      expect(find.textContaining(RegExp(r'\bcode\b', caseSensitive: false)), findsNothing);
+      expect(find.text(UtText.aboutTitle), findsNothing);
+      await t.tap(find.text(UtText.introStart));
+      await t.pumpAndSettle();
+      expect(find.text(UtText.tasksTitle), findsOneWidget);
+      expect(await UserTesting.instance.consentDate(), _now);
+      expect(find.textContaining(RegExp(r'\bT[A-Z0-9]{7}\b')), findsNothing, reason: 'the code is never shown');
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      await t.tap(find.text(UtText.testTitle));
+      await t.pumpAndSettle();
+      expect(find.text(UtText.tasksTitle), findsOneWidget, reason: 'no intro the second time');
+    });
+
+    testWidgets('tasks: a big Start, the pulsing dot (no clock), three taps, and Skip on the comment', (t) async {
+      await t.pumpWidget(_app(const UsabilityTestPage()));
+      await t.pumpAndSettle();
+      expect(find.text(UtText.skipRegistered), findsOneWidget);
+      final next = find.widgetWithText(FilledButton, UtText.nextQuestions);
+      expect(t.widget<FilledButton>(next).onPressed, isNull);
+      await t.tap(find.text(UtText.skipRegistered));
+      await t.pumpAndSettle();
+      final start = find.widgetWithText(FilledButton, UtText.start).first;
+      expect(t.getSize(start).height, greaterThanOrEqualTo(56));
+      await t.ensureVisible(start);
+      await t.pumpAndSettle();
+      await t.tap(start);
+      await t.pumpAndSettle();
+      expect(find.byType(PulsingDot), findsOneWidget);
+      expect(find.textContaining(RegExp(r'\d+:\d\d|\d+ ?s\b')), findsNothing, reason: 'no clock');
+      _now = _now.add(const Duration(seconds: 30));
+      await t.ensureVisible(find.text(UtText.imDone));
+      await t.pumpAndSettle();
+      await t.tap(find.text(UtText.imDone));
+      await t.pumpAndSettle();
+      expect(find.text(UtText.outcomeQuestion), findsOneWidget);
+      await t.tap(find.text(UtText.outcomes[1]));
+      await t.pumpAndSettle();
+      await t.tap(find.text(UtText.stuck[1]));
+      await t.pumpAndSettle();
+      expect(find.byIcon(kFaces[0]), findsOneWidget);
+      await t.ensureVisible(find.text(UtText.easeFaces[3]));
+      await t.tap(find.text(UtText.easeFaces[3]));
+      await t.pumpAndSettle();
+      expect(find.text(UtText.taskComment), findsOneWidget);
+      expect(find.byType(TextField), findsNothing, reason: 'no typing unless they choose to');
+      await t.tap(find.widgetWithText(BigChoice, UtText.skip));
+      await t.pumpAndSettle();
+      expect(find.text(UtText.outcomes[1]), findsOneWidget, reason: 'the card says how it went');
+      final r = (await UserTesting.instance.taskResults())[2]!;
+      expect((r.outcome, r.stuck, r.ease, r.timeMs, r.comment), (TaskOutcome.withHelp, 1, 4, 30000, ''));
+    });
+
+    final fiveTasks = {
+      for (var n = 1; n <= 5; n++)
+        n: TaskResult(n, n == 1 ? TaskOutcome.skipped : TaskOutcome.done, stuck: 0, ease: 4, timeMs: 1000 * n),
+    };
+
+    testWidgets('questions: PSM1 first, then the usability statements, word buttons only; About you at the end; Done sends',
+        (t) async {
+      String? popped;
+      await t.pumpWidget(_app(Builder(
+          builder: (c) => Scaffold(
+              body: TextButton(
+                  onPressed: () async => popped = await Navigator.push<String>(
+                      c, MaterialPageRoute(builder: (_) => QuestionnairePage(tasks: fiveTasks, includePssuq: false))),
+                  child: const Text('go'))))));
+      await t.tap(find.text('go'));
+      await t.pumpAndSettle();
       final total = UtText.psm1.length + UtText.sus.length + 3;
       expect(find.text(UtText.stepOf(1, total)), findsOneWidget);
       expect(find.text(UtText.psm1.first), findsOneWidget);
-      // Answers are words; no 1-to-5 numbers anywhere on the button list.
       for (final e in find.byType(BigChoice).evaluate()) {
         expect(RegExp(r'\d').hasMatch((e.widget as BigChoice).label), isFalse);
       }
       expect(find.byType(BigChoice), findsNWidgets(5));
       await t.tap(find.text('Agree'));
       await t.pumpAndSettle();
-      expect(find.text(UtText.stepOf(2, total)), findsOneWidget);
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
       expect(find.text(UtText.psm1.first), findsOneWidget, reason: 'Back goes one step');
-      for (var i = 0; i < UtText.psm1.length + UtText.sus.length; i++) {
+      for (var i = 0; i < UtText.psm1.length; i++) {
+        await t.tap(find.text('Not sure'));
+        await t.pumpAndSettle();
+      }
+      expect(find.text(UtText.sus.first), findsOneWidget, reason: 'the usability statements come after PSM1');
+      for (var i = 0; i < UtText.sus.length; i++) {
         await t.tap(find.text('Not sure'));
         await t.pumpAndSettle();
       }
       expect(find.text(UtText.open.first), findsOneWidget);
-      await t.tap(find.widgetWithText(TextButton, UtText.skip));
+      await t.tap(find.widgetWithText(BigChoice, UtText.skip));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(BigChoice, UtText.addComment));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'The scan button');
       await t.tap(find.text(UtText.next));
       await t.pumpAndSettle();
-      await t.tap(find.text(UtText.finish));
+      await t.tap(find.widgetWithText(BigChoice, UtText.skip));
       await t.pumpAndSettle();
+      // The thank-you, with the optional About you card.
       expect(find.text(UtText.thanksTitle), findsOneWidget);
+      expect(find.text(UtText.aboutTitle), findsOneWidget);
+      await t.scrollUntilVisible(find.text(UtText.nextPerson), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text(UtText.nextPerson), findsOneWidget);
+      await t.scrollUntilVisible(find.widgetWithText(ChoiceChip, 'Student'), -200, scrollable: find.byType(Scrollable).first);
+      expect(sent, isEmpty, reason: 'sent from the thank-you, so it carries About you');
+      await t.tap(find.widgetWithText(ChoiceChip, 'Student'));
+      await t.pump();
+      await t.scrollUntilVisible(find.widgetWithText(FilledButton, UtText.done), 200, scrollable: find.byType(Scrollable).first);
+      await t.tap(find.widgetWithText(FilledButton, UtText.done));
+      await t.pumpAndSettle();
+      expect(popped, QuestionnairePage.done);
       final d = sent.single;
       expect(d['type'], 'usability');
+      expect(d['role'], 'student');
       expect(d['susScore'], 50);
       expect(d['satisfactionPct'], 60);
       expect(d['completionStrict'], 100);
@@ -227,6 +330,39 @@ void main() {
       expect(d.containsKey('liked'), isFalse);
       expect(d.containsKey('pssuq'), isFalse);
       expect((d['tasks'] as List), hasLength(5));
+    });
+
+    testWidgets('the thank-you: Skip hides About you; Next person sends and clears the tester', (t) async {
+      await UserTesting.instance.startTest();
+      String? popped;
+      await t.pumpWidget(_app(Builder(
+          builder: (c) => Scaffold(
+              body: TextButton(
+                  onPressed: () async => popped = await Navigator.push<String>(
+                      c, MaterialPageRoute(builder: (_) => QuestionnairePage(tasks: fiveTasks, includePssuq: false))),
+                  child: const Text('go'))))));
+      await t.tap(find.text('go'));
+      await t.pumpAndSettle();
+      for (var i = 0; i < UtText.psm1.length + UtText.sus.length; i++) {
+        await t.tap(find.text('Agree'));
+        await t.pumpAndSettle();
+      }
+      for (var i = 0; i < 3; i++) {
+        await t.tap(find.widgetWithText(BigChoice, UtText.skip));
+        await t.pumpAndSettle();
+      }
+      await t.tap(find.widgetWithText(ChoiceChip, 'Working'));
+      await t.pump();
+      await t.tap(find.widgetWithText(TextButton, UtText.skip));
+      await t.pump();
+      expect(find.text(UtText.aboutTitle), findsNothing);
+      await t.scrollUntilVisible(find.text(UtText.nextPerson), 200, scrollable: find.byType(Scrollable).first);
+      await t.tap(find.text(UtText.nextPerson));
+      await t.pumpAndSettle();
+      expect(popped, QuestionnairePage.nextPerson);
+      expect(sent.single.containsKey('role'), isFalse, reason: 'Skip drops the chips');
+      expect(await UserTesting.instance.consentDate(), isNull, reason: 'the next person sees the intro');
+      expect(await UserTesting.instance.code(), isNull);
     });
 
     testWidgets('PSSUQ part (when on): seven points with words at the ends, Not applicable, and Skip this part', (t) async {
@@ -249,63 +385,34 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text(UtText.open.first), findsOneWidget, reason: 'the rest of the part is skipped');
       for (var i = 0; i < 3; i++) {
-        await t.tap(find.widgetWithText(TextButton, UtText.skip));
+        await t.tap(find.widgetWithText(BigChoice, UtText.skip));
         await t.pumpAndSettle();
       }
+      await t.scrollUntilVisible(find.widgetWithText(FilledButton, UtText.done), 200, scrollable: find.byType(Scrollable).first);
+      await t.tap(find.widgetWithText(FilledButton, UtText.done));
+      await t.pumpAndSettle();
       final d = sent.single;
       expect((d['pssuq'] as List).take(3), [0, 2, 0]);
       expect(d['sysUse'], 2);
-    });
-
-    testWidgets('tasks: Start shows the dot (no clock), I\'m done asks three quick taps and a comment', (t) async {
-      await UserTesting.instance.setCode('P01');
-      await t.pumpWidget(_app(const UsabilityTestPage()));
-      await t.pumpAndSettle();
-      expect(find.text('${UtText.testingAs} P01'), findsOneWidget);
-      expect(find.text(UtText.skipRegistered), findsOneWidget);
-      final next = find.widgetWithText(FilledButton, UtText.nextQuestions);
-      expect(t.widget<FilledButton>(next).onPressed, isNull);
-      await t.tap(find.text(UtText.skipRegistered));
-      await t.pumpAndSettle();
-      await t.ensureVisible(find.text(UtText.start).first);
-      await t.pumpAndSettle();
-      await t.tap(find.text(UtText.start).first);
-      await t.pumpAndSettle();
-      expect(find.byType(PulsingDot), findsOneWidget);
-      expect(find.textContaining(RegExp(r'\d+:\d\d|\d+ ?s\b')), findsNothing, reason: 'no clock');
-      _now = _now.add(const Duration(seconds: 30));
-      await t.ensureVisible(find.text(UtText.imDone));
-      await t.pumpAndSettle();
-      await t.tap(find.text(UtText.imDone));
-      await t.pumpAndSettle();
-      expect(find.text(UtText.outcomeQuestion), findsOneWidget);
-      await t.tap(find.text(UtText.outcomes[1]));
-      await t.pumpAndSettle();
-      await t.tap(find.text(UtText.stuck[1]));
-      await t.pumpAndSettle();
-      expect(find.byIcon(kFaces[0]), findsOneWidget);
-      await t.ensureVisible(find.text(UtText.easeFaces[3]));
-      await t.tap(find.text(UtText.easeFaces[3]));
-      await t.pumpAndSettle();
-      await t.tap(find.widgetWithText(TextButton, UtText.skip));
-      await t.pumpAndSettle();
-      expect(find.text(UtText.outcomes[1]), findsOneWidget, reason: 'the card says how it went');
-      final r = (await UserTesting.instance.taskResults())[2]!;
-      expect((r.outcome, r.stuck, r.ease, r.timeMs), (TaskOutcome.withHelp, 1, 4, 30000));
     });
 
     testWidgets('largest text on a small phone: the tester screens do not overflow', (t) async {
       t.view.physicalSize = const Size(720, 1280);
       t.view.devicePixelRatio = 2;
       addTearDown(t.view.reset);
-      await UserTesting.instance.setCode('P01');
-      await t.pumpWidget(_app(const UsabilityTestPage(), scale: 2));
-      await t.pumpAndSettle();
-      expect(t.takeException(), isNull);
-      await t.pumpWidget(_app(const TaskQuestionsPage(task: 2, timeMs: 1000), scale: 2));
-      await t.pumpAndSettle();
-      expect(t.takeException(), isNull);
-      await t.pumpWidget(_app(const QuestionnairePage(tasks: {}, includePssuq: true), scale: 2));
+      for (final page in [
+        const QuickFeedbackPage(),
+        const TestIntroPage(),
+        const UsabilityTestPage(),
+        const TaskQuestionsPage(task: 2, timeMs: 1000),
+        const QuestionnairePage(tasks: {}, includePssuq: true),
+      ]) {
+        await t.pumpWidget(_app(page, scale: 2));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: '${page.runtimeType}');
+      }
+      await t.pumpWidget(_app(const QuickFeedbackPage(), scale: 2));
+      await t.tap(find.bySemanticsLabel('Very good'));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
     });
