@@ -5,6 +5,7 @@ import '../../config/feature_flags.dart';
 import '../../models/user_testing_text.dart';
 import '../../widgets/settings_group.dart';
 import '../../widgets/settings_row.dart';
+import 'expert_review_page.dart';
 import 'quick_feedback_page.dart';
 import 'usability_test_page.dart';
 
@@ -28,6 +29,12 @@ class HelpImproveGroup extends StatelessWidget {
         title: UtText.testTitle,
         subtitle: UtText.testSubtitle,
         onTap: () => openTesting(context, const UsabilityTestPage()),
+      ),
+      SettingsRow(
+        icon: Icons.fact_check_outlined,
+        title: UtText.expertTitle,
+        subtitle: UtText.expertSubtitle,
+        onTap: () => openTesting(context, const ExpertReviewPage()),
       ),
     ]);
   }

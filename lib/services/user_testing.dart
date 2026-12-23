@@ -102,8 +102,9 @@ class UserTesting {
   String _today() => _now().toIso8601String().substring(0, 10);
 
   /// Sends one response of [type] (quick, usability or heuristic) with the tester's code, the group, About you, the
-  /// app version and the phone model. Never the uid, name or email.
-  Future<SendOutcome> submit(String type, Map<String, dynamic> answers) async {
+  /// app version and the phone model. Never the uid, name or email. [code] replaces the tester code (the expert
+  /// review's evaluator code).
+  Future<SendOutcome> submit(String type, Map<String, dynamic> answers, {String? code}) async {
     if (!enabled) return SendOutcome.disabled;
     final day = _today();
     final count = await _store.get<String>(_day) == day ? await _store.get<int>(_dayCount) ?? 0 : 0;
@@ -111,7 +112,7 @@ class UserTesting {
     final a = await about();
     final doc = <String, dynamic>{
       'type': type,
-      'participantCode': await code() ?? '',
+      'participantCode': normaliseParticipantCode(code ?? '') ?? await this.code() ?? '',
       'appVersion': kAppVersion,
       'deviceModel': await _deviceModel(),
       'group': kTesterGroup,

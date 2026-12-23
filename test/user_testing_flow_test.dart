@@ -141,6 +141,8 @@ void main() {
       await t.pumpWidget(_app(const Scaffold(body: SingleChildScrollView(child: HelpImproveGroup()))));
       final quick = t.getTopLeft(find.text(UtText.quickTitle)).dy;
       expect(quick, lessThan(t.getTopLeft(find.text(UtText.testTitle)).dy));
+      expect(t.getTopLeft(find.text(UtText.testTitle)).dy, lessThan(t.getTopLeft(find.text(UtText.expertTitle)).dy));
+      expect(find.text(UtText.expertSubtitle), findsOneWidget);
       await t.pumpWidget(_app(const Scaffold(body: HelpImproveGroup(enabled: false))));
       expect(find.text(UtText.section.toUpperCase()), findsNothing);
       expect(find.text(UtText.quickTitle), findsNothing);

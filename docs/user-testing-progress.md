@@ -5,7 +5,7 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed.
 
 - [x] Phase 1: entry point (Settings > Help improve Keihi), feature flags, consent, participant code, About you
 - [x] Phase 2: usability test (tasks, satisfaction questions, PSSUQ behind a flag, open questions), quick feedback, scoring
-- [ ] Phase 3: expert review (Nielsen's 10 heuristics, severity 0 to 4)
+- [x] Phase 3: expert review (Nielsen's 10 heuristics, severity 0 to 4)
 - [ ] Phase 4: storage (userTesting collection, offline note, daily limit), rules snippet in docs/user-testing-rules.md
 - [ ] Phase 5: researcher results screen, Chapter 4 tables, CSV
 - [ ] Phase 6: gentle prompt after the 3rd scan
@@ -23,3 +23,7 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed.
 - PSSUQ unanswered (after "Skip this part") is stored as 0, the same as N.A.; both are left out of the means.
 - Offline: a send that has not reached the server after 4 s shows "Saved, will send when you are online".
 - deviceModel: maker, model and Android version from the existing keihi/share channel (no new package).
+- Expert review: a header step (evaluator code, prefilled with the tester code; date; product; optional focus), then
+  one heuristic per screen; Next needs "No issue found" or at least one issue. Severity shows its number (0 to 4)
+  because evaluators use the course scale; testers never see numbers. The evaluator code is the response's
+  participantCode.
