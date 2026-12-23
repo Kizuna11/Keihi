@@ -261,6 +261,20 @@ class Repo {
     return rules;
   }
 
+  /// User testing (see docs/user-testing-rules.md): one response in the top-level `userTesting` collection, with a
+  /// server time. No uid, email or receipt data is in [doc]. Completes when the server has it; offline, Firestore
+  /// keeps the write and sends it later.
+  static Future<void> addUserTesting(Map<String, dynamic> doc) =>
+      _db.collection('userTesting').add({...doc, 'createdAt': FieldValue.serverTimestamp()});
+
+  /// Every user-testing response (the researcher's account only; the rules refuse everyone else).
+  static Future<List<({Map<String, dynamic> data, DateTime? createdAt})>> userTestingResponses() async {
+    final s = await _db.collection('userTesting').get();
+    return [
+      for (final d in s.docs) (data: d.data(), createdAt: (d.data()['createdAt'] as Timestamp?)?.toDate()),
+    ];
+  }
+
   static Stream<Map<String, dynamic>> profile() => _profile.snapshots().map((d) => d.data() ?? {});
   static Future<void> saveProfile(Map<String, dynamic> m) => _profile.set(m, SetOptions(merge: true));
 

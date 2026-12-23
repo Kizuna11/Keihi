@@ -1,0 +1,25 @@
+# User testing feature: progress
+
+Branch: `feat/user-testing` (from `fix/quick-tiles`). Prompt: `docs/prompts/user-testing.md`.
+Baseline: `flutter analyze` no issues, `flutter test` 765 passed.
+
+- [x] Phase 1: entry point (Settings > Help improve Keihi), feature flags, consent, participant code, About you
+- [x] Phase 2: usability test (tasks, satisfaction questions, PSSUQ behind a flag, open questions), quick feedback, scoring
+- [ ] Phase 3: expert review (Nielsen's 10 heuristics, severity 0 to 4)
+- [ ] Phase 4: storage (userTesting collection, offline note, daily limit), rules snippet in docs/user-testing-rules.md
+- [ ] Phase 5: researcher results screen, Chapter 4 tables, CSV
+- [ ] Phase 6: gentle prompt after the 3rd scan
+- [ ] Finish: analyze, tests, CLAUDE.md line, report
+
+## Decisions
+- Phases 1 and 2 share one commit (the consent gate, the strings and the scoring are used by both).
+- Tiles: "Quick feedback" (first, highlighted icon tone), "Take the short test" (the usability test), and in Phase 3
+  "Expert review" with the subtitle "For evaluators".
+- Consent, code and About you are asked before any of the three; About you once per phone; "Change" on the task list
+  starts a new tester (consent again, code, About you; unsent task answers cleared).
+- Statements (PSM1 and SUS) have no Skip, so SUS stays valid; PSSUQ has "Skip this part"; open questions and the
+  task comment have Skip.
+- Mean task time counts tasks done alone or with help (both are completed); failed and skipped are left out.
+- PSSUQ unanswered (after "Skip this part") is stored as 0, the same as N.A.; both are left out of the means.
+- Offline: a send that has not reached the server after 4 s shows "Saved, will send when you are online".
+- deviceModel: maker, model and Android version from the existing keihi/share channel (no new package).

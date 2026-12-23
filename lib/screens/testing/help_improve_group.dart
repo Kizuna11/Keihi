@@ -1,0 +1,34 @@
+// Settings > Help improve Keihi: Quick feedback (first, highlighted), the short test, Expert review (for evaluators)
+// and, for the researcher's account only, the results. Hidden when kUserTestingEnabled is false.
+import 'package:flutter/material.dart';
+import '../../config/feature_flags.dart';
+import '../../models/user_testing_text.dart';
+import '../../widgets/settings_group.dart';
+import '../../widgets/settings_row.dart';
+import 'quick_feedback_page.dart';
+import 'usability_test_page.dart';
+
+class HelpImproveGroup extends StatelessWidget {
+  final bool enabled;
+  const HelpImproveGroup({super.key, this.enabled = kUserTestingEnabled});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return const SizedBox.shrink();
+    return SettingsGroup(label: UtText.section, children: [
+      SettingsRow(
+        icon: Icons.chat_bubble_outline_rounded,
+        title: UtText.quickTitle,
+        subtitle: UtText.quickSubtitle,
+        highlight: true,
+        onTap: () => openTesting(context, const QuickFeedbackPage()),
+      ),
+      SettingsRow(
+        icon: Icons.checklist_rounded,
+        title: UtText.testTitle,
+        subtitle: UtText.testSubtitle,
+        onTap: () => openTesting(context, const UsabilityTestPage()),
+      ),
+    ]);
+  }
+}

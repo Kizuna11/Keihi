@@ -25,6 +25,7 @@ import '../auth/change_password_page.dart';
 import '../ledger/relief_page.dart';
 import '../ledger/year_summary_page.dart';
 import '../onboarding/intro_page.dart';
+import '../testing/help_improve_group.dart';
 import 'app_lock_row.dart';
 import 'appearance_page.dart';
 import 'budgets_page.dart';
@@ -169,6 +170,8 @@ class SettingsView extends StatelessWidget {
               onTap: () => _showModels(context),
             )),
         ]),
+        // User testing (feature_flags.dart); nothing shows when it is off.
+        const HelpImproveGroup(),
         SettingsGroup(label: 'Account', children: [
           row(SettingsRow(
             icon: Icons.password,

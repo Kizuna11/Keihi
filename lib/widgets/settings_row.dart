@@ -11,8 +11,17 @@ class SettingsRow extends StatelessWidget {
 
   /// Shown in the error colour, without a chevron (delete account).
   final bool destructive;
+
+  /// The icon sits on the primary container tone, to point at the row to try first (Quick feedback).
+  final bool highlight;
   const SettingsRow(
-      {super.key, required this.icon, required this.title, this.subtitle, required this.onTap, this.destructive = false});
+      {super.key,
+      required this.icon,
+      required this.title,
+      this.subtitle,
+      required this.onTap,
+      this.destructive = false,
+      this.highlight = false});
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +35,21 @@ class SettingsRow extends StatelessWidget {
       minTileHeight: 56,
       leading: DecoratedBox(
         decoration: BoxDecoration(
-            color: destructive ? cs.errorContainer : cs.secondaryContainer, borderRadius: Radii.small),
+            color: destructive
+                ? cs.errorContainer
+                : highlight
+                    ? cs.primaryContainer
+                    : cs.secondaryContainer,
+            borderRadius: Radii.small),
         child: SizedBox.square(
-            dimension: 40, child: Icon(icon, size: 22, color: destructive ? cs.onErrorContainer : cs.onSecondaryContainer)),
+            dimension: 40,
+            child: Icon(icon,
+                size: 22,
+                color: destructive
+                    ? cs.onErrorContainer
+                    : highlight
+                        ? cs.onPrimaryContainer
+                        : cs.onSecondaryContainer)),
       ),
       title: Text(title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
       subtitle: subtitle == null ? null : Text(subtitle!),

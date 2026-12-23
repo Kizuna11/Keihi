@@ -43,6 +43,10 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "keihi/share").apply {
             setMethodCallHandler { call, result ->
+                // User testing: the phone's maker and model only (no serial or other unique id).
+                if (call.method == "deviceModel") {
+                    return@setMethodCallHandler result.success("${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})")
+                }
                 if (call.method != "takeShared") return@setMethodCallHandler result.notImplemented()
                 val uris = pending.toList()
                 pending.clear()
