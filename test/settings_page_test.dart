@@ -49,6 +49,9 @@ void main() {
       await _reach(t, s);
       expect(find.text(s), findsOneWidget);
     }
+    // Back to the top: the list is long enough that the first rows are no longer built at the bottom.
+    await t.drag(find.byType(Scrollable).first, const Offset(0, 5000));
+    await t.pumpAndSettle();
     for (final s in ['Learned stores', 'Tax relief', 'Privacy', 'Show intro again', 'Scan feedback', 'Log out']) {
       await _reach(t, s);
     }

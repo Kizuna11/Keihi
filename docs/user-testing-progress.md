@@ -1,7 +1,7 @@
 # User testing feature: progress
 
 Branch: `feat/user-testing` (from `fix/quick-tiles`). Prompt: `docs/prompts/user-testing.md`.
-Baseline: `flutter analyze` no issues, `flutter test` 765 passed.
+Baseline: `flutter analyze` no issues, `flutter test` 765 passed. Final: no issues, 806 passed.
 
 - [x] Phase 1: entry point (Settings > Help improve Keihi), feature flags, consent, participant code, About you
 - [x] Phase 2: usability test (tasks, satisfaction questions, PSSUQ behind a flag, open questions), quick feedback, scoring
@@ -9,7 +9,7 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed.
 - [x] Phase 4: storage (userTesting collection, offline note, daily limit), rules snippet in docs/user-testing-rules.md
 - [x] Phase 5: researcher results screen, Chapter 4 tables, CSV
 - [x] Phase 6: gentle prompt after the 3rd scan
-- [ ] Finish: analyze, tests, CLAUDE.md line, report
+- [x] Finish: analyze, tests, CLAUDE.md line, report
 
 ## Decisions
 - Phases 1 and 2 share one commit (the consent gate, the strings and the scoring are used by both).

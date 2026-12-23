@@ -223,3 +223,25 @@ imported PDFs, Google's servers, the names of tax relief items in Ask Keihi).
 phone, not the account: which budget alerts were already notified, whether the app lock is on, the monthly bill
 reminders, the last typed exchange rate per currency, the fetched exchange rates and the converter's last pair
 and recent currencies.
+
+## User testing (feat/user-testing)
+
+- **Entry:** Settings > Help improve Keihi: Quick feedback (first, highlighted), Take the short test, Expert review
+  (for evaluators) and, for `kResearcherUid` only, Results (researcher). `kUserTestingEnabled = false` in
+  `lib/config/feature_flags.dart` hides all of it and sends nothing.
+- **First time:** a consent card (what is and is not collected, voluntary), a tester code (1 to 8 letters or digits)
+  and an optional About you card (who you are, age group, alone or watched), kept on the phone. The group (Alpha or
+  Beta) is `kTesterGroup`.
+- **Short test:** five tasks (Start, a pulsing dot, "I'm done", then How did it go, Did you get stuck, five faces and
+  an optional comment; time measured silently), then the 8 PSM1 statements and 10 SUS statements as words, one per
+  screen, the optional PSSUQ part (`kIncludePssuq`), and three open questions. Testers never see a number or score.
+- **Quick feedback:** five faces, a topic, an optional comment and Send. After a tester's 3rd saved scan, one
+  "How was scanning?" sheet (at most once in 14 days, never after they have sent anything).
+- **Expert review:** Nielsen's 10 heuristics with guiding questions; per heuristic No issue found or issues with
+  screen, severity 0 to 4 and a recommendation.
+- **Results:** SUS against 70, PSSUQ subscales, satisfaction against 4.0, completion (strict and with help), time,
+  stuck level and ease per task, heuristic issues by severity; filters by group and About you; Chapter 4 tables to
+  copy; Share as CSV.
+- **Stored:** `userTesting/{id}` (type, participantCode, createdAt, appVersion, deviceModel, group, the optional
+  About you fields and the answers with their scores); never the uid, email or receipt data. Offline, Firestore
+  sends it later. At most 20 a day per phone. Rules: `docs/user-testing-rules.md` (not deployed).
