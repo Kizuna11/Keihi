@@ -27,6 +27,8 @@ import 'item_dialog.dart';
 import 'receipt_checks_card.dart';
 import 'saved_receipt_card.dart';
 import 'review_sections.dart';
+import '../../config/feature_flags.dart';
+import '../testing/scan_prompt.dart';
 
 /// Used after a scan (from [parsed]), to add an expense by hand ([ReviewPage.manual]) and to edit a saved
 /// transaction ([ReviewPage.edit]).
@@ -366,6 +368,8 @@ class _ReviewPageState extends State<ReviewPage> {
     checkBudgetAlertsAfterSave();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    // User testing: after a tester's 3rd new scan, one gentle "How was scanning?" (see scan_prompt.dart).
+    if (kUserTestingEnabled && !_editing && !t.isManual) afterScanSaved(Navigator.of(context));
     // The save has started: the coin flies to the month total on top of everything while this page closes.
     CoinPop.launch(context);
     Navigator.pop(context);

@@ -8,7 +8,7 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed.
 - [x] Phase 3: expert review (Nielsen's 10 heuristics, severity 0 to 4)
 - [x] Phase 4: storage (userTesting collection, offline note, daily limit), rules snippet in docs/user-testing-rules.md
 - [x] Phase 5: researcher results screen, Chapter 4 tables, CSV
-- [ ] Phase 6: gentle prompt after the 3rd scan
+- [x] Phase 6: gentle prompt after the 3rd scan
 - [ ] Finish: analyze, tests, CLAUDE.md line, report
 
 ## Decisions
@@ -34,3 +34,6 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed.
   (pastes into Word or Excel as a table). CSV: one row per quick and usability response, one row per heuristic issue
   (or one "none" row), shared with the same share sheet code as Export PDF. Bars are LinearProgressIndicator in the
   secondary tone (no chart package, no accent fill).
+- Scan prompt: counts new non-manual receipts saved on this phone (scan, gallery, share, PDF); shows only for a tester
+  who agreed and has a code (no consent, no prompt), from the 3rd scan, at most once in 14 days, never after any send.
+  Hooked with one line in review_page.dart's save, after the save and never in its way.
