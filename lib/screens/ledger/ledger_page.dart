@@ -32,8 +32,15 @@ import '../scan/review_page.dart';
 import 'relief_page.dart';
 import 'smart_card_slot.dart';
 import 'transactions_page.dart';
-import 'year_summary_page.dart';
 import '../../widgets/empty_state.dart';
+
+/// The page a quick tile (or the Ask Keihi bar) opens; null for Add expense, which is a sheet on the Ledger.
+Widget? ledgerPageFor(LedgerDestination to, int year) => switch (to) {
+      LedgerDestination.currency => const ConverterPage(),
+      LedgerDestination.addExpense => null,
+      LedgerDestination.taxRelief => ReliefPage(year: year),
+      LedgerDestination.askKeihi => const AskKeihiPage(),
+    };
 
 class LedgerPage extends StatefulWidget {
   final VoidCallback onScan;
@@ -142,17 +149,15 @@ class _LedgerPageState extends State<LedgerPage> {
                     Transform.translate(
                       offset: Offset(0, -Radii.l),
                       child: _Sheet(children: [
-                        AskKeihiBar(onTap: () => openPage(context, const AskKeihiPage())),
+                        AskKeihiBar(onTap: () => openPage(context, ledgerPageFor(LedgerDestination.askKeihi, _month.year)!)),
                         // At most one smart card (budget alert first); nothing when there is none.
                         SmartCardSlot(profile: p.data, all: all),
                         // Shortcuts to four different existing places (Scan is in the navigation already).
                         QuickActions([
                           for (final (to, icon, label) in ledgerQuickActions)
-                            QuickAction(icon, label, switch (to) {
-                              LedgerDestination.currency => () => openPage(context, const ConverterPage()),
-                              LedgerDestination.addExpense => () => _addExpense(context),
-                              LedgerDestination.taxRelief => () => openPage(context, ReliefPage(year: _month.year)),
-                              LedgerDestination.export => () => openPage(context, YearSummaryPage(year: _month.year)),
+                            QuickAction(icon, label, switch (ledgerPageFor(to, _month.year)) {
+                              final page? => () => openPage(context, page),
+                              null => () => _addExpense(context),
                             }),
                         ]),
                         const SizedBox(height: Space.s),

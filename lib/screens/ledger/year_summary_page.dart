@@ -1,4 +1,4 @@
-// UC05: Tax relief year summary (from the Tax relief screen): each relief's claimed total, cap and remaining, the grand total, and a PDF.
+// UC05: Tax relief year summary (from the Tax relief screen and Settings > Data and privacy): each relief's claimed total, cap and remaining, the grand total, and a PDF.
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';

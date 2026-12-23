@@ -21,7 +21,7 @@ const _slides = [
       'Take a photo, pick one from your gallery or import a PDF. Keihi reads the text on your phone.'),
   _Slide(MascotExpression.reading, Icons.auto_awesome_outlined, 'AI reads it for you',
       'AI picks out the store, date, items and total, and Keihi checks the numbers add up. You check everything before saving.'),
-  _Slide(MascotExpression.happy, Icons.savings_outlined, 'Track and claim tax relief',
+  _Slide(MascotExpression.happy, Icons.account_balance_rounded, 'Track and claim tax relief',
       'See where your money goes each month, and keep your tax relief items together for your yearly return.'),
 ];
 

@@ -25,8 +25,9 @@ suggestion, the monthly insight (`smart_card_slot.dart`).
 - **Code:** `models/budgets.dart` (pure rules), `Repo.saveBudgets`, `Repo.dismissBudgetAlert`.
 
 ### 2. Tax relief year summary
-- **Entry:** the summary icon (tooltip "Year summary") on the Tax relief screen opens **Year summary**
-  (`screens/ledger/year_summary_page.dart`), with a chip per year that has receipts.
+- **Entry:** the summary icon (tooltip "Year summary") on the Tax relief screen, or Settings > Data and privacy >
+  Export tax relief PDF, opens **Year summary** (`screens/ledger/year_summary_page.dart`), with a chip per year that
+  has receipts.
 - **Shows:** every relief of that year's rules (tagged or not) with the total claimed from tagged items, the cap,
   what is left and a bar; tags whose key is no longer in the rules are still listed; the total tagged and the total
   counted up to each cap; the note "This is a guide ... not tax advice".
@@ -178,8 +179,8 @@ suggestion, the monthly insight (`smart_card_slot.dart`).
 ## Duplicates, privacy and Teach Keihi (fix/duplicates-privacy-learned)
 
 ### Duplicate controls
-- Ledger: the "All transactions" tile (the same as "See all") is now **Export** (the tax relief year summary with
-  Export PDF); the four tiles open four different places (`quick_actions.dart`, tested). The Tax relief card at the
+- Ledger: the "All transactions" tile (the same as "See all") became **Export**, and later (fix/quick-tiles)
+  **Ask Keihi** (the same page as the bar; Export PDF moved to Settings); the four tiles open four different places (`quick_actions.dart`, tested). The Tax relief card at the
   bottom is display only (its Details button opened the same page as the Tax relief tile). The avatar is a plain
   picture (Profile is a tab); the mascot is decoration. Today has a sun and Last 7 days a date range, so only the
   month picker has a calendar. The Ask Keihi bar has no search icon.

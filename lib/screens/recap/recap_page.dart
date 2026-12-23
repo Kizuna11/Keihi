@@ -310,13 +310,13 @@ class RecapPageView extends StatelessWidget {
             ],
       RecapPageKind.relief => d.reliefItems == 0
           ? [
-              Icon(Icons.savings_outlined, size: 56, color: foreground),
+              Icon(Icons.account_balance_rounded, size: 56, color: foreground),
               const SizedBox(height: Space.l),
               text('No tax relief items this month', heading),
               text('Keihi tags books, sports gear and more as you scan.'),
             ]
           : [
-              Icon(Icons.savings_outlined, size: 56, color: foreground),
+              Icon(Icons.account_balance_rounded, size: 56, color: foreground),
               const SizedBox(height: Space.l),
               text('Tax relief items found', heading),
               text('${d.reliefItems}', big),

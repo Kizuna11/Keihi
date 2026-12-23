@@ -54,7 +54,7 @@ void main() {
     }
   });
 
-  testWidgets('no Language, Security, Notifications or Export rows (Keihi has none of these)', (t) async {
+  testWidgets('no Language, Security, Notifications or generic Export data rows (Export PDF is its own row)', (t) async {
     await t.pumpWidget(_wrap(debug: true));
     await t.pumpAndSettle();
     await _reach(t, 'Delete account');

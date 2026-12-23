@@ -1,4 +1,4 @@
-// Rows of quick-action tiles, and the Ledger's four: Currency (the converter), Add expense, Tax relief and Export.
+// Rows of quick-action tiles, and the Ledger's four: Currency (the converter), Add expense, Tax relief and Ask Keihi.
 import 'package:flutter/material.dart';
 import '../theme/keihi_theme.dart';
 import 'motion.dart';
@@ -8,15 +8,15 @@ enum LedgerDestination {
   currency, // the currency converter (the budget is opened from the ring and Budget line on the header)
   addExpense, // the Add expense sheet
   taxRelief, // the Tax relief page
-  export, // the tax relief Year summary, with Export PDF (All transactions is already "See all" on the Ledger)
+  askKeihi, // the Ask Keihi chat, the same page as the Ask Keihi bar (Export PDF is in Tax relief > Year summary and Settings)
 }
 
 /// The Ledger's quick tiles, in order: icon, label and where each goes.
 const ledgerQuickActions = [
   (LedgerDestination.currency, Icons.currency_exchange_rounded, 'Currency'),
   (LedgerDestination.addExpense, Icons.add, 'Add expense'),
-  (LedgerDestination.taxRelief, Icons.savings_outlined, 'Tax relief'),
-  (LedgerDestination.export, Icons.ios_share_outlined, 'Export'),
+  (LedgerDestination.taxRelief, Icons.account_balance_rounded, 'Tax relief'),
+  (LedgerDestination.askKeihi, Icons.auto_awesome_rounded, 'Ask Keihi'),
 ];
 
 class QuickAction {

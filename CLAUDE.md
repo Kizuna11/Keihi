@@ -15,7 +15,7 @@ Keihi: an Android app that scans printed Malaysian receipts, tracks spending and
 - `memory/`: learned stores (`store_memory.dart`; `store_groups.dart` normalises and groups names).
 - `services/repo.dart`: all Firestore reads and writes. `ocr_service`, `gemini_service`, `model_chain`, `receipt_fallback`, `receipt_validator`: the scan pipeline.
 - `services/`: also reminders, recurring, insights, ask_keihi, app_lock, share_intake, device_store (device-only data), receipt_photos (photos stay on the phone).
-- `screens/`: `home_shell.dart` (tabs Ledger / Scan / Profile), `ledger/`, `scan/` (scan + review), `profile/` (profile, settings, learned stores; the manager is only in Settings > Data and privacy, not on Profile), `ask/`, `auth/`, `onboarding/`, `converter/` (currency converter, the Ledger's Currency tile; the budget ring opens Budgets).
+- `screens/`: `home_shell.dart` (tabs Ledger / Scan / Profile), `ledger/`, `scan/` (scan + review), `profile/` (profile, settings, learned stores; the manager is only in Settings > Data and privacy, not on Profile), `ask/`, `auth/`, `onboarding/`, `converter/` (currency converter, the Ledger's Currency tile; the budget ring opens Budgets). Ledger tiles: Currency, Add expense, Tax relief, Ask Keihi (`ledgerPageFor`); Export PDF is in Tax relief > Year summary and Settings > Data and privacy.
 - `theme/keihi_theme.dart`: all design tokens. `widgets/`: shared widgets. `utils/format.dart`: money and dates.
 
 ## Firestore

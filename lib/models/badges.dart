@@ -52,7 +52,7 @@ List<KeihiBadge> badgesFor({required List<Txn> all, required List<StoreMemory> s
         longestStreak(all) >= 7),
     KeihiBadge(BadgeId.receipts30, '30 receipts', 'Save 30 receipts (${all.length.clamp(0, 30)} so far)',
         Icons.receipt_long_outlined, all.length >= 30),
-    KeihiBadge(BadgeId.reliefFinder, 'Tax relief finder', 'Save a receipt with a tax relief item', Icons.savings_outlined,
+    KeihiBadge(BadgeId.reliefFinder, 'Tax relief finder', 'Save a receipt with a tax relief item', Icons.account_balance_rounded,
         relief),
     KeihiBadge(BadgeId.underBudget, 'Under budget', 'Finish a month within your monthly budget', Icons.verified_outlined,
         under),

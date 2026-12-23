@@ -23,6 +23,7 @@ import '../../widgets/sun_moon_toggle.dart';
 import '../ask/ask_keihi_page.dart';
 import '../auth/change_password_page.dart';
 import '../ledger/relief_page.dart';
+import '../ledger/year_summary_page.dart';
 import '../onboarding/intro_page.dart';
 import 'app_lock_row.dart';
 import 'appearance_page.dart';
@@ -120,10 +121,17 @@ class SettingsView extends StatelessWidget {
             onTap: () => openPage(context, const LearnedStoresPage()),
           )),
           row(SettingsRow(
-            icon: Icons.savings_outlined,
+            icon: Icons.account_balance_rounded,
             title: 'Tax relief',
             subtitle: '${plural(reliefItems, 'item')} tagged in ${now.year}',
             onTap: () => openPage(context, ReliefPage(year: now.year)),
+          )),
+          // The same Year summary as Tax relief > Year summary, with its Export PDF button.
+          row(SettingsRow(
+            icon: Icons.ios_share_outlined,
+            title: 'Export tax relief PDF',
+            subtitle: 'Your ${now.year} tax relief summary, to share or save',
+            onTap: () => openPage(context, YearSummaryPage(year: now.year)),
           )),
           row(SettingsRow(
             icon: Icons.privacy_tip_outlined,
