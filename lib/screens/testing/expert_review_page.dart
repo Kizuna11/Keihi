@@ -158,7 +158,7 @@ class _ExpertReviewPageState extends State<ExpertReviewPage> {
           const SizedBox(height: Space.s),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-            onPressed: () => _editIssue(h),
+            onPressed: _issues.length >= kMaxIssues ? null : () => _editIssue(h),
             icon: const Icon(Icons.add),
             label: const Text(UtText.addIssue),
           ),

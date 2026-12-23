@@ -6,7 +6,7 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed.
 - [x] Phase 1: entry point (Settings > Help improve Keihi), feature flags, consent, participant code, About you
 - [x] Phase 2: usability test (tasks, satisfaction questions, PSSUQ behind a flag, open questions), quick feedback, scoring
 - [x] Phase 3: expert review (Nielsen's 10 heuristics, severity 0 to 4)
-- [ ] Phase 4: storage (userTesting collection, offline note, daily limit), rules snippet in docs/user-testing-rules.md
+- [x] Phase 4: storage (userTesting collection, offline note, daily limit), rules snippet in docs/user-testing-rules.md
 - [ ] Phase 5: researcher results screen, Chapter 4 tables, CSV
 - [ ] Phase 6: gentle prompt after the 3rd scan
 - [ ] Finish: analyze, tests, CLAUDE.md line, report
@@ -27,3 +27,6 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed.
   one heuristic per screen; Next needs "No issue found" or at least one issue. Severity shows its number (0 to 4)
   because evaluators use the course scale; testers never see numbers. The evaluator code is the response's
   participantCode.
+- Rules: in docs/user-testing-rules.md as the complete file (existing rules + userTesting). firestore.rules in the
+  project is not changed (nothing deployed); the doc says to copy it there before any CLI deploy. Issues are capped
+  at 30 per review so the rules can check each one's severity.

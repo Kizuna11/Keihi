@@ -136,6 +136,9 @@ class HeuristicIssue {
   }
 }
 
+/// At most this many issues in one expert review (the Firestore rules check each one).
+const kMaxIssues = 30;
+
 /// Per heuristic: how many issues, the mean and highest severity, and the issues worst first.
 class HeuristicSummary {
   final int heuristic;
