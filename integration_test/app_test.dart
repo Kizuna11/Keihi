@@ -46,22 +46,31 @@ const _mart = 'receipt_mart.png', _cafe = 'receipt_cafe.png', _notReceipt = 'not
 String _addTxn(String store, double amount, {String category = 'Food', List<TxnItem> items = const []}) =>
     Repo.add(Txn(store: store, amount: amount, date: today, category: category, source: 'manual', items: items));
 
-/// The fingerprint prompt, always answered yes (the real one is a system dialog the test can't touch).
-class _YesAuth implements LockAuth {
+/// The fingerprint prompt (the real one is a system dialog the test can't touch), answering in turn from [answers]:
+/// null = the user cancelled it, true = recognised. [asked] counts the prompts.
+class _ScriptedAuth implements LockAuth {
+  final List<bool?> answers;
+  int asked = 0;
+  _ScriptedAuth(this.answers);
   @override
   Future<bool> hasBiometrics() async => true;
   @override
-  Future<bool> authenticate(String reason) async => true;
+  Future<bool> authenticate(String reason) async {
+    asked++;
+    final a = answers.isEmpty ? true : answers.removeAt(0);
+    if (a == null) throw const LockAuthException(LockAuthError.cancelled);
+    return a;
+  }
 }
 
 void main() {
   initBinding();
   setUpAll(() async {
     await startOnce();
-    if (hasAccount && online) await rememberProfile();
+    if (accountReady) await rememberProfile();
   });
   tearDownAll(() async {
-    if (!hasAccount || !online) return;
+    if (!accountReady) return;
     await signInTestAccount();
     await restoreProfile();
     await cleanUp();
@@ -143,7 +152,6 @@ void main() {
       await launch(t);
       await scanFromGallery(t, _mart, notes: notes);
       await pickCategory(t, 'Entertainment');
-      await scrollTo(t, find.text('Note (optional)'));
       await typeInto(t, 'Note (optional)', 'ITEST edited');
       final dup = await saveReview(t);
       if (dup) notes.add('an earlier copy was saved, kept both');
@@ -333,7 +341,10 @@ void main() {
     functional('F21', 'App lock', (t, notes) async {
       var clock = DateTime.now();
       final real = AppLock.instance;
-      final lock = AppLock(auth: _YesAuth(), store: DeviceStore.memory(), clock: () => clock);
+      // The lock screen asks for the fingerprint by itself as soon as it shows. The first prompt is cancelled, so
+      // the app must stay locked and offer Unlock; the second (from the Unlock button) is recognised.
+      final auth = _ScriptedAuth([null, true]);
+      final lock = AppLock(auth: auth, store: DeviceStore.memory(), clock: () => clock);
       AppLock.instance = lock;
       try {
         await lock.setEnabled(true);
@@ -343,9 +354,15 @@ void main() {
         lock.cameBack();
         await waitFor(t, find.text('Keihi is locked'));
         notes.add('locked after 30 s away');
+        await waitFor(t, find.text(lockMessage(LockResult.cancelled)!));
+        expect(auth.asked, 1, reason: 'the lock screen asks once by itself');
+        expect(lock.locked.value, isTrue, reason: 'a cancelled prompt keeps the app locked');
+        notes.add('asked at once; cancelled, so it stayed locked');
         await tapOn(t, find.text('Unlock'));
         await waitGone(t, find.text('Keihi is locked'));
-        notes.add('unlocked (the fingerprint prompt is faked)');
+        expect(auth.asked, 2);
+        expect(lock.locked.value, isFalse);
+        notes.add('Unlock asked again and opened the app');
       } finally {
         AppLock.instance = real;
       }
@@ -470,28 +487,41 @@ void main() {
   });
 
   group('performance', () {
-    testWidgets('P1 scan to review', (t) async {
-      if (!_canRun('scan to review')) return;
+    /// After a failed try: the app started again on the Ledger.
+    Future<void> Function() restart(WidgetTester t) => () async {
+          await t.pumpWidget(const SizedBox());
+          await launch(t);
+        };
+
+    performance('P1', 'scan to review', (t) async {
       await launch(t);
       await openTab(t, 'Scan');
       await timed('scan to review', () async {
         await tapOn(t, find.text('Choose from gallery'));
         await waitForReviewOrInvalid(t);
-      }, prepare: () async => pickerQueue.add(await fixture(_cafe)), after: () => discardReview(t));
+      },
+          prepare: () async => pickerQueue.add(await fixture(_cafe)),
+          after: () => discardReview(t),
+          recover: () async {
+            await restart(t)();
+            await openTab(t, 'Scan');
+          },
+          note: 'tap Choose from gallery (sample photo returned at once) to the review screen: OCR, photo check, Gemini');
     });
 
-    testWidgets('P2 save a receipt', (t) async {
-      if (!_canRun('save a receipt')) return;
+    performance('P2', 'save a receipt', (t) async {
       await launch(t);
       var n = 0;
       await timed('save a receipt', () async {
         await saveReview(t);
         await waitFor(t, textLike('ITEST PERF $n'));
-      }, prepare: () => openManualEntry(t, store: 'ITEST PERF ${++n}', amount: '1.0$n'));
+      },
+          prepare: () => openManualEntry(t, store: 'ITEST PERF ${++n}', amount: '1.0$n'),
+          recover: restart(t),
+          note: 'tap Save on a filled Add expense form to the receipt shown in the Ledger');
     });
 
-    testWidgets('P3 open the ledger', (t) async {
-      if (!_canRun('open the ledger')) return;
+    performance('P3', 'open the ledger', (t) async {
       await launch(t);
       await timed('open the ledger', () async {
         await tapOn(t, find.text('See all'));
@@ -499,40 +529,38 @@ void main() {
       }, after: () async {
         Navigator.of(appContext(t)).pop();
         await waitGone(t, find.byType(TransactionsPage));
-      });
+      }, recover: restart(t), note: 'tap See all to the first row of the full transaction list');
     });
 
-    testWidgets('P4 app start (cold)', (t) async {
-      if (!_canRun('app start (cold)')) return;
+    performance('P4', 'app start (warm, in-process)', (t) async {
       await signInTestAccount();
-      await timed('app start (cold)', () async {
-        await launchTimed(t);
-      }, prepare: () async {
-        await t.pumpWidget(const SizedBox());
-        await settle(t, const Duration(milliseconds: 500));
-      });
+      await timed('app start (warm, in-process)', () => launchTimed(t),
+          prepare: () async {
+            await t.pumpWidget(const SizedBox());
+            await settle(t, const Duration(milliseconds: 500));
+          },
+          note: 'NOT a cold start: inside the running test process (Flutter engine and Firebase already started), '
+              'from building the app to the Ledger with its month total. For process start, see app start (cold) '
+              '(run_tests.ps1 -ColdStart)');
     });
 
-    testWidgets('P5 Ask Keihi answer', (t) async {
-      if (!_canRun('Ask Keihi answer')) return;
+    performance('P5', 'Ask Keihi answer', (t) async {
       await launch(t);
       await timed('Ask Keihi answer', () => askAndWait(t, 'What was my biggest receipt this month?'),
           prepare: () async {
-        unawaited(openPage<void>(appContext(t), const AskKeihiPage()));
-        await waitFor(t, find.text('Ask about your receipts'));
-      }, after: () async {
-        expect(find.text('Retry'), findsNothing, reason: 'the answer failed');
-        Navigator.of(appContext(t)).pop();
-        await waitGone(t, find.byType(AskKeihiPage));
-      });
+            unawaited(openPage<void>(appContext(t), const AskKeihiPage()));
+            await waitFor(t, find.text('Ask about your receipts'));
+          },
+          after: () async {
+            // A failed answer (Retry shown) is a failed try, not a timing.
+            if (find.text('Retry').evaluate().isNotEmpty) throw TestFailure('the answer failed (Retry shown)');
+            Navigator.of(appContext(t)).pop();
+            await waitGone(t, find.byType(AskKeihiPage));
+          },
+          recover: restart(t),
+          note: 'tap Send to the answer (Gemini)');
     });
   });
-}
-
-bool _canRun(String action) {
-  if (hasAccount && online) return true;
-  recordSkippedTiming(action, !hasAccount ? 'TEST_EMAIL and TEST_PASSWORD not given' : 'network unreachable');
-  return false;
 }
 
 /// Types [question] in Ask Keihi, sends it and waits for the answer (up to 60 s).

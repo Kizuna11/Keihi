@@ -21,6 +21,16 @@ Options:
 | `.\scripts\run_tests.ps1 -Device R58M123ABC` | A specific phone (its id from `adb devices`) |
 | `.\scripts\run_tests.ps1 -SkipIntegration` | Analyze and unit/widget tests only (no phone needed) |
 | `.\scripts\run_tests.ps1 -Mode debug` | Integration tests in debug mode (timings are slower than profile) |
+| `.\scripts\run_tests.ps1 -Cases F01,F07,P2` | Only these integration cases (F01 to F30, P1 to P5). Skips analyze and flutter test. Their rows replace the old ones in the CSV files; the other rows stay |
+| `.\scripts\run_tests.ps1 -ColdStart` | Also a true cold start: installs a profile build of the app and starts it 3 times from stopped (see Performance) |
+
+To re-run only some cases, for example after fixing them:
+
+```powershell
+.\scripts\run_tests.ps1 -Cases F01,F07,P2
+```
+
+Under the hood the case list goes to the app as `--dart-define=CASES=F01,F07,P2` (in the same temporary defines file as the account). `selected()` in `integration_test/support/harness.dart` skips every other case.
 
 If PowerShell refuses to run scripts, use `powershell -ExecutionPolicy Bypass -File .\scripts\run_tests.ps1`.
 
@@ -45,6 +55,8 @@ Everything the tests save is named `ITEST ...` and is deleted at the start and a
 4. Keep the phone unlocked with the screen on (a test run takes about 10 to 15 minutes), on Wi-Fi.
 5. Run `.\scripts\run_tests.ps1`.
 
+On Xiaomi, Redmi and POCO phones (MIUI / HyperOS), also turn on **Install via USB** in Developer options and accept the install prompt on the phone. Otherwise the install fails with `INSTALL_FAILED_USER_RESTRICTED`.
+
 The script sets `ANDROID_HOME=D:\dev\Android\Sdk` and `GRADLE_USER_HOME=D:\dev\gradle` if they are not set. It grants the notification permission (`pm grant my.keihi.app android.permission.POST_NOTIFICATIONS`) so that the warranty reminder (F19) can be scheduled. That only works once the app is installed, so on the very first run F19 may fail; run the script again.
 
 The integration tests run in **profile** mode by default, so the timings are close to a release build. The command the script runs is:
@@ -64,7 +76,9 @@ flutter drive --driver=test_driver/integration_test.dart --target=integration_te
 - `integration_test/fixtures/`: sample images (two printed receipts and a picture with no text), drawn by `dart run tool/make_fixtures.dart`. The same images are embedded in `fixtures.g.dart` and written to a temporary file on the phone. That way nothing is added to the app's assets.
 - `test_driver/integration_test.dart`: the host side. It waits for the run and writes the CSV files, even when some cases fail.
 
-A case that fails is recorded as FAIL with the first line of the error in `notes`. The other cases still run.
+A case that fails is recorded as FAIL in `notes`, with the first line of the error and the test file and line where it failed. The other cases still run. If the test account can't sign in, every case that needs it is a FAIL saying so, rather than a run that silently did nothing. The first phone run's failures and their causes are in `docs/test-triage.md`.
+
+The tests install Flutter's test keyboard at the start of every case (`useTestKeyboard`). The integration binding leaves typing to the phone's own keyboard, and in profile mode `enterText` would then type into nothing without an error.
 
 If the network can't be reached (`firestore.googleapis.com` does not resolve), every case that needs it is recorded as **SKIP** with the note "network unreachable", and the console says so. F11, F26 and F27 do not need the network.
 
@@ -123,15 +137,23 @@ F01 to F13 are the cases in the current report (section 4.8.1). F14 to F30 cover
 
 ## Performance
 
-`timed()` runs each action 3 times. The run time excludes the set-up (`prepare`), such as opening a form.
+`timed()` collects **3 clean runs** of each action.
+
+- Each `run1`/`run2`/`run3` cell is one clean run in seconds.
+- A try that fails writes no number, only a note in `notes` ("try 2 failed: ... at app_test.dart:..."). The app is then started again, and the action is tried up to 5 times in all.
+- `average` is written only with 3 clean runs. With fewer, the timing is a failure.
+- A run counts only once the app is back where the next run starts. Set-up (`prepare`), such as filling a form, is not timed.
 
 | Action | Timed from, to |
 |---|---|
-| scan to review | Tap Choose from gallery (a fixture returned at once), to the review screen (OCR, quality check, Gemini) |
+| scan to review | Tap Choose from gallery (a fixture returned at once), to the review screen (OCR, photo check, Gemini) |
 | save a receipt | Tap Save on a filled Add expense form, to the receipt shown in the Ledger |
 | open the ledger | Tap See all on the Ledger, to the first row of the full list |
-| app start (cold) | An empty screen, to the Ledger with its month total (cold-start intro reset) |
-| Ask Keihi answer | Tap Send, to the answer |
+| app start (warm, in-process) | **Not a cold start.** Inside the running test, with the engine and Firebase already started: building the app, to the Ledger with its month total |
+| app start (cold) | Only with `-ColdStart`: Android's `am start -W` **TotalTime**, from process start to the first frame, on a profile build of the real app started from stopped. The first frame is Keihi's start-up intro, which hands over to the Ledger within 1.5 s |
+| Ask Keihi answer | Tap Send, to the answer. A failed answer (Retry) is a failed try |
+
+`-ColdStart` leaves the profile build on the phone; install your release APK again afterwards.
 
 ## Decisions (the task said to pick the simplest option)
 
@@ -141,7 +163,7 @@ F01 to F13 are the cases in the current report (section 4.8.1). F14 to F30 cover
 - **F11**: Gemini can't be switched off from inside the app without changing app code. The test runs the fallback parser on ML Kit's real OCR text of the same receipt, which is what the scan does when every model fails.
 - **F17** checks the PDF that Export PDF makes; the Android share sheet it opens is not automated.
 - **F21** fakes the fingerprint prompt, a system dialog.
-- **App start (cold)** is measured inside the test process: the Flutter engine and Firebase are already running, so it is Keihi's own start-up (sign-in state, profile, first Ledger frame with data) and not the Android process start. For a process cold start, run `adb shell am start -W -n my.keihi.app/.MainActivity` on an installed release build after `adb shell am force-stop my.keihi.app` and read `TotalTime`.
+- **App start**: the in-test timing is labelled "warm, in-process", because the Flutter engine and Firebase are already running. The true cold start (`-ColdStart`) stops at Android's first frame, because measuring up to the Ledger would need a marker in the app. See `docs/test-triage.md`.
 - **open the ledger** is timed as the full transactions list (See all), because the Ledger tab itself is already built behind the other tabs and switching to it is instant.
 - **Dev dependencies added**: `integration_test` and `flutter_driver` (both part of the Flutter SDK), and `image_picker_platform_interface` (already in the app through `image_picker`; the tests use it to supply the fixture images).
 

@@ -65,21 +65,58 @@ class Notes {
   String toString() => _lines.join('; ');
 }
 
+/// Only these cases run when given (--dart-define=CASES=F01,F07,P2; scripts/run_tests.ps1 -Cases F01,F07,P2).
+const kCases = String.fromEnvironment('CASES');
+final _selected = {for (final c in kCases.split(',')) if (c.trim().isNotEmpty) c.trim().toUpperCase()};
+
+/// Whether case [id] ("F07", "P2") is part of this run.
+bool selected(String id) => _selected.isEmpty || _selected.contains(id.toUpperCase());
+
+/// The integration test binding leaves the keyboard to the phone (registerTestTextInput is false), so
+/// WidgetTester.enterText would type into nothing (in profile mode silently). This puts the test keyboard in
+/// place for the test; it has to happen before the app's text fields connect, so at the start of every test.
+void useTestKeyboard(WidgetTester t) {
+  if (!t.testTextInput.isRegistered) t.testTextInput.register();
+}
+
 /// One functional case, named like the report ("F05 Upload from gallery"). [manual]: not run, with the reason.
 /// [network]: skipped (and said so) when Firebase can't be reached.
 void functional(String id, String name, Future<void> Function(WidgetTester t, Notes notes) body,
     {String? manual, bool network = true, bool account = true}) {
-  testWidgets('$id $name', (t) async {
+  testWidgets('$id $name', skip: !selected(id), (t) async {
     if (manual != null) return record(id, name, 'MANUAL', manual);
     if (account && !hasAccount) return record(id, name, 'SKIP', 'TEST_EMAIL and TEST_PASSWORD not given');
     if (network && !online) return record(id, name, 'SKIP', 'network unreachable');
+    if (account && accountProblem != null) {
+      return record(id, name, 'FAIL', 'not run: the test account could not sign in ($accountProblem)');
+    }
+    useTestKeyboard(t);
     final notes = Notes();
     try {
       await body(t, notes);
       record(id, name, 'PASS', '$notes');
-    } catch (e) {
-      record(id, name, 'FAIL', '${_firstLine(e)}${notes.toString().isEmpty ? '' : ' ($notes)'}');
+    } catch (e, st) {
+      record(id, name, 'FAIL', '${_firstLine(e)}${_where(st)}${notes.toString().isEmpty ? '' : ' ($notes)'}');
       rethrow;
+    } finally {
+      await _leaveClean(t);
+    }
+  });
+}
+
+/// One timing test ("P2 save a receipt"). Skipped, with a row saying why, without an account or network.
+void performance(String id, String action, Future<void> Function(WidgetTester t) body) {
+  testWidgets('$id $action', skip: !selected(id), (t) async {
+    if (!hasAccount || !online) {
+      return recordSkippedTiming(action, !hasAccount ? 'TEST_EMAIL and TEST_PASSWORD not given' : 'network unreachable');
+    }
+    if (accountProblem != null) {
+      recordSkippedTiming(action, 'not run: the test account could not sign in ($accountProblem)');
+      throw TestFailure('the test account could not sign in: $accountProblem');
+    }
+    useTestKeyboard(t);
+    try {
+      await body(t);
     } finally {
       await _leaveClean(t);
     }
@@ -91,35 +128,63 @@ String _firstLine(Object e) {
   return s.length > 200 ? '${s.substring(0, 200)}...' : s;
 }
 
-/// Runs [action] 3 times and records the seconds of each run. [prepare] runs before each run and is not timed.
+/// " at app_test.dart:123": where in the test code it failed (the error text alone, like "Bad state: No element",
+/// doesn't say).
+String _where(StackTrace st) {
+  final frames = st.toString().split('\n');
+  for (final f in frames) {
+    final m = RegExp(r'integration_test/((?:support/)?[a-z_]+\.dart):(\d+)').firstMatch(f);
+    if (m != null && !f.contains('harness.dart')) return ' at ${m[1]}:${m[2]}';
+  }
+  for (final f in frames) {
+    final m = RegExp(r'integration_test/((?:support/)?[a-z_]+\.dart):(\d+)').firstMatch(f);
+    if (m != null) return ' at ${m[1]}:${m[2]}';
+  }
+  return '';
+}
+
+/// Times [run] until it has [runs] clean runs (at most [runs] + 2 tries) and records them. Each number in the
+/// CSV is one clean run; a failed try records no number, only a note, and [recover] (by default nothing) puts the
+/// app back before the next try. The average is written only with all [runs] clean runs. [prepare] and [after]
+/// are not timed. [note] says what is measured, when the action name alone could mislead.
 Future<void> timed(String action, Future<void> Function() run,
-    {Future<void> Function()? prepare, Future<void> Function()? after, int runs = 3}) async {
+    {Future<void> Function()? prepare,
+    Future<void> Function()? after,
+    Future<void> Function()? recover,
+    String note = '',
+    int runs = 3}) async {
   final seconds = <double>[];
-  String error = '';
-  for (var i = 0; i < runs; i++) {
+  final failures = <String>[];
+  for (var attempt = 1; seconds.length < runs && attempt <= runs + 2; attempt++) {
     try {
       if (prepare != null) await prepare();
       final sw = Stopwatch()..start();
       await run();
       sw.stop();
-      seconds.add(sw.elapsedMilliseconds / 1000);
-      if (after != null) await after();
-    } catch (e) {
-      error = _firstLine(e);
-      break;
+      final s = sw.elapsedMilliseconds / 1000;
+      if (after != null) await after(); // a run only counts once the app is back where the next run starts
+      seconds.add(s);
+    } catch (e, st) {
+      failures.add('try $attempt failed: ${_firstLine(e)}${_where(st)}');
+      if (recover != null) {
+        try {
+          await recover();
+        } catch (_) {}
+      }
     }
   }
-  final avg = seconds.isEmpty ? null : seconds.reduce((a, b) => a + b) / seconds.length;
+  final complete = seconds.length == runs;
+  final notes = [if (note.isNotEmpty) note, ...failures].join('; ');
   _performance.removeWhere((r) => r['action'] == action);
   _performance.add({
     'action': action,
     'runs': [for (final s in seconds) s],
-    'average': ?avg,
-    'notes': error,
+    if (complete) 'average': seconds.reduce((a, b) => a + b) / runs,
+    'notes': notes,
   });
   _publish();
-  debugPrint('[TIME] $action: ${seconds.map((s) => s.toStringAsFixed(2)).join(', ')}${error.isEmpty ? '' : ' ($error)'}');
-  if (error.isNotEmpty) throw TestFailure('$action: $error');
+  debugPrint('[TIME] $action: ${seconds.map((s) => s.toStringAsFixed(2)).join(', ')}${notes.isEmpty ? '' : ' ($notes)'}');
+  if (!complete) throw TestFailure('$action: only ${seconds.length} of $runs clean runs. $notes');
 }
 
 /// A timing that could not run (no account or no network): a row with no numbers and the reason.
@@ -175,10 +240,23 @@ Future<void> startOnce() async {
   _meta['account'] = hasAccount ? 'given' : 'missing';
   _publish();
   if (hasAccount && online) {
-    await signInTestAccount();
-    await cleanUp();
+    try {
+      await signInTestAccount();
+      await cleanUp();
+    } catch (e) {
+      // Without this the cases would not run at all and the run would still look green: say it in every row.
+      accountProblem = _firstLine(e);
+      _meta['account'] = 'sign-in failed: $accountProblem';
+      _publish();
+    }
   }
 }
+
+/// Why the test account could not sign in (wrong password, no such account...), or null when it did.
+String? accountProblem;
+
+/// The test account is given, signed in and the network is there.
+bool get accountReady => hasAccount && online && accountProblem == null;
 
 Future<bool> _reachable() async {
   try {
@@ -325,14 +403,30 @@ Future<void> tapOn(WidgetTester t, Finder finder, {Duration timeout = const Dura
   await settle(t, const Duration(milliseconds: 400));
 }
 
-/// Scrolls the page list inside [within] (by default the review screen) until [finder] is built and visible.
+/// Scrolls the page list inside [within] (by default the review screen, else the top page) until [finder] is
+/// built and in view. It looks down to the end first, then back up, since the target can be on either side of
+/// what is shown (on the review screen the note is above the category chips).
 Future<void> scrollTo(WidgetTester t, Finder finder, {Finder? within, double step = 250}) async {
   if (finder.evaluate().isEmpty) {
+    final page = within ?? (find.byType(ReviewPage).evaluate().isNotEmpty ? find.byType(ReviewPage) : find.byType(Scaffold).last);
     // The page's own vertical list, not the small scrollables inside text fields.
-    final list = find.descendant(
-        of: within ?? find.byType(ReviewPage),
-        matching: find.byWidgetPredicate((w) => w is Scrollable && axisDirectionToAxis(w.axisDirection) == Axis.vertical));
-    await t.scrollUntilVisible(finder, step, scrollable: list.first, maxScrolls: 60);
+    final list = find
+        .descendant(
+            of: page,
+            matching: find.byWidgetPredicate((w) => w is Scrollable && axisDirectionToAxis(w.axisDirection) == Axis.vertical))
+        .first;
+    for (final dy in [-step, step]) {
+      for (var i = 0; i < 60 && finder.evaluate().isEmpty; i++) {
+        final before = t.state<ScrollableState>(list).position.pixels;
+        await t.drag(list, Offset(0, dy), warnIfMissed: false);
+        await t.pump(const Duration(milliseconds: 150));
+        if (t.state<ScrollableState>(list).position.pixels == before) break; // at the end in this direction
+      }
+      if (finder.evaluate().isNotEmpty) break;
+    }
+    if (finder.evaluate().isEmpty) {
+      throw TestFailure('Scrolled the whole page both ways without finding ${finder.describeMatch(Plurality.one)}');
+    }
   }
   await t.ensureVisible(finder.first);
   await settle(t, const Duration(milliseconds: 300));
@@ -343,16 +437,35 @@ Finder navTab(String label) => find.descendant(of: find.byType(FloatingNav), mat
 
 Future<void> openTab(WidgetTester t, String label) => tapOn(t, navTab(label));
 
-/// A navigator context inside the running app, to open a page the way the app does (openPage).
-BuildContext appContext(WidgetTester t) => t.element(find.byType(HomeShell));
+/// A navigator context inside the running app, to open a page the way the app does (openPage). HomeShell is
+/// offstage while another page covers it, and finders skip offstage widgets by default, so this one doesn't.
+BuildContext appContext(WidgetTester t) => t.element(find.byType(HomeShell, skipOffstage: false));
 
-/// Types into the TextField whose label (or hint) is [label].
-Future<void> typeInto(WidgetTester t, String label, String text) async {
-  final field = find.ancestor(of: find.text(label), matching: find.byType(TextField));
-  await waitFor(t, field);
+/// The TextField whose decoration has [label] as its label or hint (InputDecoration.labelText / hintText), or,
+/// for a field whose label is a separate widget, the TextField around the text [label].
+Finder fieldLabelled(String label) {
+  final byDecoration = find.byWidgetPredicate(
+      (w) => w is TextField && (w.decoration?.labelText == label || w.decoration?.hintText == label));
+  final aroundText = find.ancestor(of: find.text(label), matching: find.byType(TextField));
+  return find.byElementPredicate(
+      (e) => byDecoration.evaluate().contains(e) || aroundText.evaluate().contains(e),
+      description: 'text field labelled "$label"');
+}
+
+/// Types into the field labelled [label], scrolling to it when it is out of view (finders skip widgets outside
+/// the viewport, so a field above or below the visible part of the list is not found until it is scrolled in).
+Future<void> typeInto(WidgetTester t, String label, String text, {Finder? within}) async {
+  final field = fieldLabelled(label);
+  try {
+    await waitFor(t, field, timeout: const Duration(seconds: 3));
+  } on TestFailure {
+    await scrollTo(t, field, within: within);
+  }
   await t.ensureVisible(field.first);
   await t.enterText(field.first, text);
   await t.pump(const Duration(milliseconds: 200));
+  final typed = t.widget<TextField>(field.first).controller?.text;
+  if (typed != null && typed != text) throw TestFailure('Typed "$text" into "$label" but it holds "$typed"');
 }
 
 /// Case-insensitive "contains" finder (store names are shown in title case).

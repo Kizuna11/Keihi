@@ -32,7 +32,7 @@ Future<void> waitForReviewOrInvalid(WidgetTester t, {bool expectReview = true, N
 
 /// The TextField labelled [label] on the screen now, and its text.
 TextField field(WidgetTester t, String label) =>
-    t.widget<TextField>(find.ancestor(of: find.text(label), matching: find.byType(TextField)).first);
+    t.widget<TextField>(fieldLabelled(label).first);
 
 String fieldText(WidgetTester t, String label) => field(t, label).controller?.text ?? '';
 
