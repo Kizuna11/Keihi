@@ -45,6 +45,7 @@ Keihi: an Android app that scans printed Malaysian receipts, tracks spending and
 
 ## Commands
 - `flutter pub get`, `flutter analyze`, `flutter test`. Don't run `dart format`.
+- All tests: `.\scripts\run_tests.ps1` (analyze, unit/widget tests, then the integration tests F01-F30 and timings on the USB phone with a test account; results in `integration_test/results/*.csv`; `-SkipIntegration` without a phone); see `docs/testing.md`.
 - Run: `flutter run` on the phone; APK: `ANDROID_HOME=/d/dev/Android/Sdk GRADLE_USER_HOME=/d/dev/gradle flutter build apk --release` (`build/app/outputs/flutter-apk/app-release.apk`).
 
 ## Working rules

@@ -49,3 +49,7 @@ app.*.map.json
 
 # Impeccable design skill files (recreated by `npx impeccable install`)
 .claude/
+
+# Integration test results (written by scripts/run_tests.ps1); only the README is kept
+integration_test/results/*
+!integration_test/results/README.md

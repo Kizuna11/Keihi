@@ -30,6 +30,13 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # Integration tests on the phone (integration_test/, run with scripts/run_tests.ps1; see docs/testing.md).
+  integration_test:
+    sdk: flutter
+  flutter_driver:
+    sdk: flutter
+  # Already in the app through image_picker; the tests use it to feed sample receipts to "Choose from gallery".
+  image_picker_platform_interface: ^2.11.2
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.6
