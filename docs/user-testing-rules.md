@@ -16,14 +16,15 @@ been deployed.
 ## Publish them (Firebase console)
 1. Find your uid: Firebase console > your project > **Authentication** > **Users**. Copy the **User UID** of the
    account you will sign in with as the researcher.
-2. In the rules below, replace `YOUR_UID_HERE` with that uid (keep the quotes).
+2. Already set: the rules below and `firestore.rules` use the researcher uid `abrl8PRn2uM36wB8RZiSh2MYg8z1`. For another researcher
+   account, replace it in both places and in `kResearcherUid` (keep the quotes).
 3. Firebase console > **Firestore Database** > **Rules**. Replace everything in the editor with the rules below and
    press **Publish**. (Optional: use **Rules Playground** first, for example a `create` on `userTesting/test` while
    signed in, and a `get` as another user, which must be denied.)
-4. In the app, put the same uid in `lib/config/feature_flags.dart` (`kResearcherUid = '...'`) and rebuild, so the
-   **Results (researcher)** tile shows on your account. The uid is not a secret; these rules are the protection.
-5. Keep `firestore.rules` in the project in step: paste the same text there if you deploy with the Firebase CLI later,
-   or a CLI deploy would remove the `userTesting` rules.
+4. In the app, `kResearcherUid` in `lib/config/feature_flags.dart` is already the same uid, so the
+   **Results (researcher)** tile shows on that account. The uid is not a secret; these rules are the protection.
+5. `firestore.rules` in the project is already the same text as the block below (a test checks they match), so a
+   Firebase CLI deploy would publish the same rules. Nothing has been deployed.
 
 ## The complete rules (existing rules + user testing)
 ```
@@ -48,10 +49,10 @@ service cloud.firestore {
     }
 
     // User testing (docs/user-testing-rules.md): signed-in users may only CREATE a response, with checked fields.
-    // No update or delete from the app. Only the researcher's account can read them: put your uid in place of
-    // YOUR_UID_HERE (Firebase console > Authentication > Users > User UID).
+    // No update or delete from the app. Only the researcher's account can read them (its uid, from Firebase
+    // console > Authentication > Users > User UID; the same as kResearcherUid in lib/config/feature_flags.dart).
     match /userTesting/{id} {
-      allow read: if request.auth != null && request.auth.uid == 'YOUR_UID_HERE';
+      allow read: if request.auth != null && request.auth.uid == 'abrl8PRn2uM36wB8RZiSh2MYg8z1';
       allow create: if request.auth != null && validTesting(request.resource.data);
       allow update, delete: if false;
     }

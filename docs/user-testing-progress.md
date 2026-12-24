@@ -27,8 +27,7 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed. Final: no issu
   one heuristic per screen; Next needs "No issue found" or at least one issue. Severity shows its number (0 to 4)
   because evaluators use the course scale; testers never see numbers. The evaluator code is the response's
   participantCode.
-- Rules: in docs/user-testing-rules.md as the complete file (existing rules + userTesting). firestore.rules in the
-  project is not changed (nothing deployed); the doc says to copy it there before any CLI deploy. Issues are capped
+- Rules: in docs/user-testing-rules.md as the complete file (existing rules + userTesting); nothing deployed. Issues are capped
   at 30 per review so the rules can check each one's severity.
 - Results: filters apply to every card (group, role, age, alone or watched). Chapter 4 tables are tab-separated text
   (pastes into Word or Excel as a table). CSV: one row per quick and usability response, one row per heuristic issue
@@ -48,3 +47,4 @@ Baseline: `flutter analyze` no issues, `flutter test` 765 passed. Final: no issu
 - Decisions: Share feedback stores category "other" (no topic step). The usability response is sent from the
   thank-you screen (Done, Next person or Back), so it can carry About you. A failed send now says
   "Couldn't send this. Please try again later." (it is not kept on the phone).
+- firestore.rules is in step with docs/user-testing-rules.md (the complete rules, researcher uid abrl8PRn2uM36wB8RZiSh2MYg8z1); a test checks they match. Not deployed (chore/researcher-uid).

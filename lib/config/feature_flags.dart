@@ -14,8 +14,8 @@ const kEvaluatorMode = false;
 const kTesterGroup = 'beta';
 
 /// The researcher's Firebase Auth uid: only this account sees "Results (researcher)". Not a secret: the Firestore
-/// rules (docs/user-testing-rules.md) are what keep the results private. Replace the placeholder with your uid.
-const kResearcherUid = 'YOUR_UID_HERE';
+/// rules (docs/user-testing-rules.md) are what keep the results private. Set to the researcher's account.
+const kResearcherUid = 'abrl8PRn2uM36wB8RZiSh2MYg8z1';
 
 /// Sent with each response. Keep in step with `version:` in pubspec.yaml.
 const kAppVersion = '1.0.0+1';
