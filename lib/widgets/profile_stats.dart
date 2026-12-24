@@ -24,7 +24,7 @@ class ProfileStats {
   }
 }
 
-/// Three big numbers with small labels in one soft card, split by hairlines. Each value shrinks rather than being
+/// Three big numbers with small labels in one soft card, spaced apart (no hairlines). Each value shrinks rather than being
 /// cut off, and each label wraps.
 class ProfileStatsRow extends StatelessWidget {
   final ProfileStats stats;
@@ -34,7 +34,6 @@ class ProfileStatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final values = ['${stats.receiptsThisMonth}', '${stats.reliefItemsThisYear}', formatMoney(stats.totalThisMonth)];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.m),
@@ -46,7 +45,7 @@ class ProfileStatsRow extends StatelessWidget {
           child: IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (var i = 0; i < 3; i++) ...[
-                if (i > 0) VerticalDivider(width: 1, color: cs.outlineVariant.withValues(alpha: 0.6)),
+                if (i > 0) const SizedBox(width: Space.s),
                 Expanded(child: _Stat(values[i], labels[i])),
               ],
             ]),

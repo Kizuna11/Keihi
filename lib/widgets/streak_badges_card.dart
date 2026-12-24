@@ -72,7 +72,9 @@ class _StreakBadgesCardState extends State<StreakBadgesCard> {
     return SettingsGroup(
       label: 'Streak and badges',
       padding: const EdgeInsets.all(Space.m),
+      // One child: SettingsGroup draws a hairline between children, which is for lists of rows, not this card.
       children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Semantics(
           container: true,
           label: s == 0 ? 'No streak yet' : '$s-day streak${widget.best > s ? ', best ${widget.best} days' : ''}',
@@ -111,6 +113,7 @@ class _StreakBadgesCardState extends State<StreakBadgesCard> {
           runSpacing: Space.s,
           children: [for (final b in widget.badges) BadgeTile(b)],
         ),
+        ]),
       ],
     );
   }
