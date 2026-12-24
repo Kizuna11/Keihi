@@ -147,13 +147,13 @@ F01 to F13 are the cases in the current report (section 4.8.1). F14 to F30 cover
 | Action | Timed from, to |
 |---|---|
 | scan to review | Tap Choose from gallery (a fixture returned at once), to the review screen (OCR, photo check, Gemini) |
-| save a receipt | Tap Save on a filled Add expense form, to the receipt shown in the Ledger |
+| save a receipt | From the tap on Save on a filled Add expense form to the first `Repo.txns()` event holding the new receipt (Firestore's local cache), checked every 16 ms. The coin, the page pop and the Ledger row come after and are not timed (the row is still checked) |
 | open the ledger | Tap See all on the Ledger, to the first row of the full list |
 | app start (warm, in-process) | **Not a cold start.** Inside the running test, with the engine and Firebase already started: building the app, to the Ledger with its month total |
 | app start (cold) | Only with `-ColdStart`: Android's `am start -W` **TotalTime**, from process start to the first frame, on a profile build of the real app started from stopped. The first frame is Keihi's start-up intro, which hands over to the Ledger within 1.5 s |
 | Ask Keihi answer | Tap Send, to the answer. A failed answer (Retry) is a failed try |
 
-`-ColdStart` leaves the profile build on the phone; install your release APK again afterwards.
+`-ColdStart` leaves the profile build on the phone; install your release APK again afterwards. `flutter drive` uninstalls the app when it ends, so `-ColdStart` installs the profile APK again and checks the result. On a Xiaomi (MIUI) phone, turn on Developer options > "Install via USB" and accept the prompt on the phone; if the install still fails, the reason is written in the row's notes column and no time is recorded.
 
 ## Decisions (the task said to pick the simplest option)
 

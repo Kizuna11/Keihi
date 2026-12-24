@@ -19,6 +19,7 @@ import 'package:keihi/screens/ledger/transactions_page.dart';
 import 'package:keihi/screens/ledger/year_summary_page.dart';
 import 'package:keihi/screens/profile/budgets_page.dart';
 import 'package:keihi/screens/profile/learned_stores_page.dart';
+import 'package:keihi/screens/scan/review_page.dart';
 import 'package:keihi/main.dart';
 import 'package:keihi/screens/testing/quick_feedback_page.dart';
 import 'package:keihi/screens/testing/testing_widgets.dart';
@@ -157,8 +158,23 @@ void main() {
       if (dup) notes.add('an earlier copy was saved, kept both');
       final saved = await waitForTxn((x) => x.store.toUpperCase().contains('ITEST MART') && x.note == 'ITEST edited');
       expect(saved.category, 'Entertainment');
-      await waitFor(t, textLike('ITEST MART'));
-      notes.add('in the ledger: ${saved.store}, RM ${saved.amount.toStringAsFixed(2)}');
+      // After a save from a scan the app is back on the Scan tab, so the Ledger is offstage (the second run timed
+      // out here). The Ledger lists the five newest receipts by date; the sample's date (20/12) is older than the
+      // other test receipts, so the row may only be in See all.
+      await openTab(t, 'Ledger');
+      final row = find.descendant(of: find.byType(TransactionTile), matching: textLike('ITEST MART'));
+      final onLedger = await waitForAny(t, [row], timeout: const Duration(seconds: 5)).then((_) => true).catchError((Object _) => false);
+      if (!onLedger) {
+        await tapOn(t, find.text('See all'));
+        await waitFor(t, find.descendant(of: find.byType(TransactionsPage), matching: find.byType(TransactionTile)));
+        await scrollTo(t, row, within: find.byType(TransactionsPage));
+      }
+      expect(row, findsWidgets);
+      notes.add('in the ${onLedger ? 'Ledger' : 'Ledger > See all'} list: ${saved.store}, RM ${saved.amount.toStringAsFixed(2)}');
+      if (!onLedger) {
+        Navigator.of(appContext(t)).pop();
+        await waitGone(t, find.byType(TransactionsPage));
+      }
     });
 
     functional('F08', 'Save the same receipt twice', (t, notes) async {
@@ -511,14 +527,51 @@ void main() {
 
     performance('P2', 'save a receipt', (t) async {
       await launch(t);
+      // Only the save itself: the clock starts at the tap on Save and stops at the first Repo.txns() event that
+      // holds the new receipt (Firestore's local cache, before the server sync), checked every 16 ms. The coin,
+      // the page pop and the Ledger row come after, untimed (the second run's 9.6 s average mostly was saveReview's
+      // up-to-8 s wait for a duplicate question that never came).
       var n = 0;
+      var store = '';
+      Completer<void>? saved;
+      StreamSubscription<List<Txn>>? sub;
       await timed('save a receipt', () async {
-        await saveReview(t);
-        await waitFor(t, textLike('ITEST PERF $n'));
+        await t.tap(find.text('Save').first, warnIfMissed: false);
+        final end = DateTime.now().add(const Duration(seconds: 20));
+        while (!saved!.isCompleted) {
+          if (DateTime.now().isAfter(end)) throw TestFailure('$store not in Repo.txns() 20 s after Save');
+          if (find.text('Possible duplicate').evaluate().isNotEmpty) throw TestFailure('asked Possible duplicate for $store');
+          await t.pump(const Duration(milliseconds: 16));
+        }
+      }, prepare: () async {
+        store = 'ITEST PERF ${++n}';
+        await openManualEntry(t, store: store, amount: '1.0$n');
+        FocusManager.instance.primaryFocus?.unfocus(); // the keyboard closes, as when the user taps Save
+        await t.ensureVisible(find.text('Save').first);
+        await settle(t, const Duration(milliseconds: 400));
+        final first = Completer<void>(), done = Completer<void>();
+        saved = done;
+        await sub?.cancel();
+        sub = Repo.txns().listen((list) {
+          if (!first.isCompleted) first.complete();
+          if (!done.isCompleted && list.any((x) => x.store == store)) done.complete();
+        });
+        await first.future.timeout(const Duration(seconds: 15)); // listening before the clock starts
+        if (done.isCompleted) throw TestFailure('$store was already saved');
+      }, after: () async {
+        await sub?.cancel();
+        sub = null;
+        await waitGone(t, find.byType(ReviewPage));
+        await settle(t);
+        await waitFor(t, textLike(store)); // the row shows in the Ledger (checked, not timed)
+      }, recover: () async {
+        await sub?.cancel();
+        sub = null;
+        await restart(t)();
       },
-          prepare: () => openManualEntry(t, store: 'ITEST PERF ${++n}', amount: '1.0$n'),
-          recover: restart(t),
-          note: 'tap Save on a filled Add expense form to the receipt shown in the Ledger');
+          note: 'tap Save on a filled Add expense form to the new receipt in Firestore\'s local cache '
+              '(first Repo.txns() event holding it, polled every 16 ms); excludes the coin, page-pop and Ledger '
+              'animations; the Ledger row is then checked untimed');
     });
 
     performance('P3', 'open the ledger', (t) async {

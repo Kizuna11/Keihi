@@ -69,7 +69,10 @@ class Stagger extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clock = context.dependOnInheritedWidgetOfExactType<_StaggerClock>()?.clock;
-    if (clock == null || index >= StaggerScope.maxItems || clock.isCompleted) return child;
+    // The same widgets before and after the animation (at the end they show the child as it is): returning the bare
+    // child once it had ended rebuilt the child from scratch on the next setState, which dropped its state, e.g. a
+    // text field's keyboard connection on the login screen's first tap.
+    if (clock == null || index >= StaggerScope.maxItems) return child;
     final total = StaggerScope.total.inMilliseconds;
     final start = StaggerScope.step.inMilliseconds * index / total;
     final end = start + StaggerScope.item.inMilliseconds / total;

@@ -138,16 +138,42 @@ if (-not $SkipIntegration) {
             # by Android. TotalTime is from the process start to the first frame (Keihi's start-up intro, which
             # leaves for the Ledger within 1.5 s).
             Write-Title 'app start (cold): process start to first frame'
+            # `flutter drive` uninstalls the app when it ends, so the profile APK has to go on again. Its output is
+            # checked (it used to be hidden, and a refused install left every run below with no TotalTime): MIUI
+            # phones refuse an install over USB until "Install via USB" is on and the prompt on the phone is accepted.
+            $why = @()
             flutter build apk --profile
             $apk = Join-Path $root 'build\app\outputs\flutter-apk\app-profile.apk'
-            & $adb -s $Device install -r $apk | Out-Null
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $apk)) { $why += 'flutter build apk --profile failed' }
+            $installed = $false
+            for ($try = 1; $try -le 2 -and $why.Count -eq 0 -and -not $installed; $try++) {
+                $inst = (& $adb -s $Device install -r $apk 2>&1 | Out-String).Trim()
+                $installed = $inst -match 'Success'
+                if (-not $installed) {
+                    $line = ($inst -split "`r?`n" | Where-Object { $_ -match 'Failure|INSTALL_|error' } | Select-Object -First 1)
+                    if (-not $line) { $line = ($inst -split "`r?`n" | Select-Object -Last 1) }
+                    Write-Host "adb install failed: $line" -ForegroundColor Red
+                    if ($try -eq 1) {
+                        Write-Host 'On the phone: allow "Install via USB" (Developer options) and accept the install prompt. Retrying in 15 s.' -ForegroundColor Yellow
+                        Start-Sleep -Seconds 15
+                    } else { $why += "adb install failed: $line" }
+                }
+            }
+            if ($installed -and -not ((& $adb -s $Device shell pm path $package | Out-String) -match 'package:')) {
+                $installed = $false; $why += "adb install said Success but pm path finds no $package"
+            }
             $times = @()
-            for ($i = 1; $i -le 3; $i++) {
+            for ($i = 1; $i -le 3 -and $installed; $i++) {
                 & $adb -s $Device shell am force-stop $package | Out-Null
                 Start-Sleep -Seconds 3
-                $out = & $adb -s $Device shell am start -W -n "$package/.MainActivity"
+                $out = & $adb -s $Device shell am start -W -n "$package/.MainActivity" 2>&1
                 $hit = $out | Select-String 'TotalTime:\s*(\d+)' | Select-Object -First 1
                 if ($hit) { $times += [double]$hit.Matches[0].Groups[1].Value / 1000 }
+                else {
+                    $bad = ($out | Where-Object { "$_" -match 'Error|Status|Warning' } | Select-Object -First 1)
+                    if (-not $bad) { $bad = 'no TotalTime in its output' }
+                    $why += "run ${i}: am start: $("$bad".Trim())"
+                }
                 Start-Sleep -Seconds 4
             }
             $cells = @('', '', '')
@@ -156,14 +182,15 @@ if (-not $SkipIntegration) {
             if ($times.Count -eq 3) { $avg = '{0:N2}' -f (($times | Measure-Object -Average).Average) }
             $row = [pscustomobject]@{
                 action = 'app start (cold)'; run1 = $cells[0]; run2 = $cells[1]; run3 = $cells[2]; average = $avg
-                notes  = "process start to first frame (adb am start -W TotalTime, profile build of the app, $($times.Count) of 3 runs)"
+                notes  = "process start to first frame (adb am start -W TotalTime, profile build of the app, $($times.Count) of 3 runs)" +
+                    $(if ($why.Count) { '; ' + ($why -join '; ') } else { '' })
             }
             $perf = @()
             if (Test-Path $performanceCsv) { $perf = @(Import-Csv $performanceCsv | Where-Object { $_.action -ne 'app start (cold)' }) }
             @($perf + $row) | Export-Csv $performanceCsv -NoTypeInformation -Encoding UTF8
             Write-Host ('app start (cold): ' + ($cells -join ', ') + "  average $avg")
             Write-Host 'The profile build of the app is now on the phone; install your release APK again when done.' -ForegroundColor Yellow
-            Add-Step 'app start (cold)' ($times.Count -eq 3) "$($times.Count) of 3 runs"
+            Add-Step 'app start (cold)' ($times.Count -eq 3) ("$($times.Count) of 3 runs" + $(if ($why.Count) { ': ' + $why[0] } else { '' }))
         }
     }
 }
