@@ -1,4 +1,5 @@
 // UC07: checks that a receipt's numbers add up (items, subtotal, charges, total) and shows warnings. Plain Dart.
+import '../models/currency.dart';
 import '../models/parsed_receipt.dart';
 import 'receipt_fallback.dart';
 
@@ -59,8 +60,11 @@ double? ocrServiceCharge(String ocr) =>
 /// [ocrText] is the receipt text, used for the subtotal, tax and service charge rows (the AI schema has no
 /// subtotal or tax) and to check the total is printed. [aiTotal] is the total the AI first read; when it
 /// differs from the total row in [ocrText], the warning carries both so the user can pick one.
-List<ReceiptWarning> validateReceipt(ParsedReceipt p, {String ocrText = '', double? aiTotal}) {
+List<ReceiptWarning> validateReceipt(ParsedReceipt p,
+    {String ocrText = '', double? aiTotal, String currency = kHomeCurrency}) {
   final warnings = <ReceiptWarning>[];
+  // The numbers are all in the receipt's own currency, so the messages name it ("JPY 610", not RM).
+  String amt(double v) => isForeign(currency) ? formatOriginal(currency, v) : _rm(v);
   final total = p.total;
   final subtotal = ocrSubtotal(ocrText);
   final serviceCharge = p.serviceCharge ?? ocrServiceCharge(ocrText);
@@ -82,12 +86,12 @@ List<ReceiptWarning> validateReceipt(ParsedReceipt p, {String ocrText = '', doub
     warnings.add(const ReceiptWarning(WarningKind.totalMissing, WarningSeverity.error, 'No total was found.'));
   } else if (total <= 0) {
     warnings.add(ReceiptWarning(
-        WarningKind.totalNotPositive, WarningSeverity.error, 'The total is ${_rm(total)}. It should be more than zero.'));
+        WarningKind.totalNotPositive, WarningSeverity.error, 'The total is ${amt(total)}. It should be more than zero.'));
   }
 
   if (itemsSum != null && subtotal != null && !_same(itemsSum, subtotal) && !_same(itemsFull!, subtotal)) {
     warnings.add(ReceiptWarning(WarningKind.itemsVsSubtotal, WarningSeverity.warning,
-        'Items add up to ${_rm(itemsSum)} but the subtotal is ${_rm(subtotal)}.'));
+        'Items add up to ${amt(itemsSum)} but the subtotal is ${amt(subtotal)}.'));
   }
 
   if (total != null && total > 0) {
@@ -96,14 +100,14 @@ List<ReceiptWarning> validateReceipt(ParsedReceipt p, {String ocrText = '', doub
       final expected = base + (serviceCharge ?? 0) + (tax ?? 0) - (discount ?? 0);
       if (!_same(expected, total, allowance: kRoundingAllowance)) {
         final parts = [
-          '${subtotal != null ? 'Subtotal' : 'Items'} ${_rm(base)}',
-          if (serviceCharge != null) '+ service charge ${_rm(serviceCharge)}',
-          if (tax != null) '+ tax ${_rm(tax)}',
-          if (discount != null) '- discount ${_rm(discount)}',
+          '${subtotal != null ? 'Subtotal' : 'Items'} ${amt(base)}',
+          if (serviceCharge != null) '+ service charge ${amt(serviceCharge)}',
+          if (tax != null) '+ tax ${amt(tax)}',
+          if (discount != null) '- discount ${amt(discount)}',
         ];
         final message = parts.length == 1
-            ? '${subtotal != null ? 'The subtotal is' : 'Items add up to'} ${_rm(base)} but the total is ${_rm(total)}.'
-            : '${parts.join(' ')} = ${_rm(expected)}, but the total is ${_rm(total)}.';
+            ? '${subtotal != null ? 'The subtotal is' : 'Items add up to'} ${amt(base)} but the total is ${amt(total)}.'
+            : '${parts.join(' ')} = ${amt(expected)}, but the total is ${amt(total)}.';
         warnings.add(ReceiptWarning(WarningKind.sumVsTotal, WarningSeverity.warning, message));
       }
     }
@@ -112,13 +116,13 @@ List<ReceiptWarning> validateReceipt(ParsedReceipt p, {String ocrText = '', doub
     final readByAi = aiTotal ?? (p.fromAi ? total : null);
     if (readByAi != null && ocrTotal != null && !_same(readByAi, ocrTotal)) {
       warnings.add(ReceiptWarning(WarningKind.ocrDisagrees, WarningSeverity.warning,
-          'The AI read ${_rm(readByAi)} but the receipt\'s total row says ${_rm(ocrTotal)}.',
+          'The AI read ${amt(readByAi)} but the receipt\'s total row says ${amt(ocrTotal)}.',
           aiTotal: readByAi, ocrTotal: ocrTotal));
     } else {
       final printed = amountsIn(ocrText);
       if (printed.isNotEmpty && !printed.any((a) => _same(a, total))) {
         warnings.add(ReceiptWarning(WarningKind.totalNotInText, WarningSeverity.warning,
-            '${_rm(total)} isn\'t printed anywhere on the receipt. Check it against the photo.'));
+            '${amt(total)} isn\'t printed anywhere on the receipt. Check it against the photo.'));
       }
     }
   }

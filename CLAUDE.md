@@ -33,6 +33,7 @@ Keihi: an Android app that scans printed Malaysian receipts, tracks spending and
 - Validation: `receipt_validator` checks items, charges and total add up; warnings shown.
 - Review: `review_page.dart`, total first, Checks area, user edits.
 - Save: `Repo.add`, then `Repo.remember` updates the learned store (not for manual entries).
+- Item prices are stored in the receipt's original currency; on foreign receipts display them converted with formatItemRm and show the original as secondary text. Never format them with formatMoney directly.
 
 ## Design rules
 - Palette: surface (off-white #FDFDFB / dark #1C1B1A), ink (charcoal #3F3D3B), accent (yellow #FDC93A, amber text in light mode). Tokens in `theme/keihi_theme.dart` (`KeihiColors`, `Space`, `Radii`, `Shadows`, `Motion`); see `docs/design.md`.

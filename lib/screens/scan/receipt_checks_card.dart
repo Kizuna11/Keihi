@@ -1,5 +1,6 @@
 // UC07: compact card on the review screen listing number warnings, with a one-tap pick when AI and OCR disagree.
 import 'package:flutter/material.dart';
+import '../../models/currency.dart';
 import '../../services/receipt_validator.dart';
 import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
@@ -9,7 +10,13 @@ class ReceiptChecksCard extends StatelessWidget {
   final List<ReceiptWarning> warnings;
   final double? currentTotal; // what the Total field says now, to highlight the picked value
   final ValueChanged<double> onPickTotal;
-  const ReceiptChecksCard({super.key, required this.warnings, required this.currentTotal, required this.onPickTotal});
+  final String currency; // the receipt's currency: the totals to pick from are in it
+  const ReceiptChecksCard(
+      {super.key,
+      required this.warnings,
+      required this.currentTotal,
+      required this.onPickTotal,
+      this.currency = kHomeCurrency});
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +44,7 @@ class ReceiptChecksCard extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(child: Text(w.message, style: TextStyle(color: fg, fontSize: 13))),
           ]),
-          if (w.kind == WarningKind.ocrDisagrees) _TotalPicker(warning: w, current: currentTotal, onPick: onPickTotal),
+          if (w.kind == WarningKind.ocrDisagrees) _TotalPicker(warning: w, current: currentTotal, currency: currency, onPick: onPickTotal),
         ],
         const SizedBox(height: 6),
         Text('You can still save. Fix the total or items if they are wrong.',
@@ -52,7 +59,8 @@ class _TotalPicker extends StatelessWidget {
   final ReceiptWarning warning;
   final double? current;
   final ValueChanged<double> onPick;
-  const _TotalPicker({required this.warning, required this.current, required this.onPick});
+  final String currency;
+  const _TotalPicker({required this.warning, required this.current, required this.currency, required this.onPick});
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +70,7 @@ class _TotalPicker extends StatelessWidget {
       child: Wrap(spacing: 8, runSpacing: 4, children: [
         for (final (label, value) in options)
           ChoiceChip(
-            label: Text('$label: ${formatMoney(value)}'),
+            label: Text('$label: ${isForeign(currency) ? formatOriginal(currency, value) : formatMoney(value)}'),
             selected: current != null && (current! - value).abs() < 0.005,
             onSelected: (_) => onPick(value),
           ),

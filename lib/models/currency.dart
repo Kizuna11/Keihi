@@ -1,4 +1,6 @@
 // Receipts in other currencies: the codes Keihi offers and how the original amount and the rate are shown. `amount` always stays in RM.
+import '../utils/format.dart';
+
 const kHomeCurrency = 'MYR';
 
 /// Code -> name. Rates are fetched for the receipt date (services/fx_service.dart) or typed by the user.
@@ -47,6 +49,14 @@ String formatOriginal(String code, double amount) =>
 
 /// RM for [original] at [rate], to the sen.
 double toRinggit(double original, double rate) => double.parse((original * rate).toStringAsFixed(2));
+
+/// An item price (stored in the receipt's original [currency]) as RM: converted at [rate] for a foreign
+/// receipt, as it is for an RM one. With no rate the original is shown ("JPY 610"), never a wrong RM label.
+String formatItemRm(double original, String currency, double? rate) {
+  if (!isForeign(currency)) return formatMoney(original);
+  if (rate == null || rate <= 0) return formatOriginal(currency, original);
+  return formatMoney(toRinggit(original, rate));
+}
 
 /// "Original: USD 12.00, rate 4.45, RM 53.40"
 String currencyLine(String code, double original, double rate) =>

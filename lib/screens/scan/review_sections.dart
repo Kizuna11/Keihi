@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../models/constants.dart';
+import '../../models/currency.dart';
 import '../../models/txn.dart';
 import '../../theme/keihi_theme.dart';
 import '../../utils/format.dart';
@@ -255,10 +256,19 @@ class PaymentPicker extends StatelessWidget {
 }
 
 /// The receipt's line items with their total. Tap an item to edit it, or × to remove it.
+/// Item prices are in the receipt's [currency]; on a foreign receipt they show in RM at [fxRate], the original below.
 class ItemList extends StatelessWidget {
   final List<TxnItem> items;
   final ValueChanged<int> onEdit, onRemove;
-  const ItemList({super.key, required this.items, required this.onEdit, required this.onRemove});
+  final String currency;
+  final double? fxRate;
+  const ItemList(
+      {super.key,
+      required this.items,
+      required this.onEdit,
+      required this.onRemove,
+      this.currency = kHomeCurrency,
+      this.fxRate});
 
   @override
   Widget build(BuildContext context) {
@@ -266,23 +276,36 @@ class ItemList extends StatelessWidget {
     if (items.isEmpty) {
       return Text('No items. Tap Add to list what you bought.', style: TextStyle(color: cs.onSurfaceVariant));
     }
+    // The sum of the original prices, converted once (adding rounded RM lines could drift by a sen).
     final itemsTotal = items.fold<double>(0, (a, i) => a + i.price);
+    final style = money(Theme.of(context).textTheme.labelMedium)?.copyWith(color: cs.onSurfaceVariant);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var i = 0; i < items.length; i++) _ItemTile(items[i], onTap: () => onEdit(i), onRemove: () => onRemove(i)),
+      for (var i = 0; i < items.length; i++)
+        _ItemTile(items[i], currency: currency, fxRate: fxRate, onTap: () => onEdit(i), onRemove: () => onRemove(i)),
       const SizedBox(height: Space.xs),
-      Text('Items add up to ${formatMoney(itemsTotal)}',
-          style: money(Theme.of(context).textTheme.labelMedium)?.copyWith(color: cs.onSurfaceVariant),
+      Text.rich(
+          TextSpan(text: 'Items add up to ${formatItemRm(itemsTotal, currency, fxRate)}', children: [
+            if (_showOriginal(currency, fxRate))
+              TextSpan(text: ' (${formatOriginal(currency, itemsTotal)})', style: TextStyle(color: cs.onSurfaceVariant)),
+          ]),
+          style: style,
           textAlign: TextAlign.right),
     ]);
   }
 }
+
+/// The original amount is shown as secondary text when the RM one is converted from it.
+bool _showOriginal(String currency, double? rate) => isForeign(currency) && rate != null && rate > 0;
 
 /// The tax relief part of the review form: the total of the tagged items and how to change a tag.
 /// Shown when the receipt has items.
 class ReliefSummary extends StatelessWidget {
   final List<TxnItem> items;
   final bool reliefRemembered; // some relief tags came from the user's past receipts
-  const ReliefSummary({super.key, required this.items, required this.reliefRemembered});
+  final String currency; // the items' currency; shown in RM at [fxRate] when foreign
+  final double? fxRate;
+  const ReliefSummary(
+      {super.key, required this.items, required this.reliefRemembered, this.currency = kHomeCurrency, this.fxRate});
 
   @override
   Widget build(BuildContext context) {
@@ -291,7 +314,14 @@ class ReliefSummary extends StatelessWidget {
     final reliefTotal = items.where((i) => i.relief.isNotEmpty).fold<double>(0, (a, i) => a + i.price);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (reliefTotal > 0)
-        Text('Tax relief items: ${formatMoney(reliefTotal)}', style: money(tt.titleSmall)?.copyWith(color: cs.primary)),
+        Text.rich(
+            TextSpan(text: 'Tax relief items: ${formatItemRm(reliefTotal, currency, fxRate)}', children: [
+              if (_showOriginal(currency, fxRate))
+                TextSpan(
+                    text: ' (${formatOriginal(currency, reliefTotal)})',
+                    style: money(tt.labelMedium)?.copyWith(color: cs.onSurfaceVariant)),
+            ]),
+            style: money(tt.titleSmall)?.copyWith(color: cs.primary)),
       if (reliefRemembered)
         Text('Some tax relief tags are from your past receipts at this store.',
             style: tt.bodyMedium?.copyWith(color: cs.primary)),
@@ -303,7 +333,10 @@ class ReliefSummary extends StatelessWidget {
 class _ItemTile extends StatelessWidget {
   final TxnItem item;
   final VoidCallback onTap, onRemove;
-  const _ItemTile(this.item, {required this.onTap, required this.onRemove});
+  final String currency;
+  final double? fxRate;
+  const _ItemTile(this.item,
+      {required this.onTap, required this.onRemove, this.currency = kHomeCurrency, this.fxRate});
 
   @override
   Widget build(BuildContext context) {
@@ -318,21 +351,31 @@ class _ItemTile extends StatelessWidget {
           ? null
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (item.discount > 0)
-                Text('Discount -${formatMoney(item.discount)}',
+                Text('Discount -${formatItemRm(item.discount, currency, fxRate)}',
                     style: money(Theme.of(context).textTheme.labelMedium)?.copyWith(color: cs.tertiary)),
               if (item.relief.isNotEmpty) _reliefRow(cs),
             ]),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+        // A list tile's trailing part is at most 48 dp tall; three lines (a discounted foreign item) shrink to fit.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
           if (item.discount > 0)
-            AmountText(item.fullPrice,
-                weight: FontWeight.w500, // the crossed-out price stays light
-                style: Theme.of(context)
-                    .textTheme
-                    .labelMedium
-                    ?.copyWith(color: cs.onSurfaceVariant, decoration: TextDecoration.lineThrough)),
-          AmountText(item.price, style: Theme.of(context).textTheme.bodyMedium),
-        ]),
+            Text(formatItemRm(item.fullPrice, currency, fxRate),
+                style: AmountText.styleOf(
+                    Theme.of(context)
+                        .textTheme
+                        .labelMedium
+                        ?.copyWith(color: cs.onSurfaceVariant, decoration: TextDecoration.lineThrough),
+                    weight: FontWeight.w500)), // the crossed-out price stays light
+          Text(formatItemRm(item.price, currency, fxRate),
+              style: AmountText.styleOf(Theme.of(context).textTheme.bodyMedium)),
+          // The price as on the receipt, under its RM value.
+          if (_showOriginal(currency, fxRate))
+            Text(formatOriginal(currency, item.price),
+                style: money(Theme.of(context).textTheme.labelSmall)?.copyWith(color: cs.onSurfaceVariant)),
+          ]),
+        ),
         IconButton(icon: const Icon(Icons.close, size: 18), tooltip: 'Remove', onPressed: onRemove),
       ]),
     );
@@ -372,7 +415,7 @@ class _SourceLabel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 1),
       decoration: BoxDecoration(
-        border: Border.all(color: cs.outline),
+        border: Border.all(color: cs.onSurfaceVariant),
         borderRadius: Radii.small,
       ),
       child: Text(text, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant)),

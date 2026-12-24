@@ -240,6 +240,7 @@ class _ReviewPageState extends State<ReviewPage> {
       fromAi: parsed?.fromAi ?? false,
     );
     return validateReceipt(current,
+        currency: _foreign ? _currency : kHomeCurrency,
         ocrText: existing?.rawText ?? widget.rawText, aiTotal: parsed != null && parsed.fromAi ? parsed.total : null);
   }
 
@@ -402,7 +403,8 @@ class _ReviewPageState extends State<ReviewPage> {
 
   /// Add ([index] null) or edit one line item.
   Future<void> _editItem([int? index]) async {
-    final item = await showItemDialog(context, index == null ? null : _items[index]);
+    final item = await showItemDialog(context, index == null ? null : _items[index],
+        currency: _foreign ? _currency : kHomeCurrency, rate: _foreign ? _fx.rateValue : null);
     if (item == null) return;
     setState(() => index == null ? _items.add(item) : _items[index] = item);
   }
@@ -436,6 +438,7 @@ class _ReviewPageState extends State<ReviewPage> {
         ReceiptChecksCard(
           warnings: warnings,
           currentTotal: double.tryParse((_foreign ? _original : _amount).text.trim()),
+          currency: _foreign ? _currency : kHomeCurrency,
           onPickTotal: (v) => setState(() {
             if (_foreign) {
               _original.text = formatAmountInput(v);
@@ -531,13 +534,24 @@ class _ReviewPageState extends State<ReviewPage> {
           trailing: TextButton.icon(
               onPressed: () => _editItem(), icon: const Icon(Icons.add, size: 18), label: const Text('Add')),
           children: [
-            ItemList(items: _items, onEdit: _editItem, onRemove: (i) => setState(() => _items.removeAt(i))),
+            ItemList(
+                items: _items,
+                currency: _foreign ? _currency : kHomeCurrency,
+                fxRate: _foreign ? _fx.rateValue : null,
+                onEdit: _editItem,
+                onRemove: (i) => setState(() => _items.removeAt(i))),
           ],
         ),
         if (_items.isNotEmpty)
           ReviewGroup(
               title: 'Tax relief',
-              children: [ReliefSummary(items: _items, reliefRemembered: _remembered('relief'))]),
+              children: [
+                ReliefSummary(
+                    items: _items,
+                    currency: _foreign ? _currency : kHomeCurrency,
+                    fxRate: _foreign ? _fx.rateValue : null,
+                    reliefRemembered: _remembered('relief'))
+              ]),
         ReviewGroup(title: 'Warranty or return until', children: [
           WarrantyPicker(
             purchased: _date,

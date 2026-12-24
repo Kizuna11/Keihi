@@ -1,5 +1,6 @@
 // Sheet to add or edit one receipt line item, including its tax relief tag (part of UC07).
 import 'package:flutter/material.dart';
+import '../../models/currency.dart';
 import '../../models/relief.dart';
 import '../../models/txn.dart';
 import '../../utils/format.dart';
@@ -8,7 +9,9 @@ import '../../widgets/category_style.dart';
 import '../../widgets/sheet.dart';
 
 /// Shows the add ([old] null) or edit item sheet. Returns the new item, or null if cancelled.
-Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
+/// On a receipt in another [currency] the price is typed in that currency (as stored), with the RM at [rate] below.
+Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old, {String currency = kHomeCurrency, double? rate}) {
+  final foreign = isForeign(currency);
   final name = TextEditingController(text: old?.name ?? '');
   final qty = TextEditingController(text: old == null ? '1' : formatQuantity(old.qty));
   final price = TextEditingController(text: formatAmountInput(old?.price));
@@ -30,16 +33,26 @@ Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
           const SizedBox(width: Space.m),
           Expanded(
               flex: 2,
-              child: TextField(
-                  controller: price,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Paid (after discount)', prefixText: 'RM '))),
+              child: !foreign
+                  ? TextField(
+                      controller: price,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(labelText: 'Paid (after discount)', prefixText: 'RM '))
+                  : ListenableBuilder(
+                      listenable: price,
+                      builder: (_, _) => TextField(
+                          controller: price,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: InputDecoration(
+                              labelText: 'Price ($currency)',
+                              helperText: aboutRm(price.text, currency, rate))))),
         ]),
         const SizedBox(height: Space.m),
         TextField(
             controller: discount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Discount on this item', prefixText: 'RM ', hintText: '0.00')),
+            decoration: InputDecoration(
+                labelText: 'Discount on this item', prefixText: foreign ? '$currency ' : 'RM ', hintText: '0.00')),
         const SizedBox(height: Space.m),
         DropdownButtonFormField<String>(
           initialValue: relief,
@@ -82,6 +95,13 @@ Future<TxnItem?> showItemDialog(BuildContext context, TxnItem? old) {
       ],
     ),
   );
+}
+
+/// "about RM 15.74": the typed original [text] at [rate]; null for an RM receipt, no rate or no number yet.
+String? aboutRm(String text, String currency, double? rate) {
+  final v = double.tryParse(text.trim());
+  if (!isForeign(currency) || rate == null || rate <= 0 || v == null) return null;
+  return 'about ${formatItemRm(v, currency, rate)}';
 }
 
 /// The loaded reliefs, plus the item's current one if the loaded list no longer has it (the dropdown needs
