@@ -256,7 +256,7 @@ void main() {
     }
   });
 
-  testWidgets('the budget ring and the Budget line open budgets; the rest of the card opens the transactions', (t) async {
+  testWidgets('the budget ring and the budget line open budgets; the rest of the card opens the transactions', (t) async {
     var budgets = 0, transactions = 0;
     for (final scale in [1.0, 2.0]) {
       await t.pumpWidget(MaterialApp(
@@ -280,7 +280,7 @@ void main() {
       expect(t.takeException(), isNull);
     }
     await t.tap(find.bySemanticsLabel(RegExp('^Budget used')));
-    await t.tap(find.text('Budget RM 100.00'));
+    await t.tap(find.bySemanticsLabel('RM 60.00 left of RM 100.00 budget'));
     await t.tap(find.text('Total spent this month'));
     expect((budgets, transactions), (2, 1));
   });

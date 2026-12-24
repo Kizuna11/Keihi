@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../models/budget_status.dart';
 import '../models/month_stats.dart';
 import '../models/month_trend.dart';
+import '../theme/contrast.dart';
 import '../theme/keihi_theme.dart';
 import '../utils/format.dart';
+import 'amount_text.dart';
 import 'coin_pop.dart';
 import 'count_up.dart';
 import 'trend_chip.dart';
@@ -14,7 +16,7 @@ class BudgetCard extends StatelessWidget {
   final double budget;
   final VoidCallback onSetBudget, onTap;
 
-  /// The ring and the "Budget RM ..." line open the budgets screen (the rest of the card opens the transactions).
+  /// The ring and the budget line open the budgets screen (the rest of the card opens the transactions).
   final VoidCallback? onBudget;
 
   /// Against the same days of last month; null hides the chip (nothing last month).
@@ -27,7 +29,6 @@ class BudgetCard extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final brand = context.brand;
     final spent = st.total;
-    final over = budget > 0 && spent > budget;
     final onHero = brand.onHero;
     final muted = brand.onHeroMuted; // 4.5:1 on the whole gradient, in every accent
     return InkWell(
@@ -62,6 +63,8 @@ class BudgetCard extends StatelessWidget {
                   Text(plural(st.count, 'receipt'), style: tt.bodyMedium?.copyWith(color: muted)),
                   if (trend case final tr?) TrendChip(tr),
                 ]),
+                // One line in the same column as the total: left (or over) / budget, or "Set a budget".
+                BudgetLine(spent: spent, budget: budget, onTap: budget > 0 ? onBudget : onSetBudget),
               ]),
             ),
             if (budget > 0) ...[
@@ -76,35 +79,69 @@ class BudgetCard extends StatelessWidget {
               ),
             ],
           ]),
-          const SizedBox(height: Space.m),
-          if (budget > 0) ...[
-            Wrap(spacing: Space.m, runSpacing: Space.xs, alignment: WrapAlignment.spaceBetween, children: [
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                if (over) ...[Icon(Icons.warning_amber_rounded, size: 18, color: onHero), const SizedBox(width: Space.xs)],
-                Flexible(
-                  child: Text(over ? '${formatMoney(spent - budget)} over budget' : '${formatMoney(budget - spent)} left',
-                      style: money(tt.bodyMedium)?.copyWith(color: onHero, fontWeight: FontWeight.w700)),
-                ),
-              ]),
-              _OpensBudgets(
-                onTap: onBudget,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Flexible(child: Text('Budget ${formatMoney(budget)}', style: money(tt.bodyMedium)?.copyWith(color: muted))),
-                    if (onBudget != null) Icon(Icons.chevron_right, size: 18, color: muted),
-                  ]),
-                ),
-              ),
-            ]),
-          ] else
-            OutlinedButton.icon(
-              onPressed: onSetBudget,
-              style: OutlinedButton.styleFrom(foregroundColor: onHero, side: BorderSide(color: onHero)),
-              icon: const Icon(Icons.savings_outlined),
-              label: const Text('Set a monthly budget'),
-            ),
         ]),
+      ),
+    );
+  }
+}
+
+/// "RM 109.04 / RM 500.00 >": what is left (ink, medium weight) and the budget (secondary ink), tabular figures.
+/// Over budget: "RM 28.91 over / RM 500.00" with the over part in the danger colour. No budget: "Set a budget >".
+/// At least 48 dp tall; the whole line is one button.
+class BudgetLine extends StatelessWidget {
+  final double spent, budget;
+  final VoidCallback? onTap;
+  const BudgetLine({super.key, required this.spent, required this.budget, this.onTap});
+
+  /// What a screen reader says.
+  static String semanticsOf(double spent, double budget) {
+    if (budget <= 0) return 'Set a budget';
+    if (spent > budget) return '${formatMoney(spent - budget)} over the ${formatMoney(budget)} budget';
+    return '${formatMoney(budget - spent)} left of ${formatMoney(budget)} budget';
+  }
+
+  /// The danger colour for the over amount, where it is readable (4.5:1) on the whole gradient; else the hero ink
+  /// (the warning icon, drawn in the danger colour, then carries the colour).
+  static Color overTextColor(BuildContext context) {
+    final brand = context.brand;
+    final danger = BudgetStatus.over.color(context, normal: brand.onHero);
+    return minContrast(danger, brand.hero) >= kTextContrast ? danger : brand.onHero;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final brand = context.brand;
+    final base = AmountText.styleOf(tt.bodyLarge, weight: FontWeight.w500);
+    final over = budget > 0 && spent > budget;
+    final Widget text = budget <= 0
+        ? Text('Set a budget', style: tt.bodyLarge?.copyWith(color: brand.onHero, fontWeight: FontWeight.w500))
+        : Text.rich(TextSpan(children: [
+            TextSpan(
+              text: over ? '${formatMoney(spent - budget)} over' : formatMoney(budget - spent),
+              style: base.copyWith(color: over ? overTextColor(context) : brand.onHero),
+            ),
+            TextSpan(text: ' / ${formatMoney(budget)}', style: base.copyWith(color: brand.onHeroMuted)),
+          ]));
+    return Semantics(
+      container: true, // read on its own, not merged into the card
+      button: onTap != null,
+      label: semanticsOf(spent, budget),
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: Radii.small,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (over) ...[
+              Icon(Icons.warning_amber_rounded, size: 18, color: BudgetStatus.over.color(context, normal: brand.onHero)),
+              const SizedBox(width: Space.xs),
+            ],
+            Flexible(child: text),
+            if (onTap != null) Icon(Icons.chevron_right, size: 18, color: brand.onHeroMuted),
+          ]),
+        ),
       ),
     );
   }

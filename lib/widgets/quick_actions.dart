@@ -1,23 +1,33 @@
-// Rows of quick-action tiles, and the Ledger's four: Currency (the converter), Add expense, Tax relief and Ask Keihi.
+// Rows of quick-action tiles, and the Ledger's four: Currency (the converter), Add expense, Tax relief and Feedback (Export
+// when user testing is off).
 import 'package:flutter/material.dart';
+import '../config/feature_flags.dart';
 import '../theme/keihi_theme.dart';
 import 'motion.dart';
 
-/// Where the Ledger's quick tiles go. Four different places, and not the Scan tab, which is in the navigation.
+/// Where the Ledger's quick tiles (and the Ask Keihi bar) go. Not the Scan tab, which is in the navigation.
 enum LedgerDestination {
-  currency, // the currency converter (the budget is opened from the ring and Budget line on the header)
+  currency, // the currency converter (the budget is opened from the ring and the budget line on the header)
   addExpense, // the Add expense sheet
   taxRelief, // the Tax relief page
-  askKeihi, // the Ask Keihi chat, the same page as the Ask Keihi bar (Export PDF is in Tax relief > Year summary and Settings)
+  feedback, // Share feedback (user testing)
+  export, // the tax relief Year summary with Export PDF: the fourth tile when user testing is off
+  askKeihi, // the Ask Keihi chat: the bar on top of the sheet only, never a tile (it would repeat the bar)
 }
 
-/// The Ledger's quick tiles, in order: icon, label and where each goes.
-const ledgerQuickActions = [
-  (LedgerDestination.currency, Icons.currency_exchange_rounded, 'Currency'),
-  (LedgerDestination.addExpense, Icons.add, 'Add expense'),
-  (LedgerDestination.taxRelief, Icons.account_balance_rounded, 'Tax relief'),
-  (LedgerDestination.askKeihi, Icons.auto_awesome_rounded, 'Ask Keihi'),
-];
+/// The Ledger's four quick tiles, in order: icon, label and where each goes. The fourth is Feedback, or Export when
+/// [userTesting] is off, so the row always has four.
+List<(LedgerDestination, IconData, String)> ledgerQuickActionsFor({bool userTesting = kUserTestingEnabled}) => [
+      (LedgerDestination.currency, Icons.currency_exchange_rounded, 'Currency'),
+      (LedgerDestination.addExpense, Icons.add, 'Add expense'),
+      (LedgerDestination.taxRelief, Icons.account_balance_rounded, 'Tax relief'),
+      userTesting
+          ? (LedgerDestination.feedback, Icons.rate_review_rounded, 'Feedback')
+          : (LedgerDestination.export, Icons.ios_share_outlined, 'Export'),
+    ];
+
+/// The tiles in this build.
+final ledgerQuickActions = ledgerQuickActionsFor();
 
 class QuickAction {
   final IconData icon;

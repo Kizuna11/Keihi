@@ -32,15 +32,15 @@ void main() {
       expect(find.text('RM 80.50'), findsOneWidget);
       expect(find.text('81%'), findsOneWidget); // budget ring
       expect(find.text('2 receipts'), findsOneWidget);
-      expect(find.text('RM 19.50 left'), findsOneWidget);
-      expect(find.text('Budget RM 100.00'), findsOneWidget);
+      expect(find.text('RM 19.50 / RM 100.00', findRichText: true), findsOneWidget);
+      expect(find.bySemanticsLabel('RM 19.50 left of RM 100.00 budget'), findsOneWidget);
     });
   }
 
   testWidgets('over budget', (t) async {
     await t.pumpWidget(_wrap(50, Brightness.light));
     await t.pumpAndSettle();
-    expect(find.text('RM 30.50 over budget'), findsOneWidget);
+    expect(find.text('RM 30.50 over / RM 50.00', findRichText: true), findsOneWidget);
     expect(find.text('161%'), findsOneWidget);
   });
 
@@ -52,7 +52,7 @@ void main() {
         data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(2)),
         child: _wrap(100, Brightness.light)));
     expect(t.takeException(), isNull);
-    expect(find.text('RM 19.50 left'), findsOneWidget);
+    expect(find.text('RM 19.50 / RM 100.00', findRichText: true), findsOneWidget);
   });
 
   testWidgets('stat tiles at the largest font size: no overflow, same numbers', (t) async {
@@ -71,7 +71,7 @@ void main() {
 
   testWidgets('no budget: offers to set one', (t) async {
     await t.pumpWidget(_wrap(0, Brightness.light));
-    expect(find.text('Set a monthly budget'), findsOneWidget);
+    expect(find.text('Set a budget'), findsOneWidget);
   });
 
   group('count-up', () {
@@ -141,7 +141,7 @@ void main() {
             data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(2)),
             child: Scaffold(
                 body: QuickActions([
-              for (final l in ['Currency', 'Add expense', 'Tax relief', 'Ask Keihi'])
+              for (final l in ['Currency', 'Add expense', 'Tax relief', 'Feedback'])
                 QuickAction(Icons.circle, l, () {}),
             ])))));
     expect(t.takeException(), isNull);
@@ -153,16 +153,17 @@ void main() {
     expect({for (final a in ledgerQuickActions) a.$3}, hasLength(4), reason: 'distinct labels');
     expect({for (final a in ledgerQuickActions) a.$2}, hasLength(4), reason: 'distinct icons');
     expect([for (final a in ledgerQuickActions) a.$3], isNot(contains('Scan')));
-    expect([for (final a in ledgerQuickActions) a.$1], LedgerDestination.values);
+    expect([for (final a in ledgerQuickActions) a.$1], isNot(contains(LedgerDestination.askKeihi)),
+        reason: 'the Ask Keihi bar is already on the sheet');
   });
 
   test('no tile repeats a control already on the Ledger ("See all" opens the transactions)', () {
-    expect([for (final a in ledgerQuickActions) a.$3], ['Currency', 'Add expense', 'Tax relief', 'Ask Keihi']);
+    expect([for (final a in ledgerQuickActions) a.$3], ['Currency', 'Add expense', 'Tax relief', 'Feedback']);
     expect([for (final a in ledgerQuickActions) a.$1], [
       LedgerDestination.currency,
       LedgerDestination.addExpense,
       LedgerDestination.taxRelief,
-      LedgerDestination.askKeihi,
+      LedgerDestination.feedback,
     ], reason: 'four different places; the budget opens from the ring and the Budget line');
     expect(LedgerDestination.values.map((d) => d.name), isNot(contains('transactions')));
   });
