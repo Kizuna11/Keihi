@@ -5,10 +5,18 @@ Firestore refuses those writes (the default is deny), so publish them before the
 been deployed.
 
 ## What the rules do
-- A signed-in user may only **create** a response. Every field is checked: only the allowed keys, `type` is `quick`,
+- A signed-in user may only **create** a response. The rules check: only the allowed keys, `type` is `quick`,
   `usability` or `heuristic`, the tester code is 1 to 8 capital letters or digits, `createdAt` is the server time,
-  text fields have length limits, ratings are in range (quick 1 to 5, statements 1 to 5, ease 1 to 5, stuck 0 to 2,
-  PSSUQ 0 to 7 with 0 = not applicable) and every issue's severity is 0 to 4 (at most 30 issues; the app stops at 30).
+  About you and the group are one of their values, text fields have length limits, the quick rating is 1 to 5, the
+  statements are 1 to 5 (8 PSM1, 10 SUS), PSSUQ is 16 answers of 0 to 7 (0 = not applicable), at most 5 tasks, each
+  with only the task keys, a task number of 1 to 5 and a known outcome, and at most 30 issues (the app stops at 30).
+- **Not checked by the rules:** each task's stuck, ease, time and comment, each issue's fields, and the stored scores
+  (`susScore`, `satisfactionPct` and the others). Firestore evaluates at most 1000 expressions per request and refuses
+  the write ("permission denied") past that. The first version checked all of these and needed more than 1000 for
+  every short test, so no short test was ever saved. The app now drops out-of-range task and issue values when it
+  reads a response (`TaskResult.fromMap`, `HeuristicIssue.fromMap`), and the results and the CSV recompute the scores
+  from the answers, so the stored scores are never read back. Measured on the Firestore emulator, the largest
+  possible response uses about three quarters of the budget; a usual short test (PSSUQ off) about a third.
 - Nobody can **update** or **delete** a response from the app.
 - Only your account can **read** them (the researcher results screen).
 - The rules for `users/{uid}` and `reliefs/{year}` are unchanged.
@@ -57,11 +65,14 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Firestore stops after 1000 expressions per request and then refuses the write as "permission denied".
+    // Checking every field of every task, every issue and every stored score went over that (the short test was
+    // refused every time), so the rules check what fits: the keys, the answers and each task's shape. The app
+    // clamps the rest when it reads a response (TaskResult.fromMap, HeuristicIssue.fromMap), and the stored scores
+    // are never read back (the results recompute them from the answers). Measured on the Firestore emulator: the
+    // largest possible response uses about three quarters of the budget.
     function optStr(d, k, max) {
       return !(k in d) || (d[k] is string && d[k].size() <= max);
-    }
-    function optNum(d, k, lo, hi) {
-      return !(k in d) || (d[k] is number && d[k] >= lo && d[k] <= hi);
     }
     function commonOk(d) {
       return d.type in ['quick', 'usability', 'heuristic']
@@ -83,38 +94,25 @@ service cloud.firestore {
           && optStr(d, 'comment', 300)
           && (!('source' in d) || d.source in ['settings', 'scanPrompt']);
     }
-    function taskOk(l, i) {
-      return l.size() <= i || (l[i] is map
-          && l[i].keys().hasOnly(['task', 'outcome', 'stuck', 'ease', 'timeMs', 'comment'])
-          && l[i].task is int && l[i].task >= 1 && l[i].task <= 5
-          && l[i].outcome in ['done', 'withHelp', 'failed', 'skipped']
-          && (!('stuck' in l[i]) || l[i].stuck in [0, 1, 2])
-          && (!('ease' in l[i]) || l[i].ease in [1, 2, 3, 4, 5])
-          && (!('timeMs' in l[i]) || (l[i].timeMs is int && l[i].timeMs >= 0))
-          && (!('comment' in l[i]) || (l[i].comment is string && l[i].comment.size() <= 200)));
-    }
     function usabilityOk(d) {
       return d.keys().hasOnly(common().concat(['tasks', 'psm1', 'sus', 'pssuq', 'liked', 'confusing', 'change',
               'susScore', 'satisfactionPct', 'satisfactionMean', 'pssuqOverall', 'sysUse', 'infoQual', 'interQual',
               'completionStrict', 'completionLenient', 'meanTaskTimeS']))
-          && d.tasks is list && d.tasks.size() <= 5 && taskOk(d.tasks, 0) && taskOk(d.tasks, 1) && taskOk(d.tasks, 2) && taskOk(d.tasks, 3) && taskOk(d.tasks, 4)
+          && d.tasks is list && d.tasks.size() <= 5
+          && (d.tasks.size() <= 0 || (d.tasks[0].keys().hasOnly(['task', 'outcome', 'stuck', 'ease', 'timeMs', 'comment'])
+              && d.tasks[0].task in [1, 2, 3, 4, 5] && d.tasks[0].outcome in ['done', 'withHelp', 'failed', 'skipped']))
+          && (d.tasks.size() <= 1 || (d.tasks[1].keys().hasOnly(['task', 'outcome', 'stuck', 'ease', 'timeMs', 'comment'])
+              && d.tasks[1].task in [1, 2, 3, 4, 5] && d.tasks[1].outcome in ['done', 'withHelp', 'failed', 'skipped']))
+          && (d.tasks.size() <= 2 || (d.tasks[2].keys().hasOnly(['task', 'outcome', 'stuck', 'ease', 'timeMs', 'comment'])
+              && d.tasks[2].task in [1, 2, 3, 4, 5] && d.tasks[2].outcome in ['done', 'withHelp', 'failed', 'skipped']))
+          && (d.tasks.size() <= 3 || (d.tasks[3].keys().hasOnly(['task', 'outcome', 'stuck', 'ease', 'timeMs', 'comment'])
+              && d.tasks[3].task in [1, 2, 3, 4, 5] && d.tasks[3].outcome in ['done', 'withHelp', 'failed', 'skipped']))
+          && (d.tasks.size() <= 4 || (d.tasks[4].keys().hasOnly(['task', 'outcome', 'stuck', 'ease', 'timeMs', 'comment'])
+              && d.tasks[4].task in [1, 2, 3, 4, 5] && d.tasks[4].outcome in ['done', 'withHelp', 'failed', 'skipped']))
           && d.psm1 is list && d.psm1.size() == 8 && d.psm1.hasOnly([1, 2, 3, 4, 5])
           && d.sus is list && d.sus.size() == 10 && d.sus.hasOnly([1, 2, 3, 4, 5])
           && (!('pssuq' in d) || (d.pssuq is list && d.pssuq.size() == 16 && d.pssuq.hasOnly([0, 1, 2, 3, 4, 5, 6, 7])))
-          && optStr(d, 'liked', 300) && optStr(d, 'confusing', 300) && optStr(d, 'change', 300)
-          && optNum(d, 'susScore', 0, 100) && optNum(d, 'satisfactionPct', 0, 100) && optNum(d, 'satisfactionMean', 1, 5)
-          && optNum(d, 'pssuqOverall', 1, 7) && optNum(d, 'sysUse', 1, 7) && optNum(d, 'infoQual', 1, 7)
-          && optNum(d, 'interQual', 1, 7) && optNum(d, 'completionStrict', 0, 100) && optNum(d, 'completionLenient', 0, 100)
-          && optNum(d, 'meanTaskTimeS', 0, 86400);
-    }
-    function issueOk(l, i) {
-      return l.size() <= i || (l[i] is map
-          && l[i].keys().hasOnly(['heuristic', 'screen', 'text', 'severity', 'recommendation'])
-          && l[i].heuristic in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-          && l[i].screen is string && l[i].screen.size() <= 20
-          && l[i].text is string && l[i].text.size() >= 1 && l[i].text.size() <= 300
-          && l[i].severity in [0, 1, 2, 3, 4]
-          && l[i].recommendation is string && l[i].recommendation.size() <= 300);
+          && optStr(d, 'liked', 300) && optStr(d, 'confusing', 300) && optStr(d, 'change', 300);
     }
     function heuristicOk(d) {
       return d.keys().hasOnly(common().concat(['product', 'date', 'focus', 'noIssue', 'issues', 'maxSeverity']))
@@ -122,37 +120,7 @@ service cloud.firestore {
           && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && optStr(d, 'focus', 300)
           && d.noIssue is list && d.noIssue.size() <= 10 && d.noIssue.hasOnly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-          && d.issues is list && d.issues.size() <= 30 &&
-          issueOk(d.issues, 0) &&
-          issueOk(d.issues, 1) &&
-          issueOk(d.issues, 2) &&
-          issueOk(d.issues, 3) &&
-          issueOk(d.issues, 4) &&
-          issueOk(d.issues, 5) &&
-          issueOk(d.issues, 6) &&
-          issueOk(d.issues, 7) &&
-          issueOk(d.issues, 8) &&
-          issueOk(d.issues, 9) &&
-          issueOk(d.issues, 10) &&
-          issueOk(d.issues, 11) &&
-          issueOk(d.issues, 12) &&
-          issueOk(d.issues, 13) &&
-          issueOk(d.issues, 14) &&
-          issueOk(d.issues, 15) &&
-          issueOk(d.issues, 16) &&
-          issueOk(d.issues, 17) &&
-          issueOk(d.issues, 18) &&
-          issueOk(d.issues, 19) &&
-          issueOk(d.issues, 20) &&
-          issueOk(d.issues, 21) &&
-          issueOk(d.issues, 22) &&
-          issueOk(d.issues, 23) &&
-          issueOk(d.issues, 24) &&
-          issueOk(d.issues, 25) &&
-          issueOk(d.issues, 26) &&
-          issueOk(d.issues, 27) &&
-          issueOk(d.issues, 28) &&
-          issueOk(d.issues, 29)
+          && d.issues is list && d.issues.size() <= 30
           && (!('maxSeverity' in d) || d.maxSeverity in [0, 1, 2, 3, 4]);
     }
     function validTesting(d) {

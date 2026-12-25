@@ -1,7 +1,7 @@
 // Gemini (through Firebase AI Logic) reads the receipt photo and OCR text into structured receipt data.
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:flutter/foundation.dart';
 import '../models/constants.dart';
 import '../models/currency.dart';
 import '../models/parsed_receipt.dart';
@@ -88,6 +88,10 @@ payment: how it was paid. Look for words like CASH, VISA, MASTERCARD, DEBIT, CRE
 "GrabPay", "Boost", "ShopeePay", "FPX". A card line with only a masked number (XXXX1234) is "Debit/Credit card".
 Use "Unknown" if the receipt does not say.
 receiptNo: the receipt, invoice, bill or order number exactly as printed (e.g. "INV-00012345", "#A123"). Null if none.
+warrantyUntil: the last day of a warranty, guarantee or return/exchange period, as YYYY-MM-DD, only when the receipt
+states it. Use a printed end date ("Valid until 24/12/2028") as it is. For a period ("WARRANTY 12 MONTHS", "return within
+14 days", "2 years warranty"), count it from the receipt date. If both a warranty and a return period are printed,
+use the longer one. Null if the receipt prints neither. Never guess from the kind of product.
 serviceCharge: the service charge amount in MYR (often "SC 10%"). Null if not shown.
 discount: the total discount or voucher amount in MYR as a positive number. Null if none.
 
@@ -150,10 +154,10 @@ TOTAL MYR 14.00" -> store "Pantai Selamat", total 14.00, payment "ShopeePay", it
         // isReceipt comes first so the model decides that before extracting anything.
         propertyOrdering: const [
           'isReceipt', 'notReceiptReason', 'store', 'date', 'totalLabel', 'total', 'category', 'payment', 'receiptNo',
-          'serviceCharge', 'discount', 'items', 'currency'
+          'warrantyUntil', 'serviceCharge', 'discount', 'items', 'currency'
         ],
         // Optional: older answers without it are read as MYR.
-        optionalProperties: const ['currency'],
+        optionalProperties: const ['currency', 'warrantyUntil'],
         properties: {
           'isReceipt': Schema.boolean(description: 'false if the image is not a receipt, bill or invoice'),
           'notReceiptReason': Schema.string(description: 'One short sentence; empty when isReceipt is true'),
@@ -165,6 +169,7 @@ TOTAL MYR 14.00" -> store "Pantai Selamat", total 14.00, payment "ShopeePay", it
           'category': Schema.string(description: "One of the user's categories, or a new 1-2 word category"),
           'payment': Schema.enumString(enumValues: [...kPayments, 'Unknown']),
           'receiptNo': Schema.string(nullable: true),
+          'warrantyUntil': Schema.string(description: 'YYYY-MM-DD, only if printed', nullable: true),
           'serviceCharge': Schema.number(nullable: true),
           'discount': Schema.number(nullable: true),
           'items': Schema.array(
@@ -287,6 +292,7 @@ TOTAL MYR 14.00" -> store "Pantai Selamat", total 14.00, payment "ShopeePay", it
       category: _cleanCategory((m['category'] ?? '').toString(), categories),
       payment: kPayments.contains(m['payment']) ? m['payment'] as String : '',
       receiptNo: (m['receiptNo'] ?? '').toString().trim(),
+      warrantyUntil: warrantyEnd(m['warrantyUntil'], DateTime.tryParse((m['date'] ?? '').toString())),
       serviceCharge: n('serviceCharge'),
       discount: n('discount'),
       items: [
@@ -298,6 +304,18 @@ TOTAL MYR 14.00" -> store "Pantai Selamat", total 14.00, payment "ShopeePay", it
       source: model,
       currency: currencyOf(m['currency']),
     );
+  }
+
+  /// The AI's warranty end date, kept only when it is a real date on or after the receipt date (today when the
+  /// receipt has none) and within 10 years of it.
+  @visibleForTesting
+  static DateTime? warrantyEnd(Object? raw, DateTime? receiptDate) {
+    final d = DateTime.tryParse((raw ?? '').toString());
+    if (d == null) return null;
+    final from = receiptDate ?? DateTime.now();
+    final start = DateTime(from.year, from.month, from.day);
+    if (d.isBefore(start) || d.isAfter(DateTime(start.year + 10, start.month, start.day))) return null;
+    return DateTime(d.year, d.month, d.day);
   }
 
   static bool _seen(double v, String ocr) => amountsIn(ocr).any((a) => (a - v).abs() < 0.005);

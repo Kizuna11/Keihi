@@ -30,6 +30,11 @@ import 'review_sections.dart';
 import '../../config/feature_flags.dart';
 import '../testing/scan_prompt.dart';
 
+/// The warranty date the review starts with: the saved one when editing, else the one the AI read from the receipt
+/// (null when the receipt prints none). The user can change or clear it.
+@visibleForTesting
+DateTime? initialWarranty(Txn? existing, ParsedReceipt? parsed) => existing?.warrantyUntil ?? parsed?.warrantyUntil;
+
 /// Used after a scan (from [parsed]), to add an expense by hand ([ReviewPage.manual]) and to edit a saved
 /// transaction ([ReviewPage.edit]).
 class ReviewPage extends StatefulWidget {
@@ -177,7 +182,7 @@ class _ReviewPageState extends State<ReviewPage> {
   late String _category = _existing?.category ?? _parsed?.category ?? widget.prefill?.category ?? 'Others';
   late String _payment = _existing?.payment ?? _parsed?.payment ?? widget.prefill?.payment ?? '';
   late bool _needsReview = _existing?.needsReview ?? false;
-  late DateTime? _warrantyUntil = _existing?.warrantyUntil; // optional; reminders 7 days before
+  late DateTime? _warrantyUntil = initialWarranty(_existing, _parsed); // optional; reminders 7 days before
   String _aiFeedback = ''; // UC06 (AI feedback): 'good', 'bad' or '' (not answered); new scans only
   late final List<TxnItem> _items = List.of(_existing?.items ?? _parsed?.items ?? const <TxnItem>[]);
 

@@ -11,7 +11,7 @@ import 'package:keihi/screens/ledger/ledger_page.dart';
 import 'package:keihi/screens/ledger/relief_page.dart';
 import 'package:keihi/screens/ledger/year_summary_page.dart';
 import 'package:keihi/screens/profile/settings_page.dart';
-import 'package:keihi/screens/testing/quick_feedback_page.dart';
+import 'package:keihi/screens/testing/tester_setup.dart';
 import 'package:keihi/theme/contrast.dart';
 import 'package:keihi/theme/keihi_theme.dart';
 import 'package:keihi/widgets/budget_card.dart';
@@ -37,14 +37,14 @@ void main() {
       theme: keihiTheme(KeihiColors.yellow, Brightness.light),
       home: Scaffold(body: QuickActions([for (final (_, icon, label) in ledgerQuickActions) QuickAction(icon, label, () {})])),
     ));
-    final labels = ['Currency', 'Add expense', 'Tax relief', 'Feedback'];
+    final labels = ['Currency', 'Add expense', 'Tax relief', 'Short test'];
     final xs = [for (final l in labels) t.getCenter(find.text(l)).dx];
     expect(xs, orderedEquals([...xs]..sort()), reason: 'left to right in this order');
     final widths = {for (final l in labels) t.getSize(find.ancestor(of: find.text(l), matching: find.byType(InkWell))).width};
     expect(widths, hasLength(1), reason: 'four tiles of equal width');
     expect(find.text('Ask Keihi'), findsNothing);
     expect(find.text('Export'), findsNothing);
-    expect(find.byIcon(Icons.rate_review_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.checklist_rounded), findsOneWidget);
     expect(find.byIcon(Icons.auto_awesome_rounded), findsNothing);
     expect(find.byIcon(Icons.auto_awesome_outlined), findsNothing);
     expect(find.byIcon(Icons.account_balance_rounded), findsOneWidget);
@@ -54,14 +54,14 @@ void main() {
     final off = ledgerQuickActionsFor(userTesting: false);
     expect([for (final a in off) a.$3], ['Currency', 'Add expense', 'Tax relief', 'Export']);
     expect(off.last.$2, Icons.ios_share_outlined);
-    expect([for (final a in ledgerQuickActionsFor(userTesting: true)) a.$3].last, 'Feedback');
+    expect([for (final a in ledgerQuickActionsFor(userTesting: true)) a.$3].last, 'Short test');
   });
 
-  test('each tile opens its page; Feedback is Share feedback; the bar still opens Ask Keihi', () {
+  test('each tile opens its page; Short test is the short test; the bar still opens Ask Keihi', () {
     expect(ledgerPageFor(LedgerDestination.currency, 2026), isA<ConverterPage>());
     expect(ledgerPageFor(LedgerDestination.addExpense, 2026), isNull, reason: 'Add expense is a sheet');
     expect((ledgerPageFor(LedgerDestination.taxRelief, 2026)! as ReliefPage).year, 2026);
-    expect(ledgerPageFor(LedgerDestination.feedback, 2026), isA<QuickFeedbackPage>());
+    expect(ledgerPageFor(LedgerDestination.shortTest, 2026), isA<ShortTestEntryPage>());
     expect((ledgerPageFor(LedgerDestination.export, 2026)! as YearSummaryPage).year, 2026);
     expect(ledgerPageFor(LedgerDestination.askKeihi, 2026), isA<AskKeihiPage>());
   });

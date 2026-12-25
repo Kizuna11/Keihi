@@ -134,6 +134,17 @@ void main() {
       }),
       const UtResponse({'type': 'quick', 'participantCode': 'P01', 'rating': 4, 'category': 'scanning'}),
     ];
+    test('two people on the same phone (one code, different answers) are two participants', () {
+      final shared = [
+        const UtResponse({'type': 'usability', 'participantCode': 'TAB23CDE', 'sus': [5, 1, 5, 1, 5, 1, 5, 1, 5, 1]}),
+        const UtResponse({'type': 'usability', 'participantCode': 'TAB23CDE', 'sus': [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]}),
+        const UtResponse({'type': 'quick', 'participantCode': 'TAB23CDE', 'rating': 5, 'category': 'other'}),
+      ];
+      final s = UsabilitySummary(shared);
+      expect(s.participants, 2, reason: 'each usability response is one person; quick feedback is not counted');
+      expect(s.meanSus, 75, reason: 'both answers count: (100 + 50) / 2');
+    });
+
     test('means, filters and tables', () {
       final all = UsabilitySummary(responses);
       expect(all.participants, 2);

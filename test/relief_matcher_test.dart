@@ -139,6 +139,14 @@ void main() {
     });
   });
 
+
+  group('laptop accessories are not relief, the laptop still is', () {
+    for (final item in const ['Laptop sleeve', 'Laptop bag', 'Backpack', 'LAPTOP SLEEVE 14IN', 'Laptop backpack 15.6"']) {
+      test('"$item" is not relief', () => expect(_key(item), isNull));
+    }
+    test('"Laptop 14in 16GB 512GB" is still Lifestyle', () => expect(_key('Laptop 14in 16GB 512GB'), 'Lifestyle'));
+  });
+
   test('the matched keyword is reported', () {
     expect(matchRelief('Yonex Badminton Racket', kReliefs), const ReliefMatch('Sports', 'racket'));
   });

@@ -1,6 +1,8 @@
 // The short test's one intro screen (it is the agreement, kept on the phone with the date) and the optional
 // About you card shown at the very end.
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../config/feature_flags.dart';
 import '../../models/user_testing_text.dart';
 import '../../services/user_testing.dart';
 import '../../theme/keihi_theme.dart';
@@ -10,9 +12,55 @@ import 'usability_test_page.dart';
 
 /// Opens the short test: the intro the first time (until "Next person"), then straight to the tasks.
 Future<void> openShortTest(BuildContext context) async {
+  // The short test is a Google Form when kShortTestFormUrl is set.
+  if (kShortTestFormUrl.isNotEmpty) {
+    final ok = await launchUrl(Uri.parse(kShortTestFormUrl), mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't open the form. Please try again.")));
+    }
+    return;
+  }
   final agreed = await UserTesting.instance.consentDate() != null;
   if (!context.mounted) return;
   await openPage(context, agreed ? const UsabilityTestPage() : const TestIntroPage());
+}
+
+/// The page the Ledger's "Short test" tile opens: the intro the first time, then straight to the tasks (the same
+/// choice [openShortTest] makes). With a Google Form set it opens the form instead and closes itself.
+class ShortTestEntryPage extends StatefulWidget {
+  const ShortTestEntryPage({super.key});
+
+  @override
+  State<ShortTestEntryPage> createState() => _ShortTestEntryPageState();
+}
+
+class _ShortTestEntryPageState extends State<ShortTestEntryPage> {
+  late final Future<DateTime?> _consent = UserTesting.instance.consentDate();
+
+  @override
+  void initState() {
+    super.initState();
+    if (kShortTestFormUrl.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await openShortTest(context);
+        if (mounted) Navigator.of(context).maybePop();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (kShortTestFormUrl.isNotEmpty) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    return FutureBuilder<DateTime?>(
+      future: _consent,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        return snap.data != null ? const UsabilityTestPage() : const TestIntroPage();
+      },
+    );
+  }
 }
 
 /// "5 small tasks, then a few questions..." and one Start button, which records the agreement.

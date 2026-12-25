@@ -33,14 +33,21 @@ class TaskResult {
         if (comment.isNotEmpty) 'comment': comment,
       };
 
+  /// A stored task, read back. The Firestore rules can only afford to check its keys, number and outcome, so a value
+  /// out of range is dropped here (stuck 0 to 2, ease 1 to 5, a time of 0 to 24 hours) and the comment is text of at
+  /// most 200 characters.
   static TaskResult? fromMap(Object? m) {
     if (m is! Map) return null;
     final task = m['task'];
     final outcome = TaskOutcome.values.where((o) => o.name == m['outcome']).firstOrNull;
-    if (task is! int || outcome == null) return null;
-    int? i(Object? v) => v is num ? v.toInt() : null;
+    if (task is! int || task < 1 || task > 5 || outcome == null) return null;
+    int? i(Object? v, int lo, int hi) => v is num && v >= lo && v <= hi ? v.toInt() : null;
+    final c = m['comment'];
     return TaskResult(task, outcome,
-        stuck: i(m['stuck']), ease: i(m['ease']), timeMs: i(m['timeMs']), comment: m['comment'] as String? ?? '');
+        stuck: i(m['stuck'], 0, 2),
+        ease: i(m['ease'], 1, 5),
+        timeMs: i(m['timeMs'], 0, 86400000),
+        comment: c is String ? (c.length > 200 ? c.substring(0, 200) : c) : '');
   }
 }
 
@@ -128,15 +135,21 @@ class HeuristicIssue {
   Map<String, dynamic> toMap() =>
       {'heuristic': heuristic, 'screen': screen, 'text': text, 'severity': severity, 'recommendation': recommendation};
 
+  /// A stored issue, read back. The Firestore rules can only afford to check the list's length, so an issue whose
+  /// heuristic is not 1 to 10, whose severity is not 0 to 4 or that has no text is dropped, and the texts are cut to
+  /// the app's limits (screen 20, text and recommendation 300 characters).
   static HeuristicIssue? fromMap(Object? m) {
     if (m is! Map) return null;
     final h = m['heuristic'], s = m['severity'];
-    if (h is! int || s is! int) return null;
-    return HeuristicIssue(h, m['screen'] as String? ?? '', m['text'] as String? ?? '', s, m['recommendation'] as String? ?? '');
+    if (h is! int || h < 1 || h > 10 || s is! int || s < 0 || s > 4) return null;
+    String t(Object? v, int max) => v is String ? (v.length > max ? v.substring(0, max) : v) : '';
+    final text = t(m['text'], 300);
+    if (text.isEmpty) return null;
+    return HeuristicIssue(h, t(m['screen'], 20), text, s, t(m['recommendation'], 300));
   }
 }
 
-/// At most this many issues in one expert review (the Firestore rules check each one).
+/// At most this many issues in one expert review (the Firestore rules allow no more).
 const kMaxIssues = 30;
 
 /// Per heuristic: how many issues, the mean and highest severity, and the issues worst first.
@@ -191,7 +204,8 @@ class UsabilitySummary {
   final List<UtResponse> responses;
   UsabilitySummary(Iterable<UtResponse> all) : responses = [for (final r in all) if (r.type == 'usability') r];
 
-  int get participants => {for (final r in responses) r.str('participantCode')}.length;
+  // One response per person (the thank-you page sends one each): people can share a phone, so the code is not unique.
+  int get participants => responses.length;
   double? get meanSus => _mean([for (final r in responses) ?r.sus]);
   PssuqScores get pssuq {
     double? m(double? Function(PssuqScores) f) => _mean([for (final r in responses) ?f(PssuqScores.of(r.ints('pssuq')))]);

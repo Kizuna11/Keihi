@@ -141,7 +141,7 @@ void main() {
             data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(2)),
             child: Scaffold(
                 body: QuickActions([
-              for (final l in ['Currency', 'Add expense', 'Tax relief', 'Feedback'])
+              for (final l in ['Currency', 'Add expense', 'Tax relief', 'Short test'])
                 QuickAction(Icons.circle, l, () {}),
             ])))));
     expect(t.takeException(), isNull);
@@ -158,12 +158,12 @@ void main() {
   });
 
   test('no tile repeats a control already on the Ledger ("See all" opens the transactions)', () {
-    expect([for (final a in ledgerQuickActions) a.$3], ['Currency', 'Add expense', 'Tax relief', 'Feedback']);
+    expect([for (final a in ledgerQuickActions) a.$3], ['Currency', 'Add expense', 'Tax relief', 'Short test']);
     expect([for (final a in ledgerQuickActions) a.$1], [
       LedgerDestination.currency,
       LedgerDestination.addExpense,
       LedgerDestination.taxRelief,
-      LedgerDestination.feedback,
+      LedgerDestination.shortTest,
     ], reason: 'four different places; the budget opens from the ring and the Budget line');
     expect(LedgerDestination.values.map((d) => d.name), isNot(contains('transactions')));
   });

@@ -11,6 +11,8 @@ class ParsedReceipt {
   final String category;
   final String payment; // one of kPayments, or ''
   final String receiptNo;
+  /// The warranty or return period end printed on the receipt, if any (the AI's answer, checked by the app).
+  final DateTime? warrantyUntil;
   final double? serviceCharge, discount;
   final List<TxnItem> items;
   final bool fromAi; // false when Gemini failed and the regex fallback was used
@@ -36,6 +38,7 @@ class ParsedReceipt {
     this.category = 'Others',
     this.payment = '',
     this.receiptNo = '',
+    this.warrantyUntil,
     this.serviceCharge,
     this.discount,
     this.items = const [],
@@ -67,6 +70,7 @@ class ParsedReceipt {
         category: category ?? this.category,
         payment: payment ?? this.payment,
         receiptNo: receiptNo,
+        warrantyUntil: warrantyUntil,
         serviceCharge: serviceCharge,
         discount: discount,
         items: items ?? this.items,

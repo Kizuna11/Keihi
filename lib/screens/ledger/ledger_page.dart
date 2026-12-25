@@ -33,16 +33,16 @@ import 'relief_page.dart';
 import 'smart_card_slot.dart';
 import 'transactions_page.dart';
 import 'year_summary_page.dart';
-import '../testing/quick_feedback_page.dart';
+import '../testing/tester_setup.dart';
 import '../../widgets/empty_state.dart';
 
-/// The page a quick tile (or the Ask Keihi bar) opens; null for Add expense, which is a sheet on the Ledger. Feedback
-/// opens the same Share feedback screen as Settings > Help improve Keihi.
+/// The page a quick tile (or the Ask Keihi bar) opens; null for Add expense, which is a sheet on the Ledger. Short test
+/// opens the same short test as Settings > Help improve Keihi.
 Widget? ledgerPageFor(LedgerDestination to, int year) => switch (to) {
       LedgerDestination.currency => const ConverterPage(),
       LedgerDestination.addExpense => null,
       LedgerDestination.taxRelief => ReliefPage(year: year),
-      LedgerDestination.feedback => const QuickFeedbackPage(),
+      LedgerDestination.shortTest => const ShortTestEntryPage(),
       LedgerDestination.export => YearSummaryPage(year: year),
       LedgerDestination.askKeihi => const AskKeihiPage(),
     };

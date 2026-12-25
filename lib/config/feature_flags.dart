@@ -9,6 +9,10 @@ const kIncludePssuq = false;
 /// Shows "Expert review" under Help improve Keihi, for evaluators' phones. Off for normal testers.
 const kEvaluatorMode = false;
 
+/// Link to the Google Form that replaces the in-app short test. When it is not empty, "Take the short test" opens
+/// it in the phone's browser. Leave it '' to use the in-app short test instead.
+const kShortTestFormUrl = '';
+
 /// Which round this build is for: 'alpha' (developer, peers, supervisor) or 'beta' (real target users).
 /// Set here by the researcher, never asked; attached to every response.
 const kTesterGroup = 'beta';

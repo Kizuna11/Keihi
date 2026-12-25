@@ -337,7 +337,11 @@ class _QuestionnairePageState extends State<QuestionnairePage> {
     if (o != SendOutcome.limit) await ut.clearTasks();
     if (next) await ut.resetTester();
     // Only say something when it was not simply sent.
-    if (o != SendOutcome.sent && o != SendOutcome.disabled) messenger.showSnackBar(SnackBar(content: Text(sendMessage(o))));
+    if (o != SendOutcome.sent && o != SendOutcome.disabled) {
+      messenger.showSnackBar(SnackBar(
+        duration: o == SendOutcome.failed ? const Duration(seconds: 20) : const Duration(seconds: 4),
+        content: Text(sendMessage(o))));
+    }
     if (mounted) Navigator.pop(context, next ? QuestionnairePage.nextPerson : QuestionnairePage.done);
   }
 

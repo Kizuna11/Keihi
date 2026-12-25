@@ -57,6 +57,7 @@ const kReliefs = [
       excludes: [
         'phone case', 'phone cover', 'casing', 'screen protector', 'tempered glass', 'charger', 'cable',
         'earphone', 'earbuds', 'headphone', 'power bank', 'phone holder', 'stand', 'mouse', 'keyboard',
+        'sleeve', 'laptop bag', 'backpack',
         'exercise book', 'notebook', 'book cover', 'stationery', 'sim card', 'reload', 'top up',
         'video game', 'game console',
       ]),

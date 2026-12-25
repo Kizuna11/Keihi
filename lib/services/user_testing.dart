@@ -31,6 +31,9 @@ class UserTesting {
   final Future<String> Function() _deviceModel;
   final bool enabled;
 
+  /// The reason the last send failed (shown next to "Couldn't send" so a failure can be diagnosed).
+  String? lastError;
+
   /// A send that has not reached the server after this long is reported as queued (offline).
   final Duration queuedAfter;
 
@@ -148,7 +151,9 @@ class UserTesting {
       return SendOutcome.sent;
     } on TimeoutException {
       return SendOutcome.queued; // Firestore keeps the write and sends it when online
-    } catch (_) {
+    } catch (e) {
+      final s = e.toString().replaceAll('\n', ' ');
+      lastError = s.length > 180 ? s.substring(0, 180) : s;
       return SendOutcome.failed;
     }
   }

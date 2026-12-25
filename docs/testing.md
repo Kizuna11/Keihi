@@ -129,7 +129,7 @@ F01 to F13 are the cases in the current report (section 4.8.1). F14 to F30 cover
 | F23 | Currency converter | 100 typed | A fetched rate (Copy result enabled) |
 | F24 | Teach Keihi (learned stores) | A learned store, searched for | Listed in Learned stores |
 | F25 | Offline ledger | The app opened again with Firestore offline | The ledger shows cached receipts |
-| F26 | Share feedback | Feedback tile, Good, Send | Thank-you; sent to the test list |
+| F26 | Share feedback | Share feedback screen (Settings > Help improve Keihi), Good, Send | Thank-you; sent to the test list |
 | F27 | Short test: Next person | The questions answered, Next person | Response sent; tester cleared for the next person |
 | F28 | Dark mode | Theme set to dark | The app is dark (put back after) |
 | F29 | Monthly insights | The month's insight | Sentences written by the AI |

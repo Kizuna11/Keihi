@@ -439,7 +439,7 @@ void main() {
     functional('F26', 'Share feedback', (t, notes) async {
       sentFeedback.clear();
       await launch(t);
-      await tapOn(t, find.text('Feedback'));
+      unawaited(openPage<Object?>(appContext(t), const QuickFeedbackPage())); // Settings > Help improve Keihi > Share feedback
       await waitFor(t, find.byType(QuickFeedbackPage));
       final semantics = t.ensureSemantics();
       try {

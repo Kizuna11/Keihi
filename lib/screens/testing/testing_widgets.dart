@@ -352,7 +352,9 @@ class _PulsingDotState extends State<PulsingDot> with SingleTickerProviderStateM
 String sendMessage(SendOutcome o) => switch (o) {
       SendOutcome.sent || SendOutcome.disabled => UtText.thanksSent,
       SendOutcome.queued => UtText.thanksQueued,
-      SendOutcome.failed => UtText.thanksLater,
+      SendOutcome.failed => UserTesting.instance.lastError == null
+          ? UtText.thanksLater
+          : '${UtText.thanksLater}\n(${UserTesting.instance.lastError})',
       SendOutcome.limit => UtText.thanksLimit,
     };
 
